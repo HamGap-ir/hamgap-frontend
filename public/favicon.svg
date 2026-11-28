@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="hg-bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#161F33" />
+      <stop offset="100%" stop-color="#0E1422" />
+    </linearGradient>
+    <linearGradient id="hg-turquoise" x1="22" y1="12" x2="52" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF" />
+      <stop offset="100%" stop-color="#0F9D9A" />
+    </linearGradient>
+    <linearGradient id="hg-pomegranate" x1="12" y1="24" x2="40" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F45B7A" />
+      <stop offset="100%" stop-color="#D9385A" />
+    </linearGradient>
+  </defs>
+
+  <!-- App Icon Squircle -->
+  <rect width="64" height="64" rx="16" fill="url(#hg-bg)" />
+  <rect x="1" y="1" width="62" height="62" rx="15" stroke="#273554" stroke-opacity="0.7" />
+
+  <!-- Top-Right Turquoise Chat Bubble -->
+  <path
+    d="M36 14C44.8366 14 52 20.268 52 28C52 35.732 44.8366 42 36 42H29.5L23.5 46.5C22.7 47.1 21.6 46.4 21.8 45.4L22.8 40.3C20.9 37.8 20 34.9 20 31.5C20 21.835 27.1634 14 36 14Z"
+    fill="url(#hg-turquoise)"
+  />
+
+  <!-- Bottom-Left Pomegranate Chat Bubble -->
+  <path
+    d="M27 24C18.7157 24 12 29.8203 12 37C12 40.3 13.4 43.3 15.8 45.6L14.8 50.2C14.6 51.2 15.7 51.9 16.5 51.3L22 47.2C23.6 47.7 25.3 48 27 48C35.2843 48 42 42.1797 42 35C42 28.9 35.2843 24 27 24Z"
+    fill="url(#hg-pomegranate)"
+    fill-opacity="0.94"
+  />
+
+  <!-- Center Saffron Gold Match Spark (4-point Persian Diamond) -->
+  <path
+    d="M31.5 25.5L33.4 30.6L38.5 32.5L33.4 34.4L31.5 39.5L29.6 34.4L24.5 32.5L29.6 30.6L31.5 25.5Z"
+    fill="#F4B942"
+  />
+</svg>

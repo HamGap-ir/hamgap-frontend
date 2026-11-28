@@ -1,0 +1,75 @@
+/* ==========================================================================
+   HamGap Design Tokens — پالت «فیروزه و انار» (Modern Persian)
+   Single Source of Truth for Light & Dark themes + Telegram Safe Areas
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --color-bg: #FAF8F5;               /* عاج گرم */
+  --color-surface: #FFFFFF;          /* سفید صدفی */
+  --color-surface-elevated: #F2EDE6; /* کرم ملایم برای کارت‌ها و دکمه‌های ثانویه */
+  --color-border: #E6DFD5;
+
+  /* Brand & Accent */
+  --color-primary: #0F9D9A;          /* فیروزه نیشابور */
+  --color-primary-hover: #0C8582;
+  --color-primary-soft: rgba(15, 157, 154, 0.12);
+
+  --color-accent: #D9385A;           /* یاقوت انار */
+  --color-accent-hover: #BF2C4B;
+  --color-accent-soft: rgba(217, 56, 90, 0.12);
+
+  --color-highlight: #D99B26;        /* زعفران طلایی */
+  --color-highlight-soft: rgba(217, 155, 38, 0.14);
+
+  /* Typography */
+  --color-text-primary: #1E242B;     /* ذغالی نرم */
+  --color-text-secondary: #52606D;
+  --color-text-muted: #8492A6;
+  --color-text-on-brand: #FFFFFF;
+
+  /* Semantic Status */
+  --color-success: #16A34A;
+  --color-warning: #D97706;
+  --color-danger: #DC2626;
+
+  /* Mobile / Telegram WebView Safe Area */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --color-bg: #0E1422;               /* لاجورد شب */
+  --color-surface: #161F33;          /* سرمه‌ای لاجوردی */
+  --color-surface-elevated: #1F2B45;
+  --color-border: #273554;
+
+  /* Brand & Accent */
+  --color-primary: #2DD4BF;          /* فیروزه درخشان */
+  --color-primary-hover: #14B8A6;
+  --color-primary-soft: rgba(45, 212, 191, 0.15);
+
+  --color-accent: #F45B7A;           /* یاقوت روشن */
+  --color-accent-hover: #E14B68;
+  --color-accent-soft: rgba(244, 91, 122, 0.16);
+
+  --color-highlight: #F4B942;        /* زعفران روشن */
+  --color-highlight-soft: rgba(244, 185, 66, 0.16);
+
+  /* Typography */
+  --color-text-primary: #F3F4F6;     /* مهتابی */
+  --color-text-secondary: #B8C4D9;
+  --color-text-muted: #7C8CA8;
+  --color-text-on-brand: #0B1220;
+
+  /* Semantic Status */
+  --color-success: #22C55E;
+  --color-warning: #F59E0B;
+  --color-danger: #F87171;
+}
