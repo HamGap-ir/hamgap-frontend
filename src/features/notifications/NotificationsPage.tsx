@@ -1,24 +1,126 @@
-import { Bell } from 'lucide-react'
+import { useState } from 'react'
+import { BellOff, RotateCcw, Trash2 } from 'lucide-react'
+import { AlertDialog } from '@/components/ui/alert-dialog'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { NotificationCard } from '@/features/notifications/NotificationCard'
+import { cn } from '@/lib/cn'
+import { toPersianDigits } from '@/lib/persian'
+import { useNotificationsStore } from '@/stores/useNotificationsStore'
+
+type FilterTab = 'all' | 'unread'
 
 export function NotificationsPage() {
+  const [filter, setFilter] = useState<FilterTab>('all')
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false)
+  const { items, dismissNotification, clearAll, resolveAction, toggleBlock, resetDemo } =
+    useNotificationsStore()
+
+  const unreadCount = items.filter((item) => !item.isRead).length
+  const visibleItems =
+    filter === 'unread' ? items.filter((item) => !item.isRead) : items
+
+  const handleClearAllClick = () => {
+    if (unreadCount === 0) {
+      clearAll()
+      return
+    }
+    setConfirmClearOpen(true)
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      <header>
-        <h1 className="text-lg font-extrabold text-text-primary">اعلان‌ها</h1>
-        <p className="text-xs text-text-secondary">
-          پسندها، هدایا و شروع گفتگوهای جدید اینجا نمایش داده می‌شوند.
-        </p>
+      <header className="hidden items-center justify-between gap-2 md:flex">
+        <div className="flex items-center gap-2">
+          <h1 className="text-lg font-extrabold text-text-primary">اعلان‌ها</h1>
+          {unreadCount > 0 && (
+            <Badge variant="accent">{toPersianDigits(unreadCount)} جدید</Badge>
+          )}
+        </div>
       </header>
 
-      <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-surface p-8 text-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft text-primary">
-          <Bell className="h-6 w-6" />
-        </span>
-        <p className="text-sm font-bold text-text-primary">صفحه اعلان‌ها (قدم بعدی)</p>
-        <p className="text-xs text-text-muted">
-          این بخش در گام بعدی مطابق وایرفریم کارت‌های اعلان پیاده‌سازی می‌شود.
-        </p>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setFilter('all')}
+            className={cn(
+              'rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all active:scale-95',
+              filter === 'all'
+                ? 'bg-primary text-text-on-brand shadow-xs'
+                : 'bg-surface text-text-secondary hover:bg-surface-elevated',
+            )}
+          >
+            همه ({toPersianDigits(items.length)})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFilter('unread')}
+            className={cn(
+              'rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all active:scale-95',
+              filter === 'unread'
+                ? 'bg-primary text-text-on-brand shadow-xs'
+                : 'bg-surface text-text-secondary hover:bg-surface-elevated',
+            )}
+          >
+            خوانده‌نشده ({toPersianDigits(unreadCount)})
+          </button>
+        </div>
+
+        {items.length > 0 && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleClearAllClick}
+            className="h-8 px-2.5 text-xs text-text-muted hover:bg-accent-soft hover:text-danger"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <span>پاک کردن همه</span>
+          </Button>
+        )}
       </div>
+
+      {visibleItems.length > 0 ? (
+        <div className="flex flex-col gap-3">
+          {visibleItems.map((notification) => (
+            <NotificationCard
+              key={notification.id}
+              notification={notification}
+              onDismiss={dismissNotification}
+              onResolveAction={resolveAction}
+              onToggleBlock={toggleBlock}
+            />
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          icon={BellOff}
+          className="bg-surface"
+          title={filter === 'unread' ? 'اعلان خوانده‌نشده‌ای ندارید' : 'اعلانی وجود ندارد'}
+          description="پسندها، هدایا و پیام‌های جدید اینجا نمایش داده می‌شوند."
+          action={
+            items.length === 0 ? (
+              <Button variant="soft" size="sm" onClick={resetDemo}>
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>بارگذاری مجدد نمونه اعلان‌ها</span>
+              </Button>
+            ) : undefined
+          }
+        />
+      )}
+
+      <AlertDialog
+        open={confirmClearOpen}
+        onOpenChange={setConfirmClearOpen}
+        title="پاک کردن همه اعلان‌ها"
+        description={`شما ${toPersianDigits(unreadCount)} اعلان خوانده‌نشده دارید. مطمئنید که می‌خواهید همه اعلان‌ها پاک شوند؟`}
+        confirmText="بله، پاک کن"
+        cancelText="انصراف"
+        destructive
+        onConfirm={clearAll}
+      />
     </div>
   )
 }

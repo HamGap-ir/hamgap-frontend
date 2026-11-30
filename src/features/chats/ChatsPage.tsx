@@ -3,7 +3,7 @@ import { MessageCircle } from 'lucide-react'
 export function ChatsPage() {
   return (
     <div className="flex flex-col gap-4">
-      <header>
+      <header className="hidden md:block">
         <h1 className="text-lg font-extrabold text-text-primary">گفتگوها</h1>
         <p className="text-xs text-text-secondary">
           تمام گفتگوهای شما با رمزنگاری انتها به انتها (E2EE) محافظت می‌شوند.

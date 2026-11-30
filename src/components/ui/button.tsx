@@ -7,10 +7,14 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        default:
+          'bg-primary text-text-on-brand shadow-xs hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-sm',
         primary:
           'bg-primary text-text-on-brand shadow-xs hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-sm',
         accent:
           'bg-accent text-white shadow-xs hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-sm',
+        destructive:
+          'bg-danger text-white shadow-xs hover:-translate-y-0.5 hover:opacity-90 hover:shadow-sm',
         secondary:
           'bg-surface-elevated text-text-primary hover:bg-border/60',
         soft: 'bg-primary-soft text-primary hover:bg-primary hover:text-text-on-brand',

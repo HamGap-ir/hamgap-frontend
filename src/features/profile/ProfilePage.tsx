@@ -10,23 +10,19 @@ import {
   Heart,
   Leaf,
   MapPin,
-  Moon,
   MoonStar,
   Ruler,
   Scale,
   ShieldCheck,
-  Sun,
   Target,
 } from 'lucide-react'
 import { BorderBeam } from '@/components/animations/border-beam'
-import { HamGapLogo } from '@/components/brand/HamGapLogo'
 import { GemIcon } from '@/components/icons/GemIcon'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { toPersianDigits } from '@/lib/persian'
-import { useThemeStore } from '@/stores/useThemeStore'
 
 interface ProfileAttribute {
   label: string
@@ -60,29 +56,10 @@ const MOCK_PROFILE = {
 }
 
 export function ProfilePage() {
-  const { theme, toggleTheme } = useThemeStore()
   const [isProfileComplete, setIsProfileComplete] = useState(false)
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Mobile-only compact header (Logo + Theme Toggle only) */}
-      <header className="flex items-center justify-between md:hidden">
-        <HamGapLogo size={40} showWordmark />
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={toggleTheme}
-          aria-label="تغییر تم"
-        >
-          {theme === 'dark' ? (
-            <Sun className="h-4 w-4 text-highlight" />
-          ) : (
-            <Moon className="h-4 w-4 text-primary" />
-          )}
-        </Button>
-      </header>
-
-      {/* Desktop section header */}
       <header className="hidden items-center justify-between md:flex">
         <div>
           <h1 className="text-lg font-extrabold text-text-primary">حساب کاربری</h1>
@@ -96,7 +73,6 @@ export function ProfilePage() {
         )}
       </header>
 
-      {/* 1. Identity Card */}
       <Card className="relative">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3.5">
@@ -155,7 +131,6 @@ export function ProfilePage() {
         </div>
       </Card>
 
-      {/* 2. Progressive Disclosure: Mandatory Profile Completion OR Full Profile Sections */}
       {!isProfileComplete ? (
         <Card className="border-primary/30 bg-primary-soft/25">
           <div className="flex flex-col gap-3">
@@ -183,7 +158,6 @@ export function ProfilePage() {
         </Card>
       ) : (
         <>
-          {/* 3. Optional Verification Card with VibeFarsi BorderBeam */}
           <button
             type="button"
             className="w-full text-right transition active:scale-[0.99]"
@@ -236,7 +210,6 @@ export function ProfilePage() {
             )}
           </button>
 
-          {/* 4. Personality Test Card (+20 Gems) */}
           {!MOCK_PROFILE.personalityType && (
             <button
               type="button"
@@ -271,7 +244,6 @@ export function ProfilePage() {
             </button>
           )}
 
-          {/* 5. Stats Row (Gems & Likes) */}
           <section className="grid grid-cols-2 gap-3">
             <Card className="flex items-center gap-3 p-3.5">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft">
@@ -298,7 +270,6 @@ export function ProfilePage() {
             </Card>
           </section>
 
-          {/* 6. Bio Card */}
           <Card>
             <CardHeader className="mb-2">
               <CardTitle>درباره کاربر</CardTitle>
@@ -310,7 +281,6 @@ export function ProfilePage() {
             <p className="text-sm leading-relaxed text-text-secondary">{MOCK_PROFILE.bio}</p>
           </Card>
 
-          {/* 7. User Attributes Grid (Always 2 columns per row) */}
           <Card>
             <CardHeader>
               <CardTitle>ویژگی‌های کاربر</CardTitle>
@@ -338,7 +308,6 @@ export function ProfilePage() {
         </>
       )}
 
-      {/* Discreet UI State Preview Switcher (for testing both states) */}
       <div className="flex justify-center pt-1">
         <Button
           variant="ghost"

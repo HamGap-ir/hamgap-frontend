@@ -2,12 +2,17 @@ import { NavLink } from 'react-router-dom'
 import { cn } from '@/lib/cn'
 import { NAV_ITEMS } from '@/lib/navigation'
 import { toPersianDigits } from '@/lib/persian'
+import { useNotificationsStore } from '@/stores/useNotificationsStore'
 
 /**
  * Mobile-only 5-tab bottom navigation bar.
  * Always-golden elevated center Subscription button with warm golden halo + snappy GPU transitions.
  */
 export function BottomNav() {
+  const unreadNotifications = useNotificationsStore(
+    (state) => state.items.filter((item) => !item.isRead).length,
+  )
+
   return (
     <nav
       aria-label="ناوبری اصلی موبایل"
@@ -17,6 +22,8 @@ export function BottomNav() {
       <div className="relative mx-auto grid h-16 max-w-lg grid-cols-5 items-center">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon
+          const badgeCount =
+            item.id === 'notifications' ? unreadNotifications : item.badgeCount
 
           if (item.isFeatured) {
             return (
@@ -79,9 +86,9 @@ export function BottomNav() {
                       <Icon className="h-5 w-5" strokeWidth={isActive ? 2.3 : 1.9} />
                     </span>
 
-                    {item.badgeCount && item.badgeCount > 0 ? (
+                    {badgeCount && badgeCount > 0 ? (
                       <span className="absolute -top-0.5 left-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-white shadow-xs">
-                        {toPersianDigits(item.badgeCount)}
+                        {toPersianDigits(badgeCount)}
                       </span>
                     ) : null}
                   </div>

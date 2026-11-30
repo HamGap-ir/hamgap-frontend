@@ -1,18 +1,19 @@
-import { Moon, Sun } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { HamGapLogo } from '@/components/brand/HamGapLogo'
-import { Button } from '@/components/ui/button'
+import { ThemeToggleButton } from '@/components/ui/theme-toggle'
 import { cn } from '@/lib/cn'
 import { NAV_ITEMS } from '@/lib/navigation'
 import { toPersianDigits } from '@/lib/persian'
-import { useThemeStore } from '@/stores/useThemeStore'
+import { useNotificationsStore } from '@/stores/useNotificationsStore'
 
 /**
  * Tablet & Desktop RTL right-side navigation rail.
  * Keeps the product feeling like a native app (like Telegram Desktop / X) instead of a classic website.
  */
 export function DesktopSidebar() {
-  const { theme, toggleTheme } = useThemeStore()
+  const unreadNotifications = useNotificationsStore(
+    (state) => state.items.filter((item) => !item.isRead).length,
+  )
 
   return (
     <aside
@@ -27,6 +28,8 @@ export function DesktopSidebar() {
         <nav className="flex flex-col gap-1.5">
           {[...NAV_ITEMS].reverse().map((item) => {
             const Icon = item.icon
+            const badgeCount =
+              item.id === 'notifications' ? unreadNotifications : item.badgeCount
 
             return (
               <NavLink
@@ -56,9 +59,9 @@ export function DesktopSidebar() {
                       <span>{item.label}</span>
                     </div>
 
-                    {item.badgeCount && item.badgeCount > 0 ? (
+                    {badgeCount && badgeCount > 0 ? (
                       <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold text-white">
-                        {toPersianDigits(item.badgeCount)}
+                        {toPersianDigits(badgeCount)}
                       </span>
                     ) : null}
                   </>
@@ -69,18 +72,7 @@ export function DesktopSidebar() {
         </nav>
       </div>
 
-      <Button
-        variant="outline"
-        onClick={toggleTheme}
-        className="w-full justify-between bg-surface-elevated/70 px-3.5 text-xs"
-      >
-        <span>{theme === 'dark' ? 'حالت روز (روشن)' : 'حالت شب (تیره)'}</span>
-        {theme === 'dark' ? (
-          <Sun className="h-4 w-4 text-highlight" />
-        ) : (
-          <Moon className="h-4 w-4 text-primary" />
-        )}
-      </Button>
+      <ThemeToggleButton variant="sidebar" />
     </aside>
   )
 }

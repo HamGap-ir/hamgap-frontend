@@ -26,7 +26,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: 'اعلان‌ها',
     path: '/notifications',
     icon: Bell,
-    badgeCount: 3,
   },
   {
     id: 'subscription',

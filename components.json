@@ -16,8 +16,5 @@
     "ui": "@/components/ui",
     "lib": "@/lib",
     "hooks": "@/hooks"
-  },
-  "registries": {
-    "@farsify": "https://farsifyui.ir/r/{name}.json"
   }
 }

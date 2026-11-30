@@ -3,7 +3,7 @@ import { Compass } from 'lucide-react'
 export function ExplorePage() {
   return (
     <div className="flex flex-col gap-4">
-      <header>
+      <header className="hidden md:block">
         <h1 className="text-lg font-extrabold text-text-primary">کاوش</h1>
         <p className="text-xs text-text-secondary">
           پیدا کردن افراد هم‌فکر و هم‌مسیر در هم‌گپ.

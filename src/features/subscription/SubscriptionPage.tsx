@@ -3,7 +3,7 @@ import { Gem } from 'lucide-react'
 export function SubscriptionPage() {
   return (
     <div className="flex flex-col gap-4">
-      <header>
+      <header className="hidden md:block">
         <h1 className="text-lg font-extrabold text-text-primary">اشتراک و گوهرها</h1>
         <p className="text-xs text-text-secondary">
           ارتقای حساب کاربری و امکانات ویژه هم‌گپ.
