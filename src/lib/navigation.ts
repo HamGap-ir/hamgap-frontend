@@ -10,10 +10,7 @@ export interface NavItem {
   badgeCount?: number
 }
 
-/**
- * Single Source of Truth for the 5 primary app sections (ordered right-to-left).
- * Shared between Mobile BottomNav and Desktop RTL Sidebar.
- */
+
 export const NAV_ITEMS: readonly NavItem[] = [
   {
     id: 'profile',

@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { HamGapLogo } from '@/components/brand/HamGapLogo'
 import { ThemeToggleButton } from '@/components/ui/theme-toggle'
 import { cn } from '@/lib/cn'
@@ -22,7 +22,9 @@ export function DesktopSidebar() {
     >
       <div className="flex flex-col gap-6">
         <div className="px-2 pt-1">
-          <HamGapLogo size={46} showWordmark />
+          <Link to="/explore" className="inline-flex cursor-pointer items-center">
+            <HamGapLogo size={46} showWordmark />
+          </Link>
         </div>
 
         <nav className="flex flex-col gap-1.5">

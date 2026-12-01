@@ -5,6 +5,7 @@ import { ExplorePage } from '@/features/explore/ExplorePage'
 import { NotificationsPage } from '@/features/notifications/NotificationsPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { SubscriptionPage } from '@/features/subscription/SubscriptionPage'
+import { VerificationPage } from '@/features/verification/VerificationPage'
 
 export const router = createBrowserRouter([
   {
@@ -18,6 +19,10 @@ export const router = createBrowserRouter([
       {
         path: 'profile',
         element: <ProfilePage />,
+      },
+      {
+        path: 'profile/verify',
+        element: <VerificationPage />,
       },
       {
         path: 'notifications',

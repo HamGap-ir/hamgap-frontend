@@ -1,4 +1,4 @@
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { HamGapLogo } from '@/components/brand/HamGapLogo'
 import { ThemeToggleButton } from '@/components/ui/theme-toggle'
 import { NAV_ITEMS } from '@/lib/navigation'
@@ -11,7 +11,9 @@ export function MobileHeader() {
   const { pathname } = useLocation()
 
   const activeTab = NAV_ITEMS.find((item) => pathname.startsWith(item.path))
-  const title = activeTab?.label ?? 'هم‌گپ'
+  const title = pathname.startsWith('/profile/verify')
+    ? 'احراز هویت'
+    : (activeTab?.label ?? 'هم‌گپ')
 
   return (
     <header
@@ -20,7 +22,9 @@ export function MobileHeader() {
     >
       <div className="mx-auto grid h-14 max-w-lg grid-cols-3 items-center px-4">
         <div className="justify-self-start">
-          <HamGapLogo size={34} showWordmark />
+          <Link to="/explore" className="inline-flex cursor-pointer items-center">
+            <HamGapLogo size={34} showWordmark />
+          </Link>
         </div>
 
         <h1 className="justify-self-center truncate text-sm font-extrabold text-text-primary">

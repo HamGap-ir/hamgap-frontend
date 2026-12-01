@@ -69,6 +69,11 @@
     padding-bottom: var(--safe-bottom);
     transition: background-color 220ms ease, color 220ms ease;
   }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
 }
 
 ::view-transition-old(root),
@@ -120,3 +125,10 @@
 }
 @keyframes beam { to { --beam-angle: 360deg; } }
 /* --- vibefarsi:border-beam-end --- */
+
+/* --- vibefarsi:shine-button --- */
+@keyframes shine {
+  0% { transform: translateX(-140%) skewX(-18deg); }
+  65%, 100% { transform: translateX(360%) skewX(-18deg); }
+}
+/* --- vibefarsi:shine-button-end --- */

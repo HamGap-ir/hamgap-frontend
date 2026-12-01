@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Target,
 } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { BorderBeam } from '@/components/animations/border-beam'
 import { GemIcon } from '@/components/icons/GemIcon'
 import { Badge } from '@/components/ui/badge'
@@ -56,6 +57,7 @@ const MOCK_PROFILE = {
 }
 
 export function ProfilePage() {
+  const navigate = useNavigate()
   const [isProfileComplete, setIsProfileComplete] = useState(false)
 
   return (
@@ -160,6 +162,7 @@ export function ProfilePage() {
         <>
           <button
             type="button"
+            onClick={() => navigate('/profile/verify')}
             className="w-full text-right transition active:scale-[0.99]"
           >
             {!MOCK_PROFILE.isVerified ? (
