@@ -166,7 +166,7 @@ export function NotificationCard({
       </div>
 
       {notification.isBlocked ? (
-        <div className="flex items-center justify-between gap-2 pr-14">
+        <div className="flex items-center justify-between gap-2 pr-0 sm:pr-14">
           <Badge variant="muted" className="gap-1">
             <Ban className="h-3 w-3" />
             <span>مسدود شده</span>
@@ -183,7 +183,7 @@ export function NotificationCard({
           </Button>
         </div>
       ) : notification.actionTaken ? (
-        <div className="flex items-center justify-start pr-14">
+        <div className="flex items-center justify-start pr-0 sm:pr-14">
           <Badge variant="muted">{notification.actionTaken}</Badge>
         </div>
       ) : (
@@ -212,7 +212,7 @@ function NotificationActions({
   switch (notification.type) {
     case 'like':
       return (
-        <div className="flex flex-wrap items-center gap-1.5 pr-14">
+        <div className="flex flex-wrap items-center gap-1.5 pr-0 sm:pr-14">
           <Button
             variant="soft"
             size="sm"
@@ -248,7 +248,7 @@ function NotificationActions({
 
     case 'gift_received':
       return (
-        <div className="flex flex-wrap items-center gap-1.5 pr-14">
+        <div className="flex flex-wrap items-center gap-1.5 pr-0 sm:pr-14">
           <Button
             variant="primary"
             size="sm"
@@ -271,7 +271,7 @@ function NotificationActions({
 
     case 'gift_unclaimed':
       return (
-        <div className="flex flex-wrap items-center gap-1.5 pr-14">
+        <div className="flex flex-wrap items-center gap-1.5 pr-0 sm:pr-14">
           <Button
             variant="primary"
             size="sm"
@@ -302,7 +302,7 @@ function NotificationActions({
 
     case 'chat_started':
       return (
-        <div className="flex flex-wrap items-center gap-1.5 pr-14">
+        <div className="flex flex-wrap items-center gap-1.5 pr-0 sm:pr-14">
           <Button
             variant="primary"
             size="sm"

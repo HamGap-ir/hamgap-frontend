@@ -40,13 +40,13 @@ export function NotificationsPage() {
         </div>
       </header>
 
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => setFilter('all')}
             className={cn(
-              'rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all active:scale-95',
+              'rounded-xl px-3 py-1.5 text-[11px] font-bold transition-all active:scale-95 sm:px-3.5 sm:text-xs',
               filter === 'all'
                 ? 'bg-primary text-text-on-brand shadow-xs'
                 : 'bg-surface text-text-secondary hover:bg-surface-elevated',
@@ -59,7 +59,7 @@ export function NotificationsPage() {
             type="button"
             onClick={() => setFilter('unread')}
             className={cn(
-              'rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all active:scale-95',
+              'rounded-xl px-3 py-1.5 text-[11px] font-bold transition-all active:scale-95 sm:px-3.5 sm:text-xs',
               filter === 'unread'
                 ? 'bg-primary text-text-on-brand shadow-xs'
                 : 'bg-surface text-text-secondary hover:bg-surface-elevated',
@@ -74,7 +74,7 @@ export function NotificationsPage() {
             variant="ghost"
             size="sm"
             onClick={handleClearAllClick}
-            className="h-8 px-2.5 text-xs text-text-muted hover:bg-accent-soft hover:text-danger"
+            className="h-8 px-2 text-[11px] text-text-muted hover:bg-accent-soft hover:text-danger sm:px-2.5 sm:text-xs"
           >
             <Trash2 className="h-3.5 w-3.5" />
             <span>پاک کردن همه</span>

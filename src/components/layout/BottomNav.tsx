@@ -52,7 +52,7 @@ export function BottomNav() {
                     </span>
                     <span
                       className={cn(
-                        'text-[11px] transition-colors',
+                        'whitespace-nowrap text-[10px] transition-colors min-[390px]:text-[11px]',
                         isActive
                           ? 'font-extrabold text-highlight'
                           : 'font-semibold text-highlight/90',
@@ -95,7 +95,7 @@ export function BottomNav() {
 
                   <span
                     className={cn(
-                      'text-[11px] transition-colors duration-150',
+                      'whitespace-nowrap text-[10px] transition-colors duration-150 min-[390px]:text-[11px]',
                       isActive ? 'font-bold text-primary' : 'font-medium text-text-muted',
                     )}
                   >

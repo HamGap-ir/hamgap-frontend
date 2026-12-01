@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Camera, CheckCircle2, Clock, VideoOff } from 'lucide-react'
+import { ArrowRight, Camera, CheckCircle2, Clock, ShieldCheck, VideoOff } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { ShineButton } from '@/components/animations/shine-button'
 import { Button } from '@/components/ui/button'
@@ -8,11 +8,33 @@ import { toPersianDigits } from '@/lib/persian'
 
 const CHALLENGE_DURATION_SECONDS = 180
 
-const DEMO_CHALLENGES = [
-  'علامت پیروزی (عدد ۲ ✌️) را کنار صورت خود بگیرید و مستقیم به دوربین نگاه کنید.',
-  'انگشت شست بالا (👍) را طوری کنار صورت نگه دارید که چهره و دستتان واضح باشد.',
-  'کف دست باز (🖐️) خود را کنار گونه‌تان قرار دهید و مستقیم به دوربین نگاه کنید.',
-  'علامت تایید (👌) را کنار صورت خود نگه دارید تا چهره و دستتان در قاب مشخص باشد.',
+interface VerificationChallenge {
+  gesture: string
+  emoji: string
+  hint: string
+}
+
+const DEMO_CHALLENGES: readonly VerificationChallenge[] = [
+  {
+    gesture: 'علامت پیروزی (عدد ۲) کنار صورت',
+    emoji: '✌️',
+    hint: 'دو انگشت دست راست را کنار گونه‌ات نگه دار و مستقیم به دوربین نگاه کن.',
+  },
+  {
+    gesture: 'شست بالا کنار شانه',
+    emoji: '👍',
+    hint: 'انگشت شستت را طوری بالا بگیر که هم چهره‌ات و هم دستت داخل دایره مشخص باشد.',
+  },
+  {
+    gesture: 'کف دست باز کنار چهره',
+    emoji: '🖐️',
+    hint: 'کف دست بازت را کنار صورتت قرار بده و مطمئن شو نور صورتت کافی است.',
+  },
+  {
+    gesture: 'علامت تایید (حلقه انگشت)',
+    emoji: '👌',
+    hint: 'با انگشت شست و اشاره حلقه بساز و کنار صورتت نگه دار.',
+  },
 ] as const
 
 function formatCountdown(totalSeconds: number): string {
@@ -35,6 +57,8 @@ export function VerificationPage() {
   const [cameraActive, setCameraActive] = useState(false)
   const [cameraError, setCameraError] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
+
+  const challenge = DEMO_CHALLENGES[challengeIndex]
 
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop())
@@ -136,7 +160,7 @@ export function VerificationPage() {
       ) : (
         <>
           <div className="flex justify-center">
-            <div className="relative flex h-64 w-64 items-center justify-center overflow-hidden rounded-full border-4 border-primary/80 bg-surface-elevated shadow-md">
+            <div className="relative flex h-52 w-52 items-center justify-center overflow-hidden rounded-full border-4 border-primary/80 bg-surface-elevated shadow-md sm:h-64 sm:w-64">
               <video
                 ref={videoRef}
                 autoPlay
@@ -146,12 +170,12 @@ export function VerificationPage() {
               />
 
               {!cameraActive && (
-                <div className="flex flex-col items-center gap-3 px-6 text-center">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary">
+                <div className="flex flex-col items-center gap-3 px-5 text-center">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-primary sm:h-12 sm:w-12">
                     {cameraError ? (
-                      <VideoOff className="h-6 w-6 text-danger" />
+                      <VideoOff className="h-5 w-5 text-danger sm:h-6 sm:w-6" />
                     ) : (
-                      <Camera className="h-6 w-6" />
+                      <Camera className="h-5 w-5 sm:h-6 sm:w-6" />
                     )}
                   </span>
 
@@ -173,22 +197,35 @@ export function VerificationPage() {
             </div>
           </div>
 
-          <Card className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold text-text-primary">راهنمای احراز هویت</span>
+          <Card className="flex flex-col gap-3 p-3.5 sm:p-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-primary" />
+                <h2 className="text-sm font-extrabold text-text-primary">احراز هویت</h2>
+              </div>
+
               <span className="inline-flex items-center gap-1 rounded-full bg-surface-elevated px-2.5 py-0.5 text-[11px] font-bold text-text-secondary">
                 <Clock className="h-3 w-3 text-primary" />
                 <span>{formatCountdown(secondsLeft)}</span>
               </span>
             </div>
 
-            <p className="text-xs leading-6 text-text-primary">
-              {DEMO_CHALLENGES[challengeIndex]}
-            </p>
+            <div className="flex items-center gap-3 rounded-xl border border-primary/25 bg-primary-soft/40 p-3">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-surface text-2xl shadow-xs">
+                {challenge.emoji}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-extrabold text-text-primary">{challenge.gesture}</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-text-secondary">
+                  {challenge.hint}
+                </p>
+              </div>
+            </div>
 
-            <p className="text-[11px] leading-relaxed text-text-secondary">
-              لطفاً در نور کافی و بدون عینک آفتابی یا ماسک عکس بگیرید تا چهره‌تان با عکس پروفایل قابل مقایسه باشد.
-            </p>
+            <ul className="space-y-1.5 text-xs text-text-secondary">
+              <li>• در نور کافی و بدون عینک آفتابی یا ماسک عکس بگیرید.</li>
+              <li>• چهره شما باید با عکس‌های پروفایلتان هم‌خوانی داشته باشد.</li>
+            </ul>
 
             <p className="rounded-xl bg-surface-elevated/80 px-3 py-2 text-[11px] leading-relaxed text-text-muted">
               این تصویر <span className="font-semibold text-text-primary">فقط برای تایید هویت</span> بررسی و بلافاصله حذف می‌شود و در پروفایل عمومی شما نمایش داده نخواهد شد.

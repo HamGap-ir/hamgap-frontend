@@ -3,6 +3,7 @@ import { AppShell } from '@/components/layout/AppShell'
 import { ChatsPage } from '@/features/chats/ChatsPage'
 import { ExplorePage } from '@/features/explore/ExplorePage'
 import { NotificationsPage } from '@/features/notifications/NotificationsPage'
+import { PersonalityTestPage } from '@/features/personality/PersonalityTestPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { SubscriptionPage } from '@/features/subscription/SubscriptionPage'
 import { VerificationPage } from '@/features/verification/VerificationPage'
@@ -23,6 +24,10 @@ export const router = createBrowserRouter([
       {
         path: 'profile/verify',
         element: <VerificationPage />,
+      },
+      {
+        path: 'profile/personality-test',
+        element: <PersonalityTestPage />,
       },
       {
         path: 'notifications',

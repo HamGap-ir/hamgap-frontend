@@ -12,7 +12,7 @@ export function AppShell() {
   const { pathname } = useLocation()
 
   return (
-    <div className="flex min-h-dvh w-full bg-bg text-text-primary">
+    <div className="flex min-h-dvh w-full overflow-x-hidden bg-bg text-text-primary">
       <DesktopSidebar />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -21,7 +21,7 @@ export function AppShell() {
         <main className="flex-1 overflow-y-auto">
           <div
             key={pathname}
-            className="animate-page-enter mx-auto w-full max-w-lg px-4 py-4 pb-28 md:max-w-xl md:py-6 md:pb-8"
+            className="animate-page-enter mx-auto w-full max-w-lg px-3 py-4 pb-28 sm:px-4 md:max-w-xl md:py-6 md:pb-8"
           >
             <Outlet />
           </div>
