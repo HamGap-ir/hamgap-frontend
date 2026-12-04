@@ -162,3 +162,148 @@
   65%, 100% { transform: translateX(360%) skewX(-18deg); }
 }
 /* --- vibefarsi:shine-button-end --- */
+
+/* --- Chat GPU-only micro-animations (transform & opacity only) --- */
+@keyframes msg-send {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-msg-send {
+  animation: msg-send 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes msg-delete {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.86) translateY(-4px);
+  }
+}
+
+.animate-msg-delete {
+  animation: msg-delete 190ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@keyframes reaction-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-reaction-pop {
+  animation: reaction-pop 240ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes btn-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-btn-pop {
+  animation: btn-pop 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes halo-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.36);
+    opacity: 0;
+  }
+}
+
+.animate-halo-ring {
+  animation: halo-ring 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes msg-jump-row {
+  0% {
+    background-color: transparent;
+  }
+  12%,
+  60% {
+    background-color: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.animate-msg-jump-row {
+  animation: msg-jump-row 1800ms ease-out both;
+}
+
+@keyframes msg-jump-bubble {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 transparent;
+  }
+  14% {
+    transform: scale(1.03);
+    box-shadow:
+      0 0 0 2.5px var(--color-highlight),
+      0 0 18px color-mix(in srgb, var(--color-highlight) 45%, transparent);
+  }
+  30% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.018);
+    box-shadow:
+      0 0 0 2.5px var(--color-highlight),
+      0 0 16px color-mix(in srgb, var(--color-highlight) 40%, transparent);
+  }
+  65% {
+    transform: scale(1);
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--color-highlight) 65%, transparent),
+      0 0 10px color-mix(in srgb, var(--color-highlight) 20%, transparent);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.animate-msg-jump-bubble {
+  animation: msg-jump-bubble 1800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-msg-send,
+  .animate-msg-delete,
+  .animate-reaction-pop,
+  .animate-btn-pop,
+  .animate-halo-ring,
+  .animate-msg-jump-row,
+  .animate-msg-jump-bubble {
+    animation: none;
+  }
+}

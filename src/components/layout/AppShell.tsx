@@ -2,6 +2,8 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { BottomNav } from '@/components/layout/BottomNav'
 import { DesktopSidebar } from '@/components/layout/DesktopSidebar'
 import { MobileHeader } from '@/components/layout/MobileHeader'
+import { cn } from '@/lib/cn'
+import { NAV_ITEMS } from '@/lib/navigation'
 
 /**
  * Adaptive App Shell:
@@ -10,25 +12,47 @@ import { MobileHeader } from '@/components/layout/MobileHeader'
  */
 export function AppShell() {
   const { pathname } = useLocation()
+  const isChatRoom = /^\/chats\/[^/]+$/.test(pathname)
+  const isRootTab = NAV_ITEMS.some((item) => item.path === pathname)
 
   return (
-    <div className="flex min-h-dvh w-full overflow-x-hidden bg-bg text-text-primary">
+    <div
+      className={
+        isChatRoom
+          ? 'flex h-dvh w-full overflow-hidden bg-bg text-text-primary'
+          : 'flex min-h-dvh w-full overflow-x-hidden bg-bg text-text-primary'
+      }
+    >
       <DesktopSidebar />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <MobileHeader />
+        {!isChatRoom && <MobileHeader />}
 
-        <main className="flex-1 overflow-y-auto">
-          <div
-            key={pathname}
-            className="animate-page-enter mx-auto w-full max-w-lg px-3 py-4 pb-28 sm:px-4 md:max-w-xl md:py-6 md:pb-8"
-          >
-            <Outlet />
-          </div>
-        </main>
+        {isChatRoom ? (
+          <main className="fixed inset-0 z-30 flex flex-col overflow-hidden bg-bg md:static md:h-dvh md:flex-1">
+            <div
+              key={pathname}
+              className="mx-auto flex h-full min-h-0 w-full max-w-2xl flex-col md:border-x md:border-border/60"
+            >
+              <Outlet />
+            </div>
+          </main>
+        ) : (
+          <main className="flex-1 overflow-y-auto">
+            <div
+              key={pathname}
+              className={cn(
+                'animate-page-enter mx-auto w-full max-w-lg px-3 py-4 sm:px-4 md:max-w-xl md:py-6 md:pb-8',
+                isRootTab ? 'pb-28' : 'pb-8',
+              )}
+            >
+              <Outlet />
+            </div>
+          </main>
+        )}
       </div>
 
-      <BottomNav />
+      {isRootTab && <BottomNav />}
     </div>
   )
 }

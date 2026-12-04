@@ -1,0 +1,332 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  Check,
+  Image as ImageIcon,
+  Mic,
+  Plus,
+  SendHorizontal,
+  Smile,
+  X,
+} from 'lucide-react'
+import type { ChatMessage } from '@/features/chats/types'
+import { EmojiPicker } from '@/features/chats/EmojiPicker'
+import { cn } from '@/lib/cn'
+import { toPersianDigits } from '@/lib/persian'
+
+interface ChatComposerProps {
+  peerName: string
+  replyingTo: ChatMessage | null
+  editingMessage: ChatMessage | null
+  onCancelContext: () => void
+  onSend: (text: string) => void
+  onNotify: (msg: string) => void
+}
+
+export function ChatComposer({
+  peerName,
+  replyingTo,
+  editingMessage,
+  onCancelContext,
+  onSend,
+  onNotify,
+}: ChatComposerProps) {
+  const [text, setText] = useState('')
+  const [showEmojis, setShowEmojis] = useState(false)
+  const [showAttach, setShowAttach] = useState(false)
+  const [isRecording, setIsRecording] = useState(false)
+  const [recordSeconds, setRecordSeconds] = useState(0)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const composerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!showAttach) return
+    const onPointerDown = (e: PointerEvent) => {
+      if (composerRef.current && !composerRef.current.contains(e.target as Node)) {
+        setShowAttach(false)
+      }
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowAttach(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [showAttach])
+
+  useEffect(() => {
+    if (editingMessage) {
+      setText(editingMessage.text)
+      setShowEmojis(false)
+      setShowAttach(false)
+      textareaRef.current?.focus()
+    }
+  }, [editingMessage])
+
+  useEffect(() => {
+    if (replyingTo) {
+      textareaRef.current?.focus()
+    }
+  }, [replyingTo])
+
+  useEffect(() => {
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 96)}px`
+  }, [text])
+
+  useEffect(() => {
+    if (!isRecording) {
+      setRecordSeconds(0)
+      return
+    }
+    const id = window.setInterval(() => {
+      setRecordSeconds((s) => s + 1)
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [isRecording])
+
+  const handleSubmit = () => {
+    const trimmed = text.trim()
+    if (!trimmed) return
+    onSend(trimmed)
+    setText('')
+    setShowEmojis(false)
+    setShowAttach(false)
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing) return
+    const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches
+    if (e.key === 'Enter' && !e.shiftKey && !isCoarsePointer) {
+      e.preventDefault()
+      handleSubmit()
+    }
+  }
+
+  const formatTimer = (secs: number) => {
+    const mins = Math.floor(secs / 60)
+    const rem = secs % 60
+    return `${toPersianDigits(mins)}:${toPersianDigits(String(rem).padStart(2, '0'))}`
+  }
+
+  const hasText = text.trim().length > 0
+
+  useEffect(() => {
+    if (hasText) setShowAttach(false)
+  }, [hasText])
+
+  return (
+    <div
+      ref={composerRef}
+      className="relative shrink-0 border-t border-border/70 bg-surface/95 px-2.5 pt-2 backdrop-blur-md sm:px-3"
+      style={{ paddingBottom: 'calc(0.625rem + var(--safe-bottom))' }}
+    >
+      {/* Floating Attachment Popover (Photo only) */}
+      {showAttach && !hasText && (
+        <div className="animate-fade-up absolute bottom-full left-2.5 z-30 mb-2 flex items-center rounded-2xl border border-border bg-surface/95 p-1.5 shadow-overlay backdrop-blur-md sm:left-3 [animation-duration:140ms]">
+          <AttachOption
+            icon={ImageIcon}
+            label="ارسال عکس"
+            onClick={() => {
+              setShowAttach(false)
+              onNotify('ارسال عکس پس از اتصال سرور فعال می‌شود')
+            }}
+          />
+        </div>
+      )}
+
+      {/* Full Emoji Picker */}
+      {showEmojis && (
+        <div className="animate-fade-up mb-2 [animation-duration:140ms]">
+          <EmojiPicker
+            maxHeightClass="h-52"
+            onSelect={(emoji) => {
+              setText((prev) => prev + emoji)
+              textareaRef.current?.focus()
+            }}
+          />
+        </div>
+      )}
+
+      {/* Reply / Edit Context Strip */}
+      {(replyingTo || editingMessage) && (
+        <div className="animate-fade-up mb-2 flex items-center justify-between gap-2 rounded-xl border border-border/80 bg-surface-elevated/70 px-3 py-1.5 [animation-duration:140ms]">
+          <div className="min-w-0 border-r-2 border-primary pr-2.5">
+            <p className="text-[11px] font-bold text-primary">
+              {editingMessage
+                ? 'ویرایش پیام'
+                : `پاسخ به ${replyingTo?.sender === 'me' ? 'خودت' : peerName}`}
+            </p>
+            <p className="truncate text-xs text-text-secondary">
+              {editingMessage?.text ?? replyingTo?.text}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (editingMessage) setText('')
+              onCancelContext()
+            }}
+            aria-label="لغو"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface hover:text-text-primary"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Voice Recording Bar or Standard Input Row */}
+      {isRecording ? (
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-3xl border border-accent/40 bg-accent-soft px-3 py-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-accent" />
+              <div className="flex shrink-0 items-center gap-0.5" aria-hidden="true">
+                <span className="h-2 w-0.5 animate-pulse rounded-full bg-accent/80" />
+                <span className="h-3.5 w-0.5 animate-pulse rounded-full bg-accent [animation-delay:120ms]" />
+                <span className="h-2.5 w-0.5 animate-pulse rounded-full bg-accent/90 [animation-delay:240ms]" />
+                <span className="h-4 w-0.5 animate-pulse rounded-full bg-accent [animation-delay:360ms]" />
+                <span className="h-2 w-0.5 animate-pulse rounded-full bg-accent/80 [animation-delay:480ms]" />
+              </div>
+              <span className="truncate text-xs font-bold text-accent">در حال ضبط...</span>
+              <span className="shrink-0 text-xs font-semibold tabular-nums text-text-primary">
+                {formatTimer(recordSeconds)}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsRecording(false)}
+              className="shrink-0 text-xs font-semibold text-text-secondary transition-colors hover:text-accent"
+            >
+              لغو
+            </button>
+          </div>
+
+          <div className="relative flex shrink-0 items-center justify-center">
+            <span
+              aria-hidden="true"
+              className="animate-halo-ring pointer-events-none absolute inset-0 rounded-full bg-primary/40"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                setIsRecording(false)
+                onSend(`🎤 پیام صوتی (${formatTimer(recordSeconds)})`)
+              }}
+              aria-label="ارسال پیام صوتی"
+              className="relative flex h-11 w-11 items-center justify-center rounded-full bg-primary text-text-on-brand shadow-[0_0_18px_rgba(15,157,154,0.65)] transition-transform hover:scale-105 hover:bg-primary-hover active:scale-95 dark:shadow-[0_0_20px_rgba(45,212,191,0.55)]"
+            >
+              <SendHorizontal className="h-5 w-5 rotate-180" />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-end gap-2">
+          <div className="flex flex-1 items-end gap-1.5 rounded-3xl border border-border bg-surface-elevated/60 px-2.5 py-1.5 transition-colors focus-within:border-primary/60 focus-within:bg-surface">
+            <button
+              type="button"
+              onClick={() => {
+                setShowEmojis((prev) => !prev)
+                setShowAttach(false)
+              }}
+              aria-label="ایموجی"
+              className={cn(
+                'flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors',
+                showEmojis
+                  ? 'bg-primary-soft text-primary'
+                  : 'text-text-secondary hover:bg-surface-elevated hover:text-text-primary',
+              )}
+            >
+              <Smile className="h-5 w-5" />
+            </button>
+
+            <textarea
+              ref={textareaRef}
+              rows={1}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="ارسال پیام..."
+              className="max-h-24 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-[13px] leading-5 text-text-primary placeholder:text-text-muted focus:outline-none"
+            />
+
+            {!hasText && (
+              <button
+                key="mic"
+                type="button"
+                onClick={() => {
+                  setShowEmojis(false)
+                  setShowAttach(false)
+                  setIsRecording(true)
+                }}
+                aria-label="ضبط پیام صوتی"
+                className="animate-btn-pop flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-elevated hover:text-primary"
+              >
+                <Mic className="h-5 w-5" />
+              </button>
+            )}
+          </div>
+
+          {hasText ? (
+            <button
+              key="send"
+              type="button"
+              onClick={handleSubmit}
+              aria-label={editingMessage ? 'ذخیره ویرایش' : 'ارسال پیام'}
+              className="animate-btn-pop flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-text-on-brand shadow-sm transition-transform hover:bg-primary-hover active:scale-95"
+            >
+              {editingMessage ? (
+                <Check className="h-5 w-5" strokeWidth={2.5} />
+              ) : (
+                <SendHorizontal className="h-5 w-5 rotate-180" />
+              )}
+            </button>
+          ) : (
+            <button
+              key="attach"
+              type="button"
+              onClick={() => {
+                setShowAttach((prev) => !prev)
+                setShowEmojis(false)
+              }}
+              aria-label="افزودن عکس"
+              className={cn(
+                'animate-btn-pop flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-text-on-brand shadow-sm transition-transform hover:bg-primary-hover active:scale-95',
+                showAttach && 'rotate-45',
+              )}
+            >
+              <Plus className="h-5 w-5" strokeWidth={2.4} />
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function AttachOption({
+  icon: Icon,
+  label,
+  onClick,
+}: {
+  icon: React.ComponentType<{ className?: string }>
+  label: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-text-secondary transition-colors hover:bg-surface hover:text-primary"
+    >
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-soft text-primary">
+        <Icon className="h-4 w-4" />
+      </span>
+      <span className="text-[11px] font-medium">{label}</span>
+    </button>
+  )
+}

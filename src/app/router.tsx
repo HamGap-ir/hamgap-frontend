@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AppShell } from '@/components/layout/AppShell'
 import { ChatsPage } from '@/features/chats/ChatsPage'
+import { ChatRoomPage } from '@/features/chats/ChatRoomPage'
 import { ExplorePage } from '@/features/explore/ExplorePage'
 import { NotificationsPage } from '@/features/notifications/NotificationsPage'
 import { PersonalityTestPage } from '@/features/personality/PersonalityTestPage'
@@ -40,6 +41,10 @@ export const router = createBrowserRouter([
       {
         path: 'chats',
         element: <ChatsPage />,
+      },
+      {
+        path: 'chats/:chatId',
+        element: <ChatRoomPage />,
       },
       {
         path: 'explore',

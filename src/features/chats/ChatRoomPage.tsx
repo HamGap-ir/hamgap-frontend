@@ -1,0 +1,593 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronDown, CircleCheck, Lock, Sparkles } from 'lucide-react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { AlertDialog } from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
+import { Dialog } from '@/components/ui/dialog'
+import { ChatComposer } from '@/features/chats/ChatComposer'
+import { ChatHeader } from '@/features/chats/ChatHeader'
+import { MessageActionSheet } from '@/features/chats/MessageActionSheet'
+import { MessageBubble } from '@/features/chats/MessageBubble'
+import { MOCK_CHATS } from '@/features/chats/mockChats'
+import type { ChatMessage } from '@/features/chats/types'
+import { toPersianDigits } from '@/lib/persian'
+
+const ICE_BREAKERS = [
+  'سلام! دیدم تیپ شخصیتی‌مون به هم نزدیکه، نظرت چیه گپ بزنیم؟ ☕',
+  'یه سوال کوتاه: آخر هفته‌ها ترجیح می‌دی کافه بری یا یه فیلم خوب ببینی؟ 🎬',
+  'سلام! خوشحالم توی هم‌گپ هم‌صحبت شدیم 🌟',
+]
+
+function currentPersianTime() {
+  const now = new Date()
+  const hh = String(now.getHours()).padStart(2, '0')
+  const mm = String(now.getMinutes()).padStart(2, '0')
+  return `${toPersianDigits(hh)}:${toPersianDigits(mm)}`
+}
+
+export function ChatRoomPage() {
+  const { chatId } = useParams<{ chatId: string }>()
+  const navigate = useNavigate()
+
+  const thread = useMemo(
+    () => MOCK_CHATS.find((c) => c.id === chatId) ?? MOCK_CHATS[0],
+    [chatId],
+  )
+
+  const [messages, setMessages] = useState<ChatMessage[]>(thread.messages)
+  const [isMuted, setIsMuted] = useState(Boolean(thread.isMuted))
+  const [activeMessage, setActiveMessage] = useState<ChatMessage | null>(null)
+  const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null)
+  const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(null)
+  const [selectionMode, setSelectionMode] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [activeMatchIndex, setActiveMatchIndex] = useState(-1)
+  const [closeDialogOpen, setCloseDialogOpen] = useState(false)
+  const [deleteTargetIds, setDeleteTargetIds] = useState<string[] | null>(null)
+  const [recentSentId, setRecentSentId] = useState<string | null>(null)
+  const [deletingIds, setDeletingIds] = useState<string[]>([])
+  const [highlightedId, setHighlightedId] = useState<string | null>(null)
+  const [showScrollDown, setShowScrollDown] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const scrollEndRef = useRef<HTMLDivElement>(null)
+  const toastTimerRef = useRef<number | null>(null)
+  const sentTimerRef = useRef<number | null>(null)
+  const deleteTimerRef = useRef<number | null>(null)
+  const highlightTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    setMessages(thread.messages)
+    setIsMuted(Boolean(thread.isMuted))
+    setActiveMessage(null)
+    setReplyingTo(null)
+    setEditingMessage(null)
+    setSelectionMode(false)
+    setSelectedIds([])
+    setSearchOpen(false)
+    setSearchQuery('')
+    setActiveMatchIndex(-1)
+    setRecentSentId(null)
+    setDeletingIds([])
+    setHighlightedId(null)
+    setShowScrollDown(false)
+
+    requestAnimationFrame(() => {
+      const container = scrollContainerRef.current
+      if (container) {
+        container.scrollTop = container.scrollHeight
+      }
+    })
+  }, [thread])
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
+      if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
+      if (deleteTimerRef.current) window.clearTimeout(deleteTimerRef.current)
+      if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current)
+    }
+  }, [])
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg)
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 2200)
+  }, [])
+
+  const scrollToBottom = useCallback(() => {
+    requestAnimationFrame(() => {
+      scrollEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    })
+  }, [])
+
+  const scrollToMessage = useCallback((messageId: string, highlight = false) => {
+    const container = scrollContainerRef.current
+    if (!container) return
+    const target = container.querySelector<HTMLElement>(
+      `[data-msg-id="${CSS.escape(messageId)}"]`,
+    )
+    if (!target) return
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+
+    if (highlight) {
+      setHighlightedId(null)
+      requestAnimationFrame(() => setHighlightedId(messageId))
+      if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current)
+      highlightTimerRef.current = window.setTimeout(() => setHighlightedId(null), 1850)
+    }
+  }, [])
+
+  const searchMatchIds = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return []
+    return messages.filter((m) => m.text.toLowerCase().includes(q)).map((m) => m.id)
+  }, [messages, searchQuery])
+
+  useEffect(() => {
+    if (!searchOpen || searchMatchIds.length === 0) {
+      setActiveMatchIndex(-1)
+      return
+    }
+    const lastIdx = searchMatchIds.length - 1
+    setActiveMatchIndex(lastIdx)
+    scrollToMessage(searchMatchIds[lastIdx], false)
+  }, [searchOpen, searchMatchIds, scrollToMessage])
+
+  const handlePrevMatch = useCallback(() => {
+    if (searchMatchIds.length === 0) return
+    setActiveMatchIndex((prev) => {
+      const next = prev <= 0 ? searchMatchIds.length - 1 : prev - 1
+      scrollToMessage(searchMatchIds[next], false)
+      return next
+    })
+  }, [searchMatchIds, scrollToMessage])
+
+  const handleNextMatch = useCallback(() => {
+    if (searchMatchIds.length === 0) return
+    setActiveMatchIndex((prev) => {
+      const next = prev >= searchMatchIds.length - 1 ? 0 : prev + 1
+      scrollToMessage(searchMatchIds[next], false)
+      return next
+    })
+  }, [searchMatchIds, scrollToMessage])
+
+  const activeSearchMessageId =
+    activeMatchIndex >= 0 ? searchMatchIds[activeMatchIndex] : undefined
+
+  const handleJumpToMessage = useCallback(
+    (messageId: string) => {
+      scrollToMessage(messageId, true)
+    },
+    [scrollToMessage],
+  )
+
+  const handleScroll = useCallback(() => {
+    const container = scrollContainerRef.current
+    if (!container) return
+    const distanceFromBottom =
+      container.scrollHeight - container.scrollTop - container.clientHeight
+    setShowScrollDown(distanceFromBottom > 180)
+  }, [])
+
+  const handleToggleReaction = useCallback((messageId: string, emoji: string) => {
+    setMessages((prev) =>
+      prev.map((msg) => {
+        if (msg.id !== messageId) return msg
+        const existing = msg.reactions ?? []
+        const target = existing.find((r) => r.emoji === emoji)
+
+        if (target) {
+          const next = existing
+            .map((r) =>
+              r.emoji === emoji
+                ? {
+                    ...r,
+                    reactedByMe: !r.reactedByMe,
+                    count: r.reactedByMe ? r.count - 1 : r.count + 1,
+                  }
+                : r,
+            )
+            .filter((r) => r.count > 0)
+          return { ...msg, reactions: next }
+        }
+
+        return {
+          ...msg,
+          reactions: [...existing, { emoji, count: 1, reactedByMe: true }],
+        }
+      }),
+    )
+  }, [])
+
+  const handleCopyMessage = useCallback(
+    (msg: ChatMessage) => {
+      navigator.clipboard?.writeText(msg.text).catch(() => {})
+      showToast('پیام کپی شد')
+    },
+    [showToast],
+  )
+
+  const handleToggleSelect = useCallback((id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    )
+  }, [])
+
+  const handleStartSelection = useCallback((id: string) => {
+    setSelectionMode(true)
+    setSelectedIds([id])
+  }, [])
+
+  const handleQuickReply = useCallback((msg: ChatMessage) => {
+    setEditingMessage(null)
+    setReplyingTo(msg)
+  }, [])
+
+  const handleSend = useCallback(
+    (text: string) => {
+      if (editingMessage) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === editingMessage.id ? { ...m, text, edited: true } : m,
+          ),
+        )
+        setEditingMessage(null)
+        showToast('پیام ویرایش شد')
+        return
+      }
+
+      const newMsg: ChatMessage = {
+        id: `m-${Date.now()}`,
+        sender: 'me',
+        text,
+        time: currentPersianTime(),
+        dateLabel: 'امروز',
+        status: 'sent',
+        replyTo: replyingTo
+          ? {
+              id: replyingTo.id,
+              senderName: replyingTo.sender === 'me' ? 'خودت' : thread.name,
+              text: replyingTo.text,
+            }
+          : undefined,
+      }
+
+      setMessages((prev) => [...prev, newMsg])
+      setRecentSentId(newMsg.id)
+      if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
+      sentTimerRef.current = window.setTimeout(() => setRecentSentId(null), 350)
+      setReplyingTo(null)
+      scrollToBottom()
+    },
+    [editingMessage, replyingTo, thread.name, showToast, scrollToBottom],
+  )
+
+  const deleteTargetMessages = useMemo(() => {
+    if (!deleteTargetIds || deleteTargetIds.length === 0) return []
+    const targetSet = new Set(deleteTargetIds)
+    return messages.filter((m) => targetSet.has(m.id))
+  }, [deleteTargetIds, messages])
+
+  const canDeleteForEveryone =
+    deleteTargetMessages.length > 0 &&
+    deleteTargetMessages.every((m) => m.sender === 'me')
+  const isMultiDelete = deleteTargetMessages.length > 1
+
+  const confirmDelete = useCallback(
+    (scope: 'me' | 'everyone') => {
+      if (!deleteTargetIds || deleteTargetIds.length === 0) return
+      const targetIds = [...deleteTargetIds]
+      const removeSet = new Set(targetIds)
+      const multi = targetIds.length > 1
+
+      setSelectionMode(false)
+      setSelectedIds([])
+      setDeleteTargetIds(null)
+      setDeletingIds(targetIds)
+
+      if (deleteTimerRef.current) window.clearTimeout(deleteTimerRef.current)
+      deleteTimerRef.current = window.setTimeout(() => {
+        setMessages((prev) => prev.filter((m) => !removeSet.has(m.id)))
+        setDeletingIds([])
+        if (scope === 'everyone') {
+          showToast(multi ? 'پیام‌ها برای همه حذف شدند' : 'پیام برای همه حذف شد')
+        } else {
+          showToast(multi ? 'پیام‌ها برای شما حذف شدند' : 'پیام برای شما حذف شد')
+        }
+      }, 190)
+    },
+    [deleteTargetIds, showToast],
+  )
+
+  return (
+    <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-bg">
+      <ChatHeader
+        name={thread.name}
+        isOnline={thread.isOnline}
+        lastSeen={thread.lastSeen}
+        isLocked={thread.isLocked}
+        isMuted={isMuted}
+        searchOpen={searchOpen}
+        searchQuery={searchQuery}
+        activeMatchIndex={activeMatchIndex}
+        totalMatches={searchMatchIds.length}
+        selectionMode={selectionMode}
+        selectedCount={selectedIds.length}
+        onBack={() => navigate('/chats')}
+        onToggleSearch={() => {
+          setSearchOpen((prev) => !prev)
+          setSearchQuery('')
+        }}
+        onSearchChange={setSearchQuery}
+        onPrevMatch={handlePrevMatch}
+        onNextMatch={handleNextMatch}
+        onToggleMute={() => {
+          setIsMuted((prev) => {
+            const next = !prev
+            showToast(next ? 'گفتگو بی‌صدا شد' : 'اعلان گفتگو فعال شد')
+            return next
+          })
+        }}
+        onRequestCloseChat={() => setCloseDialogOpen(true)}
+        onCancelSelection={() => {
+          setSelectionMode(false)
+          setSelectedIds([])
+        }}
+        onCopySelected={() => {
+          const texts = messages
+            .filter((m) => selectedIds.includes(m.id))
+            .map((m) => m.text)
+            .join('\n')
+          navigator.clipboard?.writeText(texts).catch(() => {})
+          setSelectionMode(false)
+          setSelectedIds([])
+          showToast('پیام‌های انتخاب‌شده کپی شد')
+        }}
+        onDeleteSelected={() => setDeleteTargetIds(selectedIds)}
+      />
+
+      {/* Toast Pill */}
+      {toast && (
+        <div className="pointer-events-none fixed top-16 left-1/2 z-40 -translate-x-1/2">
+          <div className="animate-fade-up inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/95 px-3.5 py-1.5 text-xs font-semibold text-text-primary shadow-md backdrop-blur-md [animation-duration:150ms]">
+            <CircleCheck className="h-4 w-4 shrink-0 text-primary" />
+            <span>{toast}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Messages Canvas */}
+      <div
+        ref={scrollContainerRef}
+        onScroll={handleScroll}
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions"
+        aria-label="لیست پیام‌ها"
+        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-4"
+        style={{
+          backgroundImage:
+            'radial-gradient(color-mix(in srgb, var(--color-border) 55%, transparent) 1px, transparent 1px)',
+          backgroundSize: '20px 20px',
+        }}
+      >
+        <div className="mb-4 flex justify-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-surface/85 px-3 py-1 text-[11px] font-medium text-text-secondary backdrop-blur-xs">
+            <Lock className="h-3 w-3 text-primary" />
+            گفتگوی امن با رمزنگاری انتها به انتها
+          </span>
+        </div>
+
+        {messages.length === 0 ? (
+          <div className="mx-auto mt-8 flex max-w-sm flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-surface/90 p-5 text-center">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+              <Sparkles className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-sm font-extrabold text-text-primary">
+                گفتگو با {thread.name} هنوز شروع نشده
+              </p>
+              <p className="mt-1 text-xs text-text-muted">
+                برای شروع یخ‌شکن زیر رو امتحان کن یا پیام خودت رو بنویس:
+              </p>
+            </div>
+            <div className="flex w-full flex-col gap-1.5">
+              {ICE_BREAKERS.map((starter) => (
+                <button
+                  key={starter}
+                  type="button"
+                  onClick={() => handleSend(starter)}
+                  className="rounded-xl border border-border/80 bg-surface-elevated/70 px-3 py-2 text-right text-xs font-medium text-text-primary transition-colors hover:border-primary/40 hover:bg-primary-soft/50"
+                >
+                  {starter}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-1">
+            {messages.map((msg, idx) => {
+              const prev = idx > 0 ? messages[idx - 1] : undefined
+              const next = idx < messages.length - 1 ? messages[idx + 1] : undefined
+
+              const showDateDivider =
+                Boolean(msg.dateLabel) && msg.dateLabel !== prev?.dateLabel
+
+              const isFirstInGroup =
+                !prev ||
+                prev.sender !== msg.sender ||
+                prev.dateLabel !== msg.dateLabel
+
+              const isLastInGroup =
+                !next ||
+                next.sender !== msg.sender ||
+                next.dateLabel !== msg.dateLabel
+
+              return (
+                <div key={msg.id}>
+                  {showDateDivider && (
+                    <div className="my-3 flex justify-center">
+                      <span className="rounded-full border border-border/70 bg-surface/90 px-3 py-0.5 text-[11px] font-semibold text-text-muted shadow-2xs">
+                        {msg.dateLabel}
+                      </span>
+                    </div>
+                  )}
+
+                  <MessageBubble
+                    message={msg}
+                    isFirstInGroup={isFirstInGroup}
+                    isLastInGroup={isLastInGroup}
+                    selectionMode={selectionMode}
+                    isSelected={selectedIds.includes(msg.id)}
+                    isActive={activeMessage?.id === msg.id}
+                    isNew={recentSentId === msg.id}
+                    isDeleting={deletingIds.includes(msg.id)}
+                    isHighlighted={highlightedId === msg.id}
+                    isActiveSearchMatch={activeSearchMessageId === msg.id}
+                    searchQuery={searchOpen ? searchQuery : undefined}
+                    onOpenActions={setActiveMessage}
+                    onQuickReply={handleQuickReply}
+                    onJumpToMessage={handleJumpToMessage}
+                    onToggleSelect={handleToggleSelect}
+                    onToggleReaction={handleToggleReaction}
+                  />
+                </div>
+              )
+            })}
+          </div>
+        )}
+
+        <div ref={scrollEndRef} className="h-2" />
+      </div>
+
+      {/* Scroll to Bottom Floating Button */}
+      {showScrollDown && (
+        <button
+          type="button"
+          onClick={scrollToBottom}
+          aria-label="رفتن به آخرین پیام"
+          className="animate-btn-pop absolute bottom-20 left-4 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface/95 text-text-primary shadow-md backdrop-blur-md transition-colors hover:bg-surface-elevated"
+        >
+          <ChevronDown className="h-5 w-5" />
+        </button>
+      )}
+
+      {/* Composer */}
+      <ChatComposer
+        peerName={thread.name}
+        replyingTo={replyingTo}
+        editingMessage={editingMessage}
+        onCancelContext={() => {
+          setReplyingTo(null)
+          setEditingMessage(null)
+        }}
+        onSend={handleSend}
+        onNotify={showToast}
+      />
+
+      {/* Message Long-press / Context Action Sheet */}
+      <MessageActionSheet
+        message={activeMessage}
+        onClose={() => setActiveMessage(null)}
+        onReact={handleToggleReaction}
+        onReply={handleQuickReply}
+        onCopy={handleCopyMessage}
+        onEdit={(msg) => {
+          setReplyingTo(null)
+          setEditingMessage(msg)
+        }}
+        onSelect={handleStartSelection}
+        onDelete={(id) => setDeleteTargetIds([id])}
+      />
+
+      {/* Confirm Delete Message(s) — Signal rules */}
+      <Dialog
+        open={deleteTargetMessages.length > 0}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTargetIds(null)
+        }}
+        role="alertdialog"
+        className="max-w-sm"
+        title={
+          isMultiDelete
+            ? `حذف ${toPersianDigits(deleteTargetMessages.length)} پیام`
+            : 'حذف پیام'
+        }
+        description={
+          canDeleteForEveryone
+            ? isMultiDelete
+              ? 'می‌خواهید این پیام‌ها برای همه حذف شوند یا فقط برای شما؟'
+              : 'می‌خواهید این پیام برای همه حذف شود یا فقط برای شما؟'
+            : isMultiDelete
+              ? `پیام‌های انتخاب‌شده فقط برای شما حذف می‌شوند و برای ${thread.name} باقی می‌مانند.`
+              : `این پیام فقط برای شما حذف می‌شود و برای ${thread.name} باقی می‌ماند.`
+        }
+      >
+        <div className="mt-2 flex flex-col gap-2">
+          {canDeleteForEveryone ? (
+            <>
+              <Button
+                variant="destructive"
+                className="w-full"
+                onClick={() => confirmDelete('everyone')}
+              >
+                حذف برای همه
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => confirmDelete('me')}
+              >
+                حذف برای من
+              </Button>
+              <Button
+                variant="ghost"
+                data-autofocus
+                className="w-full"
+                onClick={() => setDeleteTargetIds(null)}
+              >
+                انصراف
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="destructive"
+                className="w-full"
+                onClick={() => confirmDelete('me')}
+              >
+                حذف برای من
+              </Button>
+              <Button
+                variant="outline"
+                data-autofocus
+                className="w-full"
+                onClick={() => setDeleteTargetIds(null)}
+              >
+                انصراف
+              </Button>
+            </>
+          )}
+        </div>
+      </Dialog>
+
+      {/* Confirm Close Chat */}
+      <AlertDialog
+        open={closeDialogOpen}
+        onOpenChange={setCloseDialogOpen}
+        title="بستن گفتگو"
+        description={`آیا می‌خواهید گفتگوی خود با ${thread.name} را ببندید؟`}
+        confirmText="بستن گفتگو"
+        cancelText="انصراف"
+        destructive
+        onConfirm={() => {
+          navigate('/chats')
+        }}
+      />
+    </div>
+  )
+}
