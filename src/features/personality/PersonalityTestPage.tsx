@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, BrainCircuit, CheckCircle2, ChevronRight } from 'lucide-react'
+import { ArrowRight, BrainCircuit, Check, CheckCircle2, ChevronRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { ShineButton } from '@/components/animations/shine-button'
 import { GemIcon } from '@/components/icons/GemIcon'
@@ -182,13 +182,13 @@ export function PersonalityTestPage() {
                       <span>{option.label}</span>
                       <span
                         className={cn(
-                          'flex h-5 w-5 items-center justify-center rounded-full border text-[11px]',
+                          'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
                           isSelected
                             ? 'border-primary bg-primary text-text-on-brand'
-                            : 'border-border text-text-muted',
+                            : 'border-border/80 bg-surface',
                         )}
                       >
-                        {toPersianDigits(option.value)}
+                        {isSelected && <Check className="h-3 w-3" strokeWidth={3} />}
                       </span>
                     </button>
                   )
