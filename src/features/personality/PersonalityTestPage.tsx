@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, BrainCircuit, Check, CheckCircle2, ChevronRight } from 'lucide-react'
+import { ArrowRight, BrainCircuit, Check, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { ShineButton } from '@/components/animations/shine-button'
 import { GemIcon } from '@/components/icons/GemIcon'
@@ -207,6 +207,17 @@ export function PersonalityTestPage() {
               <ChevronRight className="h-4 w-4" />
               <span>سوال قبلی</span>
             </Button>
+
+            {!isLastStep && selectedAnswer !== undefined && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => goToStep(Math.min(totalQuestions - 1, step + 1), 'next')}
+              >
+                <span>سوال بعدی</span>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+            )}
 
             {isLastStep && (
               <ShineButton
