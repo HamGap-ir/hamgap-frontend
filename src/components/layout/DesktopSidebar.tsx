@@ -1,10 +1,13 @@
+import { Plus } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 import { HamGapLogo } from '@/components/brand/HamGapLogo'
+import { GemIcon } from '@/components/icons/GemIcon'
 import { ThemeToggleButton } from '@/components/ui/theme-toggle'
 import { cn } from '@/lib/cn'
 import { NAV_ITEMS } from '@/lib/navigation'
 import { toPersianDigits } from '@/lib/persian'
 import { useNotificationsStore } from '@/stores/useNotificationsStore'
+import { useProfileStore } from '@/stores/useProfileStore'
 
 /**
  * Tablet & Desktop RTL right-side navigation rail.
@@ -14,6 +17,7 @@ export function DesktopSidebar() {
   const unreadNotifications = useNotificationsStore(
     (state) => state.items.filter((item) => !item.isRead).length,
   )
+  const { gemsCount, setGemDrawerOpen } = useProfileStore()
 
   return (
     <aside
@@ -74,7 +78,23 @@ export function DesktopSidebar() {
         </nav>
       </div>
 
-      <ThemeToggleButton variant="sidebar" />
+      <div className="flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={() => setGemDrawerOpen(true)}
+          className="flex h-10 w-full items-center justify-between rounded-xl border border-border bg-surface-elevated/60 px-3 text-xs font-extrabold tabular-nums text-text-primary transition-colors hover:border-primary/40 hover:bg-surface-elevated"
+        >
+          <span className="inline-flex items-center gap-2">
+            <GemIcon size={17} className="shrink-0" />
+            <span>{toPersianDigits(gemsCount)} گوهر</span>
+          </span>
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-text-on-brand">
+            <Plus className="h-3.5 w-3.5" strokeWidth={2.8} />
+          </span>
+        </button>
+
+        <ThemeToggleButton variant="sidebar" />
+      </div>
     </aside>
   )
 }

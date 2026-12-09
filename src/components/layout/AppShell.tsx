@@ -2,6 +2,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { BottomNav } from '@/components/layout/BottomNav'
 import { DesktopSidebar } from '@/components/layout/DesktopSidebar'
 import { MobileHeader } from '@/components/layout/MobileHeader'
+import { GemDrawer } from '@/features/gems/GemDrawer'
 import { cn } from '@/lib/cn'
 import { NAV_ITEMS } from '@/lib/navigation'
 
@@ -13,6 +14,7 @@ import { NAV_ITEMS } from '@/lib/navigation'
 export function AppShell() {
   const { pathname } = useLocation()
   const isChatRoom = /^\/chats\/[^/]+$/.test(pathname)
+  const hideMobileHeader = /^\/chats\/.+/.test(pathname) || pathname.startsWith('/onboarding')
   const isRootTab = NAV_ITEMS.some((item) => item.path === pathname)
 
   return (
@@ -20,13 +22,13 @@ export function AppShell() {
       className={
         isChatRoom
           ? 'flex h-dvh w-full overflow-hidden bg-bg text-text-primary'
-          : 'flex min-h-dvh w-full overflow-x-hidden bg-bg text-text-primary'
+          : 'flex min-h-dvh w-full overflow-x-clip bg-bg text-text-primary md:h-dvh md:overflow-hidden'
       }
     >
       <DesktopSidebar />
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        {!isChatRoom && <MobileHeader />}
+      <div className="flex min-w-0 flex-1 flex-col md:min-h-0">
+        {!hideMobileHeader && <MobileHeader />}
 
         {isChatRoom ? (
           <main className="fixed inset-0 z-30 flex flex-col overflow-hidden bg-bg md:static md:h-dvh md:flex-1">
@@ -53,6 +55,7 @@ export function AppShell() {
       </div>
 
       {isRootTab && <BottomNav />}
+      <GemDrawer />
     </div>
   )
 }

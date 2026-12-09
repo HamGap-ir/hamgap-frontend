@@ -38,14 +38,14 @@ export function BottomNav() {
                       className={cn(
                         '-mt-6 flex h-13 w-13 items-center justify-center rounded-full border-4 text-white transition-all duration-300 ease-out active:scale-95',
                         isActive
-                          ? '-translate-y-0.5 scale-105 border-[#FCD34D]/65 bg-gradient-to-br from-[#FCD34D] via-[#F4B942] to-[#D97706] shadow-[0_6px_26px_rgba(244,185,66,0.8)]'
+                          ? ' scale-105 border-[#FCD34D]/65 bg-gradient-to-br from-[#FCD34D] via-[#F4B942] to-[#D97706] shadow-[0_6px_26px_rgba(244,185,66,0.8)]'
                           : 'border-bg bg-gradient-to-br from-[#F4B942] to-[#D99B26] shadow-[0_4px_18px_rgba(244,185,66,0.55)] group-hover:-translate-y-0.5 group-hover:scale-105 group-hover:shadow-[0_6px_24px_rgba(244,185,66,0.75)]',
                       )}
                     >
                       <Icon
                         className={cn(
                           'h-5 w-5 transition-transform duration-200',
-                          isActive ? 'scale-110 -rotate-6' : 'group-hover:scale-105',
+                          isActive ? 'scale-110' : 'group-hover:scale-105',
                         )}
                         strokeWidth={2.2}
                       />

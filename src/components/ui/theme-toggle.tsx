@@ -1,6 +1,6 @@
 import { Moon, Sun } from 'lucide-react'
 import type { MouseEvent } from 'react'
-import { Button } from '@/components/ui/button'
+import { RippleButton } from '@/components/animations/ripple-button'
 import { cn } from '@/lib/cn'
 import { useThemeStore } from '@/stores/useThemeStore'
 
@@ -45,28 +45,39 @@ export function ThemeToggleButton({
     </span>
   )
 
+  const rippleColor = isDark
+    ? 'rgba(244, 185, 66, 0.28)'
+    : 'rgba(20, 184, 166, 0.25)'
+
   if (variant === 'sidebar') {
     return (
-      <Button
-        variant="outline"
+      <RippleButton
+        type="button"
         onClick={handleClick}
-        className={cn('w-full justify-between bg-surface-elevated/70 px-3.5 text-xs', className)}
+        rippleColor={rippleColor}
+        className={cn(
+          'inline-flex h-10 w-full items-center justify-between rounded-xl border border-border bg-surface-elevated/70 px-3.5 text-xs font-semibold text-text-primary transition-colors hover:bg-surface-elevated active:scale-[0.98]',
+          className,
+        )}
       >
         <span>{isDark ? 'حالت روز (روشن)' : 'حالت شب (تیره)'}</span>
         {animatedIcons}
-      </Button>
+      </RippleButton>
     )
   }
 
   return (
-    <Button
-      variant="outline"
-      size="icon"
+    <RippleButton
+      type="button"
       onClick={handleClick}
+      rippleColor={rippleColor}
       aria-label="تغییر تم"
-      className={cn('h-9 w-9', className)}
+      className={cn(
+        'inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-surface text-text-primary transition-colors hover:bg-surface-elevated active:scale-95',
+        className,
+      )}
     >
       {animatedIcons}
-    </Button>
+    </RippleButton>
   )
 }
