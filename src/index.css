@@ -74,6 +74,29 @@
   [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;
   }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-text-muted) 35%, transparent) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: color-mix(in srgb, var(--color-text-muted) 32%, transparent);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
+  }
 }
 
 ::view-transition-old(root),
@@ -296,6 +319,66 @@
   animation: msg-jump-bubble 1800ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes confetti-pop {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(0.5) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  26% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--tx, 0px)), var(--peak, -72vh))
+      scale(1.05) rotate(calc(var(--rot, 360deg) * 0.35));
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  }
+  84% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--tx, 0px) * 1.35), 24vh)
+      scale(0.9) rotate(var(--rot, 360deg));
+  }
+}
+
+.animate-confetti-piece {
+  animation: confetti-pop 2800ms linear forwards;
+}
+
+@keyframes card-turn-next {
+  from {
+    opacity: 0;
+    transform-origin: right center;
+    transform: perspective(1100px) rotateY(16deg) translateX(-28px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform-origin: right center;
+    transform: perspective(1100px) rotateY(0deg) translateX(0) scale(1);
+  }
+}
+
+@keyframes card-turn-prev {
+  from {
+    opacity: 0;
+    transform-origin: left center;
+    transform: perspective(1100px) rotateY(-16deg) translateX(28px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform-origin: left center;
+    transform: perspective(1100px) rotateY(0deg) translateX(0) scale(1);
+  }
+}
+
+.animate-card-turn-next {
+  animation: card-turn-next 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-card-turn-prev {
+  animation: card-turn-prev 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-msg-send,
   .animate-msg-delete,
@@ -303,7 +386,44 @@
   .animate-btn-pop,
   .animate-halo-ring,
   .animate-msg-jump-row,
-  .animate-msg-jump-bubble {
+  .animate-msg-jump-bubble,
+  .animate-confetti-piece,
+  .animate-card-turn-next,
+  .animate-card-turn-prev,
+  .animate-radar-blip {
     animation: none;
   }
 }
+
+@keyframes radar-blip {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.82);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  48% {
+    opacity: 0.45;
+    transform: scale(0.95);
+  }
+}
+
+.animate-radar-blip {
+  animation: radar-blip 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* --- vibefarsi:ripple-button --- */
+@keyframes vf-ripple {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.8);
+    opacity: 0;
+  }
+}
+/* --- vibefarsi:ripple-button-end --- */
