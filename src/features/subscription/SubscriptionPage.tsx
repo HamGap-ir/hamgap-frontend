@@ -1,19 +1,28 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import {
+  AtSign,
   Check,
+  CreditCard,
   Crown,
   Gift,
   Heart,
   SlidersHorizontal,
   Sparkles,
+  Star,
+  User,
   Zap,
 } from 'lucide-react'
 import { ShineButton } from '@/components/animations/shine-button'
 import { GemIcon } from '@/components/icons/GemIcon'
+import { GEM_BOXES, type GemBox } from '@/features/gems/gemPacks'
+import { GemPackCarousel } from '@/features/gems/GemPackCarousel'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Toast } from '@/components/ui/toast'
 import { cn } from '@/lib/cn'
 import { toPersianDigits } from '@/lib/persian'
 import { useProfileStore } from '@/stores/useProfileStore'
@@ -27,15 +36,6 @@ interface PlanBox {
   perMonth: string
   tag?: string
   discount?: string
-}
-
-interface GemBox {
-  id: string
-  amount: number
-  bonus?: number
-  priceShort: string
-  priceLabel: string
-  tag?: string
 }
 
 type CheckoutItem =
@@ -82,31 +82,6 @@ const PLANS: readonly PlanBox[] = [
   },
 ] as const
 
-const GEM_BOXES: readonly GemBox[] = [
-  {
-    id: 'g50',
-    amount: 50,
-    priceShort: '۹۵ هزار',
-    priceLabel: '۹۵,۰۰۰ تومان',
-  },
-  {
-    id: 'g100',
-    amount: 100,
-    bonus: 15,
-    priceShort: '۱۷۵ هزار',
-    priceLabel: '۱۷۵,۰۰۰ تومان',
-    tag: 'پرفروش',
-  },
-  {
-    id: 'g300',
-    amount: 300,
-    bonus: 60,
-    priceShort: '۴۵۰ هزار',
-    priceLabel: '۴۵۰,۰۰۰ تومان',
-    tag: 'ویژه',
-  },
-] as const
-
 const PERKS = [
   { icon: Heart, text: 'مشاهده افرادی که شما را پسندیده‌اند قبل از مچ شدن' },
   { icon: SlidersHorizontal, text: 'فیلترهای پیشرفته شهر، سن، تحصیلات و تیپ شخصیتی' },
@@ -120,22 +95,70 @@ export function SubscriptionPage() {
   const [selectedPlanId, setSelectedPlanId] = useState('3m')
   const [selectedGemId, setSelectedGemId] = useState('g100')
   const [checkout, setCheckout] = useState<CheckoutItem | null>(null)
+  const [giftMode, setGiftMode] = useState<'self' | 'other'>('self')
+  const [giftPublicId, setGiftPublicId] = useState('')
+  const [paymentMethod, setPaymentMethod] = useState<'card' | 'stars'>('card')
+  const [toast, setToast] = useState<string | null>(null)
+  const toastTimerRef = useRef<number | null>(null)
+
+  const { hash } = useLocation()
+
+  useEffect(() => {
+    if (hash !== '#gems') return
+    const timer = window.setTimeout(() => {
+      document.getElementById('gems')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 180)
+    return () => window.clearTimeout(timer)
+  }, [hash])
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
+    }
+  }, [])
+
+  const showToast = (msg: string) => {
+    setToast(msg)
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 2600)
+  }
 
   const selectedPlan = PLANS.find((p) => p.id === selectedPlanId) ?? PLANS[1]
   const selectedGem = GEM_BOXES.find((g) => g.id === selectedGemId) ?? GEM_BOXES[1]
 
+  const cleanedGiftId = giftPublicId.trim().replace(/^@+/, '').replace(/\s+/g, '')
+  const canConfirmCheckout = giftMode === 'self' || cleanedGiftId.length > 0
+
+  const openCheckout = (item: CheckoutItem) => {
+    setGiftMode('self')
+    setGiftPublicId('')
+    setPaymentMethod('card')
+    setCheckout(item)
+  }
+
   const handleConfirmPurchase = () => {
-    if (!checkout) return
-    if (checkout.kind === 'plan') {
+    if (!checkout || !canConfirmCheckout) return
+    const methodLabel = paymentMethod === 'card' ? 'کارت به کارت' : 'استارز تلگرام'
+    if (giftMode === 'other') {
+      showToast(
+        checkout.kind === 'plan'
+          ? `هدیه اشتراک ${checkout.plan.duration} برای @${cleanedGiftId} (${methodLabel}) ثبت شد`
+          : `هدیه ${toPersianDigits(checkout.pack.amount)} گوهر برای @${cleanedGiftId} (${methodLabel}) ثبت شد`,
+      )
+    } else if (checkout.kind === 'plan') {
       extendSubscription(checkout.plan.days)
+      showToast(`اشتراک ${checkout.plan.duration} با ${methodLabel} فعال شد`)
     } else {
       addGems(checkout.pack.amount + (checkout.pack.bonus ?? 0))
+      showToast(`بسته ${toPersianDigits(checkout.pack.amount)} گوهری اضافه شد`)
     }
     setCheckout(null)
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="relative flex flex-col gap-5">
+      {/* Toast Pill */}
+      <Toast message={toast} />
       {/* Status Pills */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-highlight/30 bg-highlight-soft/60 px-2.5 py-1 text-[11px] font-bold text-text-primary">
@@ -155,7 +178,7 @@ export function SubscriptionPage() {
           <Crown className="h-6 w-6" />
         </div>
         <h2 className="text-base font-extrabold text-text-primary sm:text-lg">
-          ببین چه کسانی تو را پسندیده‌اند!
+          با اشتراک ویژه، هیچ محدودیتی نداری!
         </h2>
         <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-text-secondary">
           با اشتراک ویژه هم‌گپ، بدون محدودیت کاوش کن و زودتر به مچ‌های واقعی برس.
@@ -221,7 +244,7 @@ export function SubscriptionPage() {
 
         <ShineButton
           variant="primary"
-          onClick={() => setCheckout({ kind: 'plan', plan: selectedPlan })}
+          onClick={() => openCheckout({ kind: 'plan', plan: selectedPlan })}
           className="h-12 w-full rounded-2xl text-xs font-extrabold shadow-sm sm:text-sm"
         >
           {`فعالسازی اشتراک ${selectedPlan.duration} — ${selectedPlan.priceLabel}`}
@@ -255,7 +278,7 @@ export function SubscriptionPage() {
       </Card>
 
       {/* Divider + Boxy Gem Store */}
-      <div className="flex items-center gap-3 pt-1">
+      <div id="gems" className="flex scroll-mt-16 items-center gap-3 pt-1">
         <div className="h-px flex-1 bg-border" />
         <div className="flex items-center gap-1.5">
           <GemIcon size={18} />
@@ -265,55 +288,15 @@ export function SubscriptionPage() {
       </div>
 
       <section className="flex flex-col gap-3">
-        <div className="grid grid-cols-3 gap-2 pt-1 sm:gap-2.5">
-          {GEM_BOXES.map((pack) => {
-            const isSelected = pack.id === selectedGem.id
-            return (
-              <button
-                key={pack.id}
-                type="button"
-                onClick={() => setSelectedGemId(pack.id)}
-                className={cn(
-                  'relative flex flex-col items-center justify-between gap-1.5 rounded-2xl border p-2.5 text-center transition-all duration-200 active:scale-[0.97] sm:p-3.5',
-                  isSelected
-                    ? '-translate-y-0.5 border-accent bg-accent-soft/35 shadow-[0_6px_18px_rgba(217,56,90,0.18)] ring-2 ring-accent/30'
-                    : 'border-border bg-surface hover:bg-surface-elevated/50',
-                )}
-              >
-                {pack.tag && (
-                  <span className="absolute -top-2.5 rounded-full bg-accent px-2 py-0.5 text-[9px] font-extrabold text-white shadow-xs sm:text-[10px]">
-                    {pack.tag}
-                  </span>
-                )}
-
-                <GemIcon size={28} className="mt-1" />
-
-                <div>
-                  <p className="text-sm font-extrabold text-text-primary sm:text-base">
-                    {toPersianDigits(pack.amount)}
-                  </p>
-                  <p className="text-[10px] text-text-muted">گوهر</p>
-                </div>
-
-                {pack.bonus ? (
-                  <Badge variant="highlight" className="px-1.5 py-0 text-[9px] sm:text-[10px]">
-                    {toPersianDigits(pack.bonus)}+ هدیه
-                  </Badge>
-                ) : (
-                  <span className="text-[10px] text-text-muted">استاندارد</span>
-                )}
-
-                <span className="text-[11px] font-bold text-primary sm:text-xs">
-                  {pack.priceShort} ت
-                </span>
-              </button>
-            )
-          })}
-        </div>
+        <GemPackCarousel
+          packs={GEM_BOXES}
+          selectedId={selectedGem.id}
+          onSelect={setSelectedGemId}
+        />
 
         <Button
           variant="accent"
-          onClick={() => setCheckout({ kind: 'gem', pack: selectedGem })}
+          onClick={() => openCheckout({ kind: 'gem', pack: selectedGem })}
           className="h-11 w-full rounded-2xl text-xs font-extrabold sm:text-sm"
         >
           {`خرید ${toPersianDigits(selectedGem.amount)} گوهر — ${selectedGem.priceLabel}`}
@@ -326,6 +309,7 @@ export function SubscriptionPage() {
         onOpenChange={(open) => {
           if (!open) setCheckout(null)
         }}
+        className="max-w-sm"
         title={
           checkout?.kind === 'plan'
             ? `خرید اشتراک ویژه ${checkout.plan.duration}`
@@ -333,12 +317,16 @@ export function SubscriptionPage() {
               ? `خرید بسته ${toPersianDigits(checkout.pack.amount)} گوهری`
               : undefined
         }
-        description="پیش‌نمایش درگاه پرداخت آزمایشی"
+        description="انتخاب گیرنده و روش پرداخت"
         footer={
           <>
-            <Button variant="primary" onClick={handleConfirmPurchase}>
+            <Button
+              variant="primary"
+              disabled={!canConfirmCheckout}
+              onClick={handleConfirmPurchase}
+            >
               <Check className="h-4 w-4" />
-              <span>تایید و پرداخت آزمایشی</span>
+              <span>تایید و ادامه پرداخت</span>
             </Button>
             <Button variant="outline" onClick={() => setCheckout(null)}>
               انصراف
@@ -347,11 +335,89 @@ export function SubscriptionPage() {
         }
       >
         {checkout && (
-          <div className="flex items-center justify-between rounded-xl bg-surface-elevated p-3 text-xs">
-            <span className="text-text-secondary">مبلغ قابل پرداخت</span>
-            <span className="text-sm font-extrabold text-primary">
-              {checkout.kind === 'plan' ? checkout.plan.priceLabel : checkout.pack.priceLabel}
-            </span>
+          <div className="flex flex-col gap-3.5">
+            {/* Recipient Toggle */}
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-text-secondary">برای چه کسی؟</span>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setGiftMode('self')}
+                  className={cn(
+                    'flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold transition-colors',
+                    giftMode === 'self'
+                      ? 'border-primary bg-primary-soft text-primary'
+                      : 'border-border bg-surface-elevated/40 text-text-secondary hover:bg-surface-elevated',
+                  )}
+                >
+                  <User className="h-3.5 w-3.5" />
+                  <span>برای خودم</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGiftMode('other')}
+                  className={cn(
+                    'flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold transition-colors',
+                    giftMode === 'other'
+                      ? 'border-highlight bg-highlight-soft text-highlight'
+                      : 'border-border bg-surface-elevated/40 text-text-secondary hover:bg-surface-elevated',
+                  )}
+                >
+                  <Gift className="h-3.5 w-3.5" />
+                  <span>هدیه به دیگری</span>
+                </button>
+              </div>
+
+              {giftMode === 'other' && (
+                <Input
+                  dir="ltr"
+                  value={giftPublicId}
+                  onChange={(e) => setGiftPublicId(e.target.value)}
+                  placeholder="ali_bayat"
+                  startAddon={<AtSign className="h-4 w-4 text-primary" />}
+                />
+              )}
+            </div>
+
+            {/* Payment Method */}
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-text-secondary">روش پرداخت</span>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('card')}
+                  className={cn(
+                    'flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition-colors',
+                    paymentMethod === 'card'
+                      ? 'border-primary bg-primary-soft text-primary'
+                      : 'border-border bg-surface-elevated/40 text-text-secondary hover:bg-surface-elevated',
+                  )}
+                >
+                  <CreditCard className="h-3.5 w-3.5" />
+                  <span>کارت به کارت</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('stars')}
+                  className={cn(
+                    'flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition-colors',
+                    paymentMethod === 'stars'
+                      ? 'border-highlight bg-highlight-soft text-highlight'
+                      : 'border-border bg-surface-elevated/40 text-text-secondary hover:bg-surface-elevated',
+                  )}
+                >
+                  <Star className="h-3.5 w-3.5" />
+                  <span>استارز تلگرام</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl bg-surface-elevated p-3 text-xs">
+              <span className="text-text-secondary">مبلغ قابل پرداخت</span>
+              <span className="text-sm font-extrabold text-primary">
+                {checkout.kind === 'plan' ? checkout.plan.priceLabel : checkout.pack.priceLabel}
+              </span>
+            </div>
           </div>
         )}
       </Dialog>
