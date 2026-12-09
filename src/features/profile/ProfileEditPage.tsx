@@ -1,0 +1,347 @@
+import { useState } from 'react'
+import {
+  ArrowRight,
+  Check,
+  Edit3,
+  LocateFixed,
+  MapPin,
+  Sparkles,
+} from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { BoyAvatarIcon, GirlAvatarIcon } from '@/components/icons/GenderIcons'
+import { AddressPicker, type AddressValue } from '@/components/ui/address-picker'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Combobox } from '@/components/ui/combobox'
+import { Field, Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { findNearestIranCity } from '@/lib/iran-coords'
+import { toPersianDigits } from '@/lib/persian'
+import { useProfileStore } from '@/stores/useProfileStore'
+
+const DIET_OPTIONS = [
+  'همه‌چیزخوار',
+  'گیاه‌خوار',
+  'وگان',
+  'پرهیز غذایی خاص',
+]
+
+const GOAL_OPTIONS = [
+  'آشنایی جدی',
+  'دوستی و هم‌صحبتی',
+  'گفتگو و تبادل نظر',
+  'پیدا کردن هم‌فکر',
+]
+
+const ORIENTATION_OPTIONS = [
+  'دگرجنس‌گرا',
+  'هم‌جنس‌گرا',
+  'دوجنس‌گرا',
+  'همه‌جنس‌گرا',
+  'بی‌جنس‌گرا',
+  'ترجیح می‌دهم نگویم',
+]
+
+export function ProfileEditPage() {
+  const navigate = useNavigate()
+  const store = useProfileStore()
+
+  const [fullName, setFullName] = useState(store.fullName)
+  const [editingName, setEditingName] = useState(false)
+
+  const [address, setAddress] = useState<AddressValue>({
+    province: store.province,
+    city: store.city,
+  })
+  const [coords, setCoords] = useState(store.coords)
+  const [gpsStatus, setGpsStatus] = useState<'idle' | 'loading' | 'success' | 'error'>(
+    store.coords ? 'success' : 'idle',
+  )
+  const [bio, setBio] = useState(store.bio)
+  const [goal, setGoal] = useState(store.attributes.goal)
+  const [orientation, setOrientation] = useState(store.attributes.orientation)
+  const [height, setHeight] = useState(store.attributes.height)
+  const [weight, setWeight] = useState(store.attributes.weight)
+  const [religion, setReligion] = useState(store.attributes.religion)
+  const [diet, setDiet] = useState(store.attributes.diet)
+  const [education, setEducation] = useState(store.attributes.education)
+  const [job, setJob] = useState(store.attributes.job)
+
+  const handleGetLocation = () => {
+    if (!navigator.geolocation) {
+      setGpsStatus('error')
+      return
+    }
+    setGpsStatus('loading')
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(4))
+        const lng = Number(pos.coords.longitude.toFixed(4))
+        const nearest = findNearestIranCity(lat, lng)
+        setCoords({ lat, lng })
+        setAddress(nearest)
+        setGpsStatus('success')
+      },
+      () => {
+        setGpsStatus('error')
+      },
+      { enableHighAccuracy: false, timeout: 8000 },
+    )
+  }
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    store.saveProfile({
+      fullName: fullName.trim() || store.fullName,
+      province: address.province || store.province,
+      city: address.city || store.city,
+      coords,
+      bio: bio.trim(),
+      attributes: {
+        goal: goal.trim(),
+        orientation: orientation.trim(),
+        height: height.trim(),
+        weight: weight.trim(),
+        religion: religion.trim(),
+        diet: diet.trim(),
+        education: education.trim(),
+        job: job.trim(),
+      },
+    })
+    navigate('/profile')
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex min-w-0 flex-col gap-4 pb-8">
+      {/* Top Bar */}
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => navigate('/profile')}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-xs font-bold text-text-secondary transition-colors hover:bg-surface-elevated hover:text-text-primary active:scale-95"
+        >
+          <ArrowRight className="h-5 w-5 text-text-primary" />
+          <span>بازگشت</span>
+        </button>
+
+        <h1 className="truncate text-sm font-extrabold text-text-primary">
+          {store.isProfileComplete ? 'ویرایش پروفایل' : 'تکمیل پروفایل'}
+        </h1>
+
+        <span className="w-14 shrink-0" aria-hidden="true" />
+      </div>
+
+      {/* 1. Identity Banner (Name editable, gender & age fixed) */}
+      <Card className="flex items-center justify-between gap-3 p-3.5 sm:p-4">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          {store.gender === 'male' ? (
+            <BoyAvatarIcon className="h-11 w-11 shrink-0" />
+          ) : (
+            <GirlAvatarIcon className="h-11 w-11 shrink-0" />
+          )}
+          <div className="min-w-0 flex-1">
+            {editingName ? (
+              <div className="flex items-center gap-1.5">
+                <Input
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  maxLength={40}
+                  autoFocus
+                  className="h-8 w-44 max-w-[200px] text-xs font-bold sm:w-52"
+                  placeholder="نام نمایشی..."
+                />
+                <button
+                  type="button"
+                  onClick={() => setEditingName(false)}
+                  aria-label="تایید نام"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary transition-colors hover:bg-primary/20"
+                >
+                  <Check className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <p className="truncate text-sm font-extrabold text-text-primary">
+                  {fullName.trim() || store.fullName}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setEditingName(true)}
+                  aria-label="ویرایش نام"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-elevated hover:text-text-primary"
+                >
+                  <Edit3 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+            <p className="mt-0.5 truncate text-xs text-text-secondary">
+              {store.gender === 'male' ? 'پسر' : 'دختر'}
+              {store.age !== null ? ` • ${toPersianDigits(store.age)} ساله` : ''}
+              {store.birthMonth ? ` • متولد ${store.birthMonth}` : ''}
+            </p>
+          </div>
+        </div>
+      </Card>
+
+      {/* 3. Province, City & GPS Nearest City Auto-Fill */}
+      <Card className="flex min-w-0 flex-col gap-3.5 p-3.5 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+              <MapPin className="h-4 w-4" />
+            </span>
+            <h2 className="truncate text-sm font-extrabold text-text-primary">
+              استان، شهر و موقعیت مکانی
+            </h2>
+          </div>
+
+          <Button
+            type="button"
+            variant="soft"
+            size="sm"
+            onClick={handleGetLocation}
+            disabled={gpsStatus === 'loading'}
+            className="h-8 shrink-0 rounded-full px-3 text-xs"
+          >
+            <LocateFixed className="h-3.5 w-3.5" />
+            <span>
+              {gpsStatus === 'loading' ? 'در حال تشخیص...' : 'تشخیص خودکار با GPS'}
+            </span>
+          </Button>
+        </div>
+
+        <AddressPicker
+          value={address}
+          onChange={(val) => setAddress(val)}
+          className="gap-3"
+        />
+
+        {gpsStatus === 'success' && coords && (
+          <p className="text-[11px] font-medium text-success">
+            نزدیک‌ترین شهر از روی موقعیت شما انتخاب شد: {address.province}، {address.city}
+          </p>
+        )}
+        {gpsStatus === 'error' && (
+          <p className="text-[11px] text-danger">
+            دسترسی به GPS امکان‌پذیر نبود؛ استان و شهر را دستی انتخاب کنید.
+          </p>
+        )}
+      </Card>
+
+      {/* 4. Bio (درباره من) */}
+      <Card className="flex min-w-0 flex-col gap-3 p-3.5 sm:p-4">
+        <div className="flex items-center gap-2">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-highlight-soft text-highlight">
+            <Sparkles className="h-4 w-4" />
+          </span>
+          <h2 className="text-sm font-extrabold text-text-primary">درباره من</h2>
+        </div>
+
+        <Textarea
+          autoResize
+          showCount
+          maxLength={250}
+          value={bio}
+          onChange={(e) => setBio(e.target.value)}
+          placeholder="کمی درباره خودت، علایق و چیزهایی که برات مهمه بنویس..."
+        />
+      </Card>
+
+      {/* 5. Optional Attributes with VibeFarsi Comboboxes */}
+      <Card className="flex min-w-0 flex-col gap-3.5 p-3.5 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-extrabold text-text-primary">ویژگی‌های فردی</h2>
+          <span className="text-[11px] text-text-muted">همه موارد اختیاری هستند</span>
+        </div>
+
+        <Field label="هدف از عضویت" htmlFor="attr-goal" className="min-w-0">
+          <Combobox
+            id="attr-goal"
+            options={GOAL_OPTIONS}
+            value={goal}
+            onChange={setGoal}
+            placeholder="انتخاب هدف از عضویت..."
+          />
+        </Field>
+
+        <Field label="گرایش جنسی" htmlFor="attr-orientation" className="min-w-0">
+          <Combobox
+            id="attr-orientation"
+            options={ORIENTATION_OPTIONS}
+            value={orientation}
+            onChange={setOrientation}
+            placeholder="انتخاب گرایش جنسی..."
+          />
+        </Field>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <Field label="قد (سانتی‌متر)" htmlFor="attr-height" className="min-w-0">
+            <Input
+              id="attr-height"
+              value={height}
+              onChange={(e) => setHeight(e.target.value)}
+              placeholder="مثلاً ۱۷۸"
+            />
+          </Field>
+          <Field label="وزن (کیلوگرم)" htmlFor="attr-weight" className="min-w-0">
+            <Input
+              id="attr-weight"
+              value={weight}
+              onChange={(e) => setWeight(e.target.value)}
+              placeholder="مثلاً ۷۴"
+            />
+          </Field>
+        </div>
+
+        <Field label="رژیم غذایی / گیاه‌خواری" htmlFor="attr-diet" className="min-w-0">
+          <Combobox
+            id="attr-diet"
+            options={DIET_OPTIONS}
+            value={diet}
+            onChange={setDiet}
+            placeholder="انتخاب رژیم غذایی..."
+          />
+        </Field>
+
+        <Field label="دین / باور" htmlFor="attr-religion" className="min-w-0">
+          <Input
+            id="attr-religion"
+            value={religion}
+            onChange={(e) => setReligion(e.target.value)}
+            placeholder="اختیاری"
+          />
+        </Field>
+
+        <Field label="تحصیلات" htmlFor="attr-education" className="min-w-0">
+          <Input
+            id="attr-education"
+            value={education}
+            onChange={(e) => setEducation(e.target.value)}
+            placeholder="مثلاً کارشناسی نرم‌افزار"
+          />
+        </Field>
+
+        <Field label="حرفه / شغل" htmlFor="attr-job" className="min-w-0">
+          <Input
+            id="attr-job"
+            value={job}
+            onChange={(e) => setJob(e.target.value)}
+            placeholder="مثلاً طراح محصول"
+          />
+        </Field>
+      </Card>
+
+      {/* Save Button */}
+      <Button
+        type="submit"
+        variant="primary"
+        className="h-12 w-full rounded-2xl text-sm font-extrabold shadow-sm"
+      >
+        <Check className="h-4 w-4" strokeWidth={2.5} />
+        <span>
+          {store.isProfileComplete ? 'ذخیره تغییرات پروفایل' : 'ذخیره و تکمیل پروفایل'}
+        </span>
+      </Button>
+    </form>
+  )
+}
