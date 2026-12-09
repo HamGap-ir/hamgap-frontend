@@ -5,10 +5,12 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
+  Eye,
   Lock,
   MoreVertical,
   Search,
   Trash2,
+  UserRound,
   X,
   XCircle,
 } from 'lucide-react'
@@ -28,7 +30,10 @@ interface ChatHeaderProps {
   totalMatches: number
   selectionMode: boolean
   selectedCount: number
+  isAnonymous?: boolean
+  onRevealIdentity?: () => void
   onBack: () => void
+  onOpenProfile: () => void
   onToggleSearch: () => void
   onSearchChange: (q: string) => void
   onPrevMatch: () => void
@@ -52,7 +57,10 @@ export function ChatHeader({
   totalMatches,
   selectionMode,
   selectedCount,
+  isAnonymous = false,
+  onRevealIdentity,
   onBack,
+  onOpenProfile,
   onToggleSearch,
   onSearchChange,
   onPrevMatch,
@@ -200,7 +208,7 @@ export function ChatHeader({
       className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between border-b border-border/80 bg-surface/95 px-2.5 backdrop-blur-md sm:px-3"
       style={{ paddingTop: 'var(--safe-top)' }}
     >
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5">
         <button
           type="button"
           onClick={onBack}
@@ -210,41 +218,76 @@ export function ChatHeader({
           <ArrowRight className="h-5 w-5" />
         </button>
 
-        <div className="relative shrink-0">
-          <Avatar
-            name={name}
-            size="md"
-            className="bg-primary-soft text-primary ring-1 ring-primary/25"
-          />
-          {isOnline && (
-            <span
-              aria-label="آنلاین"
-              className="absolute bottom-0 left-0 h-2.5 w-2.5 rounded-full border-2 border-surface bg-success"
-            />
-          )}
-        </div>
-
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <h1 className="truncate text-sm font-extrabold text-text-primary">{name}</h1>
-            {isLocked && (
-              <span
-                title="گفتگوی خصوصی و رمزنگاری‌شده"
-                className="inline-flex shrink-0 items-center text-primary"
-              >
-                <Lock className="h-3.5 w-3.5" strokeWidth={2.2} />
+        <button
+          type="button"
+          onClick={isAnonymous ? undefined : onOpenProfile}
+          className={
+            isAnonymous
+              ? 'flex min-w-0 flex-1 items-center gap-2.5 rounded-xl py-1 pl-2 text-right cursor-default'
+              : 'flex min-w-0 flex-1 items-center gap-2.5 rounded-xl py-1 pl-2 text-right transition-opacity hover:opacity-85 active:opacity-75'
+          }
+        >
+          <div className="relative shrink-0">
+            {isAnonymous ? (
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-elevated text-text-secondary">
+                <UserRound className="h-5 w-5" />
               </span>
-            )}
-            {isMuted && (
-              <span title="بی‌صدا شده" className="inline-flex shrink-0 text-text-muted">
-                <BellOff className="h-3 w-3" />
-              </span>
+            ) : (
+              <>
+                <Avatar
+                  name={name}
+                  size="md"
+                  className="bg-gradient-to-br from-primary to-primary-hover text-text-on-brand ring-0"
+                />
+                {isOnline && (
+                  <span
+                    aria-label="آنلاین"
+                    className="absolute bottom-0 left-0 h-2.5 w-2.5 rounded-full border-2 border-surface bg-success"
+                  />
+                )}
+              </>
             )}
           </div>
-          <p className="truncate text-[11px] font-medium text-text-muted">
-            {isMuted ? 'اعلان‌ها بی‌صدا شده' : lastSeen}
-          </p>
-        </div>
+
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <h1 className="truncate text-sm font-extrabold text-text-primary">
+                {isAnonymous ? 'کاربر ناشناس' : name}
+              </h1>
+              {isLocked && (
+                <span
+                  title="گفتگوی خصوصی و رمزنگاری‌شده"
+                  className="inline-flex shrink-0 items-center text-primary"
+                >
+                  <Lock className="h-3.5 w-3.5" strokeWidth={2.2} />
+                </span>
+              )}
+              {isMuted && (
+                <span title="بی‌صدا شده" className="inline-flex shrink-0 text-text-muted">
+                  <BellOff className="h-3 w-3" />
+                </span>
+              )}
+            </div>
+            <p className="truncate text-[11px] font-medium text-text-muted">
+              {isAnonymous
+                ? 'گفتگوی سریع • هویت پنهان'
+                : isMuted
+                  ? 'اعلان‌ها بی‌صدا شده'
+                  : lastSeen}
+            </p>
+          </div>
+        </button>
+
+        {isAnonymous && onRevealIdentity && (
+          <button
+            type="button"
+            onClick={onRevealIdentity}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-primary/35 bg-primary-soft px-2.5 py-1 text-[11px] font-extrabold text-primary transition-colors hover:bg-primary/20 active:scale-95"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            <span>نمایش اطلاعات</span>
+          </button>
+        )}
       </div>
 
       <DropdownMenu

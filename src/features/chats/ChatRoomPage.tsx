@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, CircleCheck, Lock, Sparkles } from 'lucide-react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { ChevronDown, Lock, Sparkles } from 'lucide-react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AlertDialog } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
+import { Toast } from '@/components/ui/toast'
 import { ChatComposer } from '@/features/chats/ChatComposer'
+import { ChatGiftDialog } from '@/features/chats/ChatGiftDialog'
 import { ChatHeader } from '@/features/chats/ChatHeader'
 import { MessageActionSheet } from '@/features/chats/MessageActionSheet'
 import { MessageBubble } from '@/features/chats/MessageBubble'
 import { MOCK_CHATS } from '@/features/chats/mockChats'
-import type { ChatMessage } from '@/features/chats/types'
+import type { ChatGift, ChatMessage } from '@/features/chats/types'
 import { toPersianDigits } from '@/lib/persian'
 
 const ICE_BREAKERS = [
@@ -27,6 +29,7 @@ function currentPersianTime() {
 
 export function ChatRoomPage() {
   const { chatId } = useParams<{ chatId: string }>()
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
 
   const thread = useMemo(
@@ -34,6 +37,9 @@ export function ChatRoomPage() {
     [chatId],
   )
 
+  const [isAnonymous, setIsAnonymous] = useState(
+    () => searchParams.get('anonymous') === '1',
+  )
   const [messages, setMessages] = useState<ChatMessage[]>(thread.messages)
   const [isMuted, setIsMuted] = useState(Boolean(thread.isMuted))
   const [activeMessage, setActiveMessage] = useState<ChatMessage | null>(null)
@@ -45,6 +51,7 @@ export function ChatRoomPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [activeMatchIndex, setActiveMatchIndex] = useState(-1)
   const [closeDialogOpen, setCloseDialogOpen] = useState(false)
+  const [giftDialogOpen, setGiftDialogOpen] = useState(false)
   const [deleteTargetIds, setDeleteTargetIds] = useState<string[] | null>(null)
   const [recentSentId, setRecentSentId] = useState<string | null>(null)
   const [deletingIds, setDeletingIds] = useState<string[]>([])
@@ -266,6 +273,45 @@ export function ChatRoomPage() {
     [editingMessage, replyingTo, thread.name, showToast, scrollToBottom],
   )
 
+  const handleSendGift = useCallback(
+    (gift: ChatGift) => {
+      const newMsg: ChatMessage = {
+        id: `gift-${Date.now()}`,
+        sender: 'me',
+        text: gift.title,
+        time: currentPersianTime(),
+        dateLabel: 'امروز',
+        status: 'sent',
+        gift,
+      }
+      setMessages((prev) => [...prev, newMsg])
+      setRecentSentId(newMsg.id)
+      if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
+      sentTimerRef.current = window.setTimeout(() => setRecentSentId(null), 350)
+      scrollToBottom()
+      showToast('هدیه با موفقیت ارسال شد')
+    },
+    [scrollToBottom, showToast],
+  )
+
+  const handleRespondGift = useCallback(
+    (messageId: string, decision: 'accepted' | 'rejected') => {
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId && m.gift
+            ? { ...m, gift: { ...m.gift, giftStatus: decision } }
+            : m,
+        ),
+      )
+      showToast(
+        decision === 'accepted'
+          ? 'هدیه با موفقیت پذیرفته شد 🎉'
+          : 'هدیه رد شد',
+      )
+    },
+    [showToast],
+  )
+
   const deleteTargetMessages = useMemo(() => {
     if (!deleteTargetIds || deleteTargetIds.length === 0) return []
     const targetSet = new Set(deleteTargetIds)
@@ -317,7 +363,13 @@ export function ChatRoomPage() {
         totalMatches={searchMatchIds.length}
         selectionMode={selectionMode}
         selectedCount={selectedIds.length}
+        isAnonymous={isAnonymous}
+        onRevealIdentity={() => {
+          setIsAnonymous(false)
+          showToast('اطلاعات پروفایل نمایش داده شد')
+        }}
         onBack={() => navigate('/chats')}
+        onOpenProfile={() => navigate(`/chats/${thread.id}/profile`)}
         onToggleSearch={() => {
           setSearchOpen((prev) => !prev)
           setSearchQuery('')
@@ -351,14 +403,7 @@ export function ChatRoomPage() {
       />
 
       {/* Toast Pill */}
-      {toast && (
-        <div className="pointer-events-none fixed top-16 left-1/2 z-40 -translate-x-1/2">
-          <div className="animate-fade-up inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/95 px-3.5 py-1.5 text-xs font-semibold text-text-primary shadow-md backdrop-blur-md [animation-duration:150ms]">
-            <CircleCheck className="h-4 w-4 shrink-0 text-primary" />
-            <span>{toast}</span>
-          </div>
-        </div>
-      )}
+      <Toast message={toast} />
 
       {/* Messages Canvas */}
       <div
@@ -454,6 +499,7 @@ export function ChatRoomPage() {
                     onJumpToMessage={handleJumpToMessage}
                     onToggleSelect={handleToggleSelect}
                     onToggleReaction={handleToggleReaction}
+                    onRespondGift={handleRespondGift}
                   />
                 </div>
               )
@@ -478,7 +524,7 @@ export function ChatRoomPage() {
 
       {/* Composer */}
       <ChatComposer
-        peerName={thread.name}
+        peerName={isAnonymous ? 'کاربر ناشناس' : thread.name}
         replyingTo={replyingTo}
         editingMessage={editingMessage}
         onCancelContext={() => {
@@ -486,7 +532,15 @@ export function ChatRoomPage() {
           setEditingMessage(null)
         }}
         onSend={handleSend}
+        onOpenGift={() => setGiftDialogOpen(true)}
         onNotify={showToast}
+      />
+
+      <ChatGiftDialog
+        open={giftDialogOpen}
+        onOpenChange={setGiftDialogOpen}
+        peerName={thread.name}
+        onSendGift={handleSendGift}
       />
 
       {/* Message Long-press / Context Action Sheet */}

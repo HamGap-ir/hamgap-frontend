@@ -4,6 +4,14 @@ export interface MessageReaction {
   reactedByMe: boolean
 }
 
+export interface ChatGift {
+  kind: 'gems' | 'subscription'
+  title: string
+  subtitle: string
+  note?: string
+  giftStatus?: 'pending' | 'accepted' | 'rejected'
+}
+
 export interface ChatMessage {
   id: string
   sender: 'me' | 'peer'
@@ -12,6 +20,7 @@ export interface ChatMessage {
   dateLabel?: string
   status?: 'sending' | 'sent' | 'delivered' | 'read' | 'failed'
   edited?: boolean
+  gift?: ChatGift
   replyTo?: {
     id: string
     senderName: string
@@ -25,6 +34,9 @@ export interface ChatThread {
   publicId?: string
   name: string
   initials: string
+  birthDate?: string
+  daysUntilBirthday?: number
+  bio?: string
   isOnline: boolean
   lastSeen: string
   isLocked: boolean

@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { AtSign, BellOff, Lock, Plus, Wifi } from 'lucide-react'
+import { AtSign, BellOff, ChevronLeft, Lock, Plus, Wifi, Zap } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { GemIcon } from '@/components/icons/GemIcon'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
+import { HamGapLoader } from '@/components/ui/HamGapLoader'
 import { MessageStatusIcon } from '@/features/chats/MessageStatusIcon'
 import { MOCK_CHATS } from '@/features/chats/mockChats'
 import { toPersianDigits } from '@/lib/persian'
@@ -21,6 +23,14 @@ export function ChatsPage() {
   const [isConnected, setIsConnected] = useState(true)
   const [newChatOpen, setNewChatOpen] = useState(false)
   const [publicIdInput, setPublicIdInput] = useState('')
+  const [quickSearching, setQuickSearching] = useState(false)
+  const quickTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (quickTimerRef.current) window.clearTimeout(quickTimerRef.current)
+    }
+  }, [])
 
   const cleanedId = publicIdInput.trim().replace(/^@+/, '').replace(/\s+/g, '')
 
@@ -37,6 +47,22 @@ export function ChatsPage() {
     navigate(`/chats/${matched ? matched.id : encodeURIComponent(cleanedId)}`)
   }
 
+  const handleQuickChat = () => {
+    if (MOCK_CHATS.length === 0 || quickSearching) return
+    setQuickSearching(true)
+    if (quickTimerRef.current) window.clearTimeout(quickTimerRef.current)
+    quickTimerRef.current = window.setTimeout(() => {
+      const randomChat = MOCK_CHATS[Math.floor(Math.random() * MOCK_CHATS.length)]
+      setQuickSearching(false)
+      navigate(`/chats/${randomChat.id}?anonymous=1`)
+    }, 1600)
+  }
+
+  const handleCancelQuickChat = () => {
+    if (quickTimerRef.current) window.clearTimeout(quickTimerRef.current)
+    setQuickSearching(false)
+  }
+
   return (
     <div className="relative flex flex-col gap-3.5 pb-16">
       <header className="hidden md:block">
@@ -45,6 +71,36 @@ export function ChatsPage() {
           گفتگوهای خصوصی و ارتباط مستقیم با آیدی عمومی کاربران هم‌گپ.
         </p>
       </header>
+
+      <button
+        type="button"
+        onClick={handleQuickChat}
+        className="group relative flex min-h-[70px] w-full items-center justify-between gap-3 overflow-hidden rounded-2xl bg-gradient-to-l from-primary via-[#0D8A87] to-[#134E4A] px-4 py-3.5 text-right text-white shadow-[0_10px_26px_rgba(15,157,154,0.3)] transition-transform duration-150 active:scale-[0.985]"
+      >
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/30 to-transparent"
+          style={{ animation: 'shine 2.8s ease-in-out infinite' }}
+        />
+
+        <div className="relative flex min-w-0 items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#FDE68A] via-[#F4B942] to-[#D97706] text-[#1C1917] shadow-[0_0_16px_rgba(244,185,66,0.5)]">
+            <Zap className="h-5 w-5 fill-current" />
+          </span>
+
+          <div className="min-w-0">
+            <p className="text-sm font-extrabold sm:text-[15px]">گفتگوی سریع</p>
+            <p className="mt-0.5 line-clamp-1 text-[11px] text-white/85 sm:text-xs">
+              اتصال آنی و تصادفی به یک کاربر آنلاین برای شروع گفتگو
+            </p>
+          </div>
+        </div>
+
+        <span className="relative inline-flex shrink-0 items-center gap-1 rounded-full bg-white/15 px-3 py-1.5 text-xs font-extrabold backdrop-blur-xs transition-colors group-hover:bg-white/25">
+          <span>شروع</span>
+          <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+        </span>
+      </button>
 
       {/* Connection Status Row (Wireframe) */}
       <div className="flex items-center justify-between px-1">
@@ -83,7 +139,7 @@ export function ChatsPage() {
               <Avatar
                 name={chat.name}
                 size="lg"
-                className="bg-primary-soft text-primary ring-1 ring-primary/25"
+                className="bg-gradient-to-br from-primary to-primary-hover text-text-on-brand ring-0"
               />
               {chat.isOnline && (
                 <span
@@ -150,6 +206,27 @@ export function ChatsPage() {
         </button>,
         document.body,
       )}
+
+      {/* Quick Chat Searching Overlay */}
+      {quickSearching &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 backdrop-blur-xs">
+            <Card className="animate-fade-up flex w-full max-w-xs flex-col items-center gap-4 border-primary/30 bg-surface p-6 text-center shadow-overlay">
+              <HamGapLoader label="در حال پیدا کردن هم‌صحبت آنلاین..." />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleCancelQuickChat}
+                className="w-full rounded-full text-xs"
+              >
+                لغو
+              </Button>
+            </Card>
+          </div>,
+          document.body,
+        )}
 
       {/* Public ID Direct Chat Dialog */}
       <Dialog

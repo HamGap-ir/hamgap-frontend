@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   Check,
+  Gift,
   Image as ImageIcon,
+  MapPin,
   Mic,
   Plus,
   SendHorizontal,
@@ -19,6 +21,7 @@ interface ChatComposerProps {
   editingMessage: ChatMessage | null
   onCancelContext: () => void
   onSend: (text: string) => void
+  onOpenGift: () => void
   onNotify: (msg: string) => void
 }
 
@@ -28,6 +31,7 @@ export function ChatComposer({
   editingMessage,
   onCancelContext,
   onSend,
+  onOpenGift,
   onNotify,
 }: ChatComposerProps) {
   const [text, setText] = useState('')
@@ -125,15 +129,32 @@ export function ChatComposer({
       className="relative shrink-0 border-t border-border/70 bg-surface/95 px-2.5 pt-2 backdrop-blur-md sm:px-3"
       style={{ paddingBottom: 'calc(0.625rem + var(--safe-bottom))' }}
     >
-      {/* Floating Attachment Popover (Photo only) */}
+      {/* Floating Attachment Popover (Photo + Gift) */}
       {showAttach && !hasText && (
-        <div className="animate-fade-up absolute bottom-full left-2.5 z-30 mb-2 flex items-center rounded-2xl border border-border bg-surface/95 p-1.5 shadow-overlay backdrop-blur-md sm:left-3 [animation-duration:140ms]">
+        <div className="animate-fade-up absolute bottom-full left-2.5 z-30 mb-2 flex items-center gap-1 rounded-2xl border border-border bg-surface/95 p-1.5 shadow-overlay backdrop-blur-md sm:left-3 [animation-duration:140ms]">
           <AttachOption
             icon={ImageIcon}
             label="ارسال عکس"
             onClick={() => {
               setShowAttach(false)
               onNotify('ارسال عکس پس از اتصال سرور فعال می‌شود')
+            }}
+          />
+          <AttachOption
+            icon={MapPin}
+            label="موقعیت مکانی"
+            onClick={() => {
+              setShowAttach(false)
+              onNotify('ارسال موقعیت مکانی به‌زودی فعال می‌شود')
+            }}
+          />
+          <AttachOption
+            icon={Gift}
+            label="ارسال هدیه"
+            highlight
+            onClick={() => {
+              setShowAttach(false)
+              onOpenGift()
             }}
           />
         </div>
@@ -311,10 +332,12 @@ export function ChatComposer({
 function AttachOption({
   icon: Icon,
   label,
+  highlight,
   onClick,
 }: {
   icon: React.ComponentType<{ className?: string }>
   label: string
+  highlight?: boolean
   onClick: () => void
 }) {
   return (
@@ -323,7 +346,14 @@ function AttachOption({
       onClick={onClick}
       className="flex flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-text-secondary transition-colors hover:bg-surface hover:text-primary"
     >
-      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-soft text-primary">
+      <span
+        className={cn(
+          'flex h-9 w-9 items-center justify-center rounded-full',
+          highlight
+            ? 'bg-highlight-soft text-highlight'
+            : 'bg-primary-soft text-primary',
+        )}
+      >
         <Icon className="h-4 w-4" />
       </span>
       <span className="text-[11px] font-medium">{label}</span>
