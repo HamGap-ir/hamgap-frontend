@@ -39,7 +39,6 @@ const ORIENTATION_OPTIONS = [
   'دوجنس‌گرا',
   'همه‌جنس‌گرا',
   'بی‌جنس‌گرا',
-  'ترجیح می‌دهم نگویم',
 ]
 
 export function ProfileEditPage() {

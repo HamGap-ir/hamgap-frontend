@@ -57,6 +57,7 @@ export function ProfilePage() {
     subscriptionDaysLeft,
     personalityResult,
     fullName,
+    gender,
     age,
     birthMonth,
     province,
@@ -125,13 +126,9 @@ export function ProfilePage() {
         )}
         <div className="flex items-start justify-between gap-2.5 sm:gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-3.5">
-            <PremiumAvatarRing
-              isPremium={isPremium}
-              isVerified={previewVerified}
-              showTopRightCrown
-            >
+            <PremiumAvatarRing isPremium={isPremium} isVerified={previewVerified}>
               <img
-                src="/mock-avatar.svg"
+                src={gender === 'male' ? '/avatar-male.jpg' : '/avatar-female.jpg'}
                 alt={fullName}
                 className={
                   isPremium

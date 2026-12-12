@@ -5,7 +5,6 @@ import {
   BrainCircuit,
   Briefcase,
   Cake,
-  Crown,
   GraduationCap,
   Heart,
   HeartHandshake,
@@ -128,18 +127,6 @@ export function ExploreProfileView({
             <h2 className="text-base font-extrabold text-text-primary sm:text-lg">
               {candidate.name}
             </h2>
-
-            {candidate.isPremium && (
-              <span className="relative inline-flex items-center gap-1 overflow-hidden rounded-full bg-gradient-to-l from-[#FDE68A] via-[#F4B942] to-[#D97706] px-2.5 py-0.5 text-[11px] font-extrabold text-[#1C1917] shadow-[0_2px_10px_rgba(244,185,66,0.35)]">
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent"
-                  style={{ animation: 'shine 2.8s ease-in-out infinite' }}
-                />
-                <Crown className="relative h-3 w-3 shrink-0" />
-                <span className="relative">کاربر ویژه</span>
-              </span>
-            )}
 
             <div className="flex flex-col items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-1 text-xs font-semibold text-text-primary shadow-2xs">

@@ -5,7 +5,6 @@ import {
   Briefcase,
   ChevronLeft,
   Compass,
-  Crown,
   Eye,
   GraduationCap,
   Heart,
@@ -27,7 +26,6 @@ import { PremiumAvatarRing } from '@/components/ui/premium-avatar-ring'
 import { RangeSlider } from '@/components/ui/range-slider'
 import { Sheet } from '@/components/ui/sheet'
 import { Toast } from '@/components/ui/toast'
-import { ExploreLoading } from '@/features/explore/ExploreLoading'
 import { ExploreProfileView } from '@/features/explore/ExploreProfileView'
 import {
   MOCK_EXPLORE_CANDIDATES,
@@ -58,45 +56,62 @@ function TraitIcon({ kind }: { kind: ExploreTrait['icon'] }) {
 }
 
 const EMOJI_SLOTS = [
-  'top-3 left-4 -rotate-12',
-  'top-12 left-12 rotate-12',
-  'top-24 left-4 -rotate-6',
-  'bottom-14 left-10 rotate-12',
-  'top-12 right-4 rotate-12',
-  'top-24 right-11 -rotate-12',
-  'bottom-14 right-5 rotate-6',
-  'bottom-24 right-14 -rotate-6',
+  { pos: 'top-2.5 left-4 -rotate-12 text-2xl opacity-[0.40]', dur: '5.8s', delay: '0s' },
+  { pos: 'top-4 left-20 rotate-12 text-lg opacity-[0.26]', dur: '6.6s', delay: '0.8s' },
+  { pos: 'top-14 left-10 -rotate-6 text-xl opacity-[0.38]', dur: '6.2s', delay: '1.5s' },
+  { pos: 'top-24 left-3 rotate-12 text-3xl opacity-[0.34]', dur: '7.2s', delay: '0.4s' },
+  { pos: 'bottom-20 left-12 -rotate-12 text-lg opacity-[0.28]', dur: '5.5s', delay: '2.1s' },
+  { pos: 'bottom-10 left-4 rotate-6 text-xl opacity-[0.32]', dur: '6.9s', delay: '1.1s' },
+  { pos: 'top-3 left-1/2 -translate-x-1/2 rotate-6 text-lg opacity-[0.20]', dur: '7.4s', delay: '1.9s' },
+  { pos: 'top-2.5 right-4 rotate-12 text-2xl opacity-[0.40]', dur: '6.0s', delay: '0.3s' },
+  { pos: 'top-4 right-20 -rotate-12 text-lg opacity-[0.26]', dur: '7.1s', delay: '1.4s' },
+  { pos: 'top-14 right-11 rotate-6 text-xl opacity-[0.38]', dur: '5.7s', delay: '2.4s' },
+  { pos: 'top-24 right-3 -rotate-12 text-3xl opacity-[0.34]', dur: '6.8s', delay: '0.9s' },
+  { pos: 'bottom-20 right-12 rotate-12 text-lg opacity-[0.28]', dur: '6.3s', delay: '1.7s' },
+  { pos: 'bottom-10 right-4 -rotate-6 text-xl opacity-[0.32]', dur: '5.4s', delay: '2.7s' },
+  { pos: 'top-1/2 left-6 -translate-y-1/2 rotate-12 text-lg opacity-[0.22]', dur: '7.6s', delay: '0.6s' },
 ] as const
+
+const SECONDARY_INDICES = new Set([1, 4, 8, 11])
 
 function getPersonalityBackdrop(personality: ExploreCandidate['personality']) {
   const entries = [
     {
       key: 'openness',
       score: personality.openness,
-      label: 'خلاق و خیال‌پرداز',
-      emojis: ['🎨', '✨', '📚', '🌙', '🎭', '☕', '🪄', '🎧'],
+      emojis: ['🎨', '✨', '📚', '🌙', '🎭', '☕', '🪄', '🎧', '🌌', '🖌️', '💫', '📖', '🎼', '🫧'],
     },
     {
       key: 'extraversion',
       score: personality.extraversion,
-      label: 'پرانرژی و اجتماعی',
-      emojis: ['🎉', '☕', '🌟', '💬', '🎵', '⚡', '🌞', '🥂'],
+      emojis: ['🎉', '☕', '🌟', '💬', '🎵', '⚡', '🌞', '🥂', '🎈', '🪩', '✨', '🎤', '🔥', '🌈'],
     },
     {
       key: 'agreeableness',
       score: personality.agreeableness,
-      label: 'آرام و همدل',
-      emojis: ['🤍', '🌿', '🕊️', '🌸', '☕', '✨', '🌊', '🫧'],
+      emojis: ['🤍', '🌿', '🕊️', '🌸', '☕', '✨', '🌊', '🫧', '🌷', '🍃', '💫', '🫶', '☀️', '🦋'],
     },
     {
       key: 'conscientiousness',
       score: personality.conscientiousness,
-      label: 'منظم و هدفمند',
-      emojis: ['🧭', '📖', '🎯', '⚡', '♟️', '✨', '🕰️', '🌱'],
+      emojis: ['🧭', '📖', '🎯', '⚡', '♟️', '✨', '🕰️', '🌱', '📐', '🔑', '💎', '🏔️', '📝', '🌟'],
+    },
+    {
+      key: 'calmness',
+      score: 100 - personality.emotionality,
+      emojis: ['🌊', '🍃', '🕯️', '☁️', '🍵', '✨', '🌙', '🪷', '🫧', '🌾', '🎐', '💫', '🕊️', '💙'],
     },
   ] as const
 
-  return entries.reduce((best, cur) => (cur.score > best.score ? cur : best), entries[0])
+  const sorted = [...entries].sort((a, b) => b.score - a.score)
+  const primary = sorted[0]
+  const secondary = sorted[1] ?? sorted[0]
+
+  const mixedEmojis = EMOJI_SLOTS.map((_, idx) =>
+    SECONDARY_INDICES.has(idx) ? secondary.emojis[idx] : primary.emojis[idx],
+  )
+
+  return { emojis: mixedEmojis }
 }
 
 export function ExplorePage() {
@@ -246,7 +261,6 @@ export function ExplorePage() {
 
   const candidate = history[historyIdx]
   const isLiked = candidate ? Boolean(likedIds[candidate.id]) : false
-  const isBoy = target === 'boy'
 
   const handleToggleLike = () => {
     if (!candidate || loadingNext) return
@@ -339,7 +353,24 @@ export function ExplorePage() {
 
       {phase === 'loading' && (
         <div className="my-auto flex flex-col items-center">
-          <ExploreLoading target={target} onCancel={cancelSearch} />
+          <Card className="animate-fade-up flex w-full max-w-xs flex-col items-center gap-4 border-border bg-surface p-6 text-center shadow-sm">
+            <HamGapLoader
+              variant="cards"
+              label={
+                target === 'boy'
+                  ? 'در حال یافتن پروفایل آقایان...'
+                  : 'در حال یافتن پروفایل خانم‌ها...'
+              }
+            />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={cancelSearch}
+              className="w-full rounded-full"
+            >
+              لغو
+            </Button>
+          </Card>
         </div>
       )}
 
@@ -415,7 +446,7 @@ export function ExplorePage() {
           {/* Discovery Card, Empty Filter State, or In-Card Next Loader */}
           {loadingNext ? (
             <Card className="flex min-h-[370px] items-center justify-center border-border p-6 shadow-sm sm:min-h-[400px]">
-              <HamGapLoader label="در حال پیدا کردن نفر بعدی..." />
+              <HamGapLoader variant="cards" label="در حال پیدا کردن نفر بعدی..." />
             </Card>
           ) : !candidate ? (
             <Card className="flex min-h-[300px] flex-col items-center justify-center gap-3 border-border p-6 text-center shadow-sm">
@@ -446,63 +477,44 @@ export function ExplorePage() {
                 slideDir === 'next' ? 'animate-card-turn-next' : 'animate-card-turn-prev',
               )}
             >
-              {/* Hero Avatar / Photo Surface */}
+              {/* Hero Avatar / Photo Surface (Unified HamGap theme for both men & women) */}
               {(() => {
                 const vibe = getPersonalityBackdrop(candidate.personality)
                 return (
-                  <div
-                    className={cn(
-                      'relative flex h-64 flex-col items-center justify-center overflow-hidden rounded-2xl sm:h-72',
-                      isBoy
-                        ? 'bg-gradient-to-br from-primary via-primary to-primary-hover'
-                        : 'bg-gradient-to-br from-accent via-accent to-accent-hover',
-                    )}
-                  >
-                    {/* Telegram-style Personality Emoji Backdrop */}
-                    {EMOJI_SLOTS.map((posClass, idx) => (
+                  <div className="relative flex h-64 flex-col items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-[#0D8A87] to-[#134E4A] sm:h-72">
+                    {/* Soft ambient radial highlight behind avatar */}
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.20)_0%,transparent_62%)]"
+                    />
+
+                    {/* Expanded 2-Trait Floating Personality Emoji Wallpaper */}
+                    {EMOJI_SLOTS.map((slot, idx) => (
                       <span
-                        key={posClass}
+                        key={slot.pos}
                         aria-hidden
+                        style={{
+                          animationDuration: slot.dur,
+                          animationDelay: slot.delay,
+                        }}
                         className={cn(
-                          'pointer-events-none select-none absolute text-xl opacity-[0.22] sm:text-2xl',
-                          posClass,
+                          'animate-emoji-drift pointer-events-none select-none absolute will-change-transform',
+                          slot.pos,
                         )}
                       >
                         {vibe.emojis[idx]}
                       </span>
                     ))}
 
-                    {/* Dominant Personality Vibe Pill */}
-                    <span className="absolute top-3 right-3 z-10 inline-flex items-center gap-1 rounded-full bg-black/22 px-2.5 py-1 text-[11px] font-bold text-white/95 backdrop-blur-xs">
-                      <span>{vibe.emojis[0]}</span>
-                      <span>{vibe.label}</span>
-                    </span>
-
-                    {/* VIP Subscription Badge (Top-Left) */}
-                    {candidate.isPremium && (
-                      <span className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 overflow-hidden rounded-full bg-gradient-to-l from-[#FDE68A] via-[#F4B942] to-[#D97706] px-2.5 py-1 text-[10px] font-extrabold text-[#1C1917] shadow-[0_4px_14px_rgba(244,185,66,0.45)]">
-                        <span
-                          aria-hidden
-                          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent"
-                          style={{ animation: 'shine 2.8s ease-in-out infinite' }}
-                        />
-                        <Crown className="relative h-3 w-3 shrink-0" />
-                        <span className="relative">ویژه</span>
-                      </span>
-                    )}
-
                     <PremiumAvatarRing
                       isPremium={candidate.isPremium}
                       isVerified={candidate.isVerified}
-                      innerBgClass={isBoy ? 'bg-primary' : 'bg-accent'}
+                      innerBgClass="bg-primary"
                       badgeClassName="bottom-0 left-0"
                     >
                       <div
                         className={cn(
-                          'flex h-32 w-32 items-center justify-center rounded-full text-3xl font-extrabold text-white shadow-lg',
-                          isBoy
-                            ? 'bg-gradient-to-br from-primary-hover to-primary'
-                            : 'bg-gradient-to-br from-accent-hover to-accent',
+                          'flex h-32 w-32 items-center justify-center rounded-full bg-gradient-to-br from-primary-hover to-primary text-3xl font-extrabold text-white shadow-lg',
                           !candidate.isPremium && 'border-4 border-white/30',
                         )}
                       >
