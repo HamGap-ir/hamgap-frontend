@@ -16,6 +16,7 @@ import {
 import { ShineButton } from '@/components/animations/shine-button'
 import { GemIcon } from '@/components/icons/GemIcon'
 import { GEM_BOXES, type GemBox } from '@/features/gems/gemPacks'
+import { SUBSCRIPTION_PLANS, type PlanBox } from '@/features/subscription/subscriptionPlans'
 import { GemPackCarousel } from '@/features/gems/GemPackCarousel'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -27,60 +28,9 @@ import { cn } from '@/lib/cn'
 import { toPersianDigits } from '@/lib/persian'
 import { useProfileStore } from '@/stores/useProfileStore'
 
-interface PlanBox {
-  id: string
-  duration: string
-  days: number
-  priceShort: string
-  priceLabel: string
-  perMonth: string
-  tag?: string
-  discount?: string
-}
-
 type CheckoutItem =
   | { kind: 'plan'; plan: PlanBox }
   | { kind: 'gem'; pack: GemBox }
-
-const PLANS: readonly PlanBox[] = [
-  {
-    id: '1m',
-    duration: '۱ ماهه',
-    days: 30,
-    priceShort: '۲۹۰ هزار',
-    priceLabel: '۲۹۰,۰۰۰ تومان',
-    perMonth: 'ماهی ۲۹۰ هزار',
-  },
-  {
-    id: '3m',
-    duration: '۳ ماهه',
-    days: 90,
-    priceShort: '۶۹۰ هزار',
-    priceLabel: '۶۹۰,۰۰۰ تومان',
-    perMonth: 'ماهی ۲۳۰ هزار',
-    tag: 'محبوب‌ترین',
-    discount: '۲۰٪ تخفیف',
-  },
-  {
-    id: '6m',
-    duration: '۶ ماهه',
-    days: 180,
-    priceShort: '۱,۱۲۰ هزار',
-    priceLabel: '۱,۱۲۰,۰۰۰ تومان',
-    perMonth: 'ماهی ۱۸۶ هزار',
-    discount: '۳۵٪ تخفیف',
-  },
-  {
-    id: '1y',
-    duration: '۱ ساله',
-    days: 365,
-    priceShort: '۱,۷۹۰ هزار',
-    priceLabel: '۱,۷۹۰,۰۰۰ تومان',
-    perMonth: 'ماهی ۱۴۹ هزار',
-    tag: 'به‌صرفه‌ترین',
-    discount: '۴۸٪ تخفیف',
-  },
-] as const
 
 const PERKS = [
   { icon: Heart, text: 'مشاهده افرادی که شما را پسندیده‌اند قبل از مچ شدن' },
@@ -123,7 +73,8 @@ export function SubscriptionPage() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 2600)
   }
 
-  const selectedPlan = PLANS.find((p) => p.id === selectedPlanId) ?? PLANS[1]
+  const selectedPlan =
+    SUBSCRIPTION_PLANS.find((p) => p.id === selectedPlanId) ?? SUBSCRIPTION_PLANS[1]
   const selectedGem = GEM_BOXES.find((g) => g.id === selectedGemId) ?? GEM_BOXES[1]
 
   const cleanedGiftId = giftPublicId.trim().replace(/^@+/, '').replace(/\s+/g, '')
@@ -194,7 +145,7 @@ export function SubscriptionPage() {
       {/* 4 Selectable Boxy Plan Cards (2x2 Grid) + Single Unified CTA */}
       <section className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-2.5 pt-2 sm:gap-3">
-          {PLANS.map((plan) => {
+          {SUBSCRIPTION_PLANS.map((plan) => {
             const isSelected = plan.id === selectedPlan.id
             return (
               <button

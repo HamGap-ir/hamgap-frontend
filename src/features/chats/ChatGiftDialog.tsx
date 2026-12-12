@@ -6,19 +6,13 @@ import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Field, Input } from '@/components/ui/input'
 import type { ChatGift } from '@/features/chats/types'
+import { SUBSCRIPTION_PLANS } from '@/features/subscription/subscriptionPlans'
 import { cn } from '@/lib/cn'
 import { toPersianDigits } from '@/lib/persian'
 import { useProfileStore } from '@/stores/useProfileStore'
 
 const MIN_GIFT_GEMS = 10
 const QUICK_GEMS = [10, 25, 50] as const
-
-const GIFT_PLANS = [
-  { id: '1m', duration: '۱ ماهه', price: '۲۹۰,۰۰۰ تومان' },
-  { id: '3m', duration: '۳ ماهه', price: '۶۹۰,۰۰۰ تومان' },
-  { id: '6m', duration: '۶ ماهه', price: '۱,۱۲۰,۰۰۰ تومان' },
-  { id: '1y', duration: '۱ ساله', price: '۱,۷۹۰,۰۰۰ تومان' },
-] as const
 
 interface ChatGiftDialogProps {
   open: boolean
@@ -61,7 +55,8 @@ export function ChatGiftDialog({
   }
 
   const canSubmitGems = validAmount >= MIN_GIFT_GEMS && validAmount <= gemsCount
-  const selectedPlan = GIFT_PLANS.find((p) => p.id === selectedPlanId) ?? GIFT_PLANS[0]
+  const selectedPlan =
+    SUBSCRIPTION_PLANS.find((p) => p.id === selectedPlanId) ?? SUBSCRIPTION_PLANS[0]
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -194,8 +189,8 @@ export function ChatGiftDialog({
           </>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-2">
-              {GIFT_PLANS.map((plan) => {
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              {SUBSCRIPTION_PLANS.map((plan) => {
                 const selected = plan.id === selectedPlan.id
                 return (
                   <button
@@ -203,16 +198,26 @@ export function ChatGiftDialog({
                     type="button"
                     onClick={() => setSelectedPlanId(plan.id)}
                     className={cn(
-                      'flex flex-col items-center rounded-xl border p-2.5 text-center transition-colors',
+                      'relative flex flex-col items-center rounded-xl border p-2.5 text-center transition-colors',
                       selected
                         ? 'border-highlight bg-highlight-soft/55 text-text-primary ring-1 ring-highlight/40'
                         : 'border-border bg-surface-elevated/40 text-text-secondary hover:bg-surface-elevated',
                     )}
                   >
+                    {plan.tag && (
+                      <span className="absolute -top-2 rounded-full bg-highlight px-1.5 py-0 text-[9px] font-extrabold text-[#1C1917]">
+                        {plan.tag}
+                      </span>
+                    )}
                     <span className="text-xs font-extrabold">{plan.duration}</span>
                     <span className="mt-0.5 text-[11px] font-bold text-primary">
-                      {plan.price}
+                      {plan.priceLabel}
                     </span>
+                    {plan.discount && (
+                      <span className="mt-0.5 text-[9px] font-bold text-accent">
+                        {plan.discount}
+                      </span>
+                    )}
                   </button>
                 )
               })}
