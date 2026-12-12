@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { AtSign, BellOff, ChevronLeft, Lock, Plus, Wifi, Zap } from 'lucide-react'
+import { AtSign, BellOff, ChevronLeft, Lock, Plus, Shuffle, Wifi, Zap } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { BoyAvatarIcon, GirlAvatarIcon } from '@/components/icons/GenderIcons'
 import { GemIcon } from '@/components/icons/GemIcon'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -16,13 +17,43 @@ import { useProfileStore } from '@/stores/useProfileStore'
 
 const DIRECT_CHAT_GEM_COST = 5
 
+type QuickChatMode = 'random' | 'boy' | 'girl'
+
+const QUICK_CHAT_OPTIONS: readonly {
+  id: QuickChatMode
+  title: string
+  subtitle: string
+  cost: number
+}[] = [
+  {
+    id: 'random',
+    title: 'تصادفی (دختر یا پسر)',
+    subtitle: 'اتصال سریع به یک کاربر آنلاین تصادفی',
+    cost: 5,
+  },
+  {
+    id: 'boy',
+    title: 'گفتگو با پسر',
+    subtitle: 'اتصال تصادفی به یک کاربر آقا',
+    cost: 10,
+  },
+  {
+    id: 'girl',
+    title: 'گفتگو با دختر',
+    subtitle: 'اتصال تصادفی به یک کاربر خانم',
+    cost: 10,
+  },
+] as const
+
 export function ChatsPage() {
   const navigate = useNavigate()
-  const gemsCount = useProfileStore((state) => state.gemsCount)
+  const { gemsCount, addGems, setGemDrawerOpen } = useProfileStore()
 
   const [isConnected, setIsConnected] = useState(true)
   const [newChatOpen, setNewChatOpen] = useState(false)
   const [publicIdInput, setPublicIdInput] = useState('')
+  const [quickDialogOpen, setQuickDialogOpen] = useState(false)
+  const [quickShortfall, setQuickShortfall] = useState<number | null>(null)
   const [quickSearching, setQuickSearching] = useState(false)
   const quickTimerRef = useRef<number | null>(null)
 
@@ -47,8 +78,21 @@ export function ChatsPage() {
     navigate(`/chats/${matched ? matched.id : encodeURIComponent(cleanedId)}`)
   }
 
-  const handleQuickChat = () => {
+  const handleOpenQuickChat = () => {
+    if (quickSearching) return
+    setQuickShortfall(null)
+    setQuickDialogOpen(true)
+  }
+
+  const handleSelectQuickOption = (opt: (typeof QUICK_CHAT_OPTIONS)[number]) => {
     if (MOCK_CHATS.length === 0 || quickSearching) return
+    if (gemsCount < opt.cost) {
+      setQuickShortfall(opt.cost - gemsCount)
+      return
+    }
+    setQuickShortfall(null)
+    addGems(-opt.cost)
+    setQuickDialogOpen(false)
     setQuickSearching(true)
     if (quickTimerRef.current) window.clearTimeout(quickTimerRef.current)
     quickTimerRef.current = window.setTimeout(() => {
@@ -74,7 +118,7 @@ export function ChatsPage() {
 
       <button
         type="button"
-        onClick={handleQuickChat}
+        onClick={handleOpenQuickChat}
         className="group relative flex min-h-[70px] w-full items-center justify-between gap-3 overflow-hidden rounded-2xl bg-gradient-to-l from-primary via-[#0D8A87] to-[#134E4A] px-4 py-3.5 text-right text-white shadow-[0_10px_26px_rgba(15,157,154,0.3)] transition-transform duration-150 active:scale-[0.985]"
       >
         <span
@@ -207,13 +251,91 @@ export function ChatsPage() {
         document.body,
       )}
 
+      {/* Compact Single-Tap Quick Chat Modal */}
+      <Dialog
+        open={quickDialogOpen}
+        onOpenChange={setQuickDialogOpen}
+        className="max-w-[340px] p-4"
+        title={
+          <span className="inline-flex flex-wrap items-center gap-2 text-xs font-extrabold text-text-primary">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface-elevated/80 px-2 py-0.5 text-[11px] font-extrabold text-primary">
+              <span>{toPersianDigits(gemsCount)}</span>
+              <GemIcon size={12} />
+            </span>
+            <span>روی هر گزینه بزنی، همون لحظه وصل می‌شی ⚡</span>
+          </span>
+        }
+      >
+        <div className="flex flex-col gap-1.5">
+          {QUICK_CHAT_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => handleSelectQuickOption(opt)}
+              className="group flex items-center justify-between gap-2 rounded-xl border border-border bg-surface p-2 text-right transition-all hover:border-primary/45 hover:bg-primary-soft/35 active:scale-[0.985]"
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                {opt.id === 'random' ? (
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-highlight-soft text-highlight">
+                    <Shuffle className="h-4.5 w-4.5" />
+                  </span>
+                ) : opt.id === 'boy' ? (
+                  <BoyAvatarIcon className="h-9 w-9 shrink-0" />
+                ) : (
+                  <GirlAvatarIcon className="h-9 w-9 shrink-0" />
+                )}
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold text-text-primary">
+                    {opt.title}
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-text-secondary">
+                    {opt.subtitle}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1">
+                <span className="inline-flex items-center gap-1 rounded-full bg-surface-elevated px-2 py-0.5 text-[10px] font-extrabold text-text-primary">
+                  <span>{toPersianDigits(opt.cost)}</span>
+                  <GemIcon size={11} />
+                </span>
+                <ChevronLeft className="h-3.5 w-3.5 text-text-muted transition-transform group-hover:-translate-x-0.5 group-hover:text-primary" />
+              </div>
+            </button>
+          ))}
+
+          {quickShortfall !== null && quickShortfall > 0 && (
+            <div className="animate-fade-up mt-1 flex items-center justify-between gap-2 rounded-xl border border-warning/35 bg-warning/10 px-3 py-2 text-xs">
+              <span className="font-medium text-text-primary">
+                موجودی شما {toPersianDigits(quickShortfall)} گوهر کم دارد
+              </span>
+              <Button
+                type="button"
+                variant="soft"
+                size="sm"
+                onClick={() => {
+                  setQuickDialogOpen(false)
+                  setGemDrawerOpen(true)
+                }}
+                className="h-7 shrink-0 rounded-lg bg-highlight-soft px-2.5 text-[11px] font-extrabold text-highlight"
+              >
+                افزایش موجودی گوهر
+              </Button>
+            </div>
+          )}
+        </div>
+      </Dialog>
+
       {/* Quick Chat Searching Overlay */}
       {quickSearching &&
         typeof document !== 'undefined' &&
         createPortal(
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 backdrop-blur-xs">
             <Card className="animate-fade-up flex w-full max-w-xs flex-col items-center gap-4 border-primary/30 bg-surface p-6 text-center shadow-overlay">
-              <HamGapLoader label="در حال پیدا کردن هم‌صحبت آنلاین..." />
+              <HamGapLoader
+                variant="chat-orbit"
+                label="در حال پیدا کردن هم‌صحبت آنلاین..."
+              />
               <Button
                 type="button"
                 variant="outline"
