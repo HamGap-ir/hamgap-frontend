@@ -390,29 +390,47 @@
   .animate-confetti-piece,
   .animate-card-turn-next,
   .animate-card-turn-prev,
-  .animate-radar-blip {
+  .animate-loader-card,
+  .animate-emoji-drift {
     animation: none;
   }
 }
 
-@keyframes radar-blip {
+@keyframes emoji-drift {
   0%,
   100% {
-    opacity: 0.2;
-    transform: scale(0.82);
+    transform: translateY(0) rotate(0deg);
   }
-  20% {
-    opacity: 1;
-    transform: scale(1.12);
-  }
-  48% {
-    opacity: 0.45;
-    transform: scale(0.95);
+  50% {
+    transform: translateY(-6px) rotate(3deg);
   }
 }
 
-.animate-radar-blip {
-  animation: radar-blip 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+.animate-emoji-drift {
+  animation: emoji-drift 6s ease-in-out infinite;
+}
+
+@keyframes loader-card-shuffle {
+  0% {
+    opacity: 0.35;
+    transform: translateX(14px) rotate(6deg) scale(0.9);
+  }
+  33% {
+    opacity: 1;
+    transform: translateX(0) rotate(0deg) scale(1);
+  }
+  66% {
+    opacity: 0.7;
+    transform: translateX(-14px) rotate(-6deg) scale(0.92);
+  }
+  100% {
+    opacity: 0.35;
+    transform: translateX(14px) rotate(6deg) scale(0.9);
+  }
+}
+
+.animate-loader-card {
+  animation: loader-card-shuffle 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 /* --- vibefarsi:ripple-button --- */
