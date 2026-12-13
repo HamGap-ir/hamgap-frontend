@@ -1,21 +1,42 @@
+import { Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
+import {
+  BirthdayGatePage,
+  ChatPeerProfilePage,
+  ChatRoomPage,
+  ChatsPage,
+  ExplorePage,
+  NotificationsPage,
+  PersonalityTestPage,
+  ProfileEditPage,
+  ProfilePage,
+  SubscriptionPage,
+  VerificationPage,
+} from '@/app/lazyPages'
+import { NotFoundPage } from '@/app/NotFoundPage'
+import { RouteErrorPage } from '@/app/RouteErrorPage'
 import { AppShell } from '@/components/layout/AppShell'
-import { ChatsPage } from '@/features/chats/ChatsPage'
-import { ChatPeerProfilePage } from '@/features/chats/ChatPeerProfilePage'
-import { ChatRoomPage } from '@/features/chats/ChatRoomPage'
-import { ExplorePage } from '@/features/explore/ExplorePage'
-import { NotificationsPage } from '@/features/notifications/NotificationsPage'
-import { BirthdayGatePage } from '@/features/onboarding/BirthdayGatePage'
-import { PersonalityTestPage } from '@/features/personality/PersonalityTestPage'
-import { ProfileEditPage } from '@/features/profile/ProfileEditPage'
-import { ProfilePage } from '@/features/profile/ProfilePage'
-import { SubscriptionPage } from '@/features/subscription/SubscriptionPage'
-import { VerificationPage } from '@/features/verification/VerificationPage'
+import { Spinner } from '@/components/ui/spinner'
+
+function withSuspense(node: ReactNode) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[calc(100dvh-9rem)] w-full items-center justify-center md:min-h-[calc(100dvh-3.5rem)]">
+          <Spinner size="lg" className="m-auto" />
+        </div>
+      }
+    >
+      {node}
+    </Suspense>
+  )
+}
 
 export const router = createBrowserRouter([
   {
     path: '/',
     element: <AppShell />,
+    errorElement: <RouteErrorPage />,
     children: [
       {
         index: true,
@@ -23,47 +44,51 @@ export const router = createBrowserRouter([
       },
       {
         path: 'onboarding/birthday',
-        element: <BirthdayGatePage />,
+        element: withSuspense(<BirthdayGatePage />),
       },
       {
         path: 'profile',
-        element: <ProfilePage />,
+        element: withSuspense(<ProfilePage />),
       },
       {
         path: 'profile/edit',
-        element: <ProfileEditPage />,
+        element: withSuspense(<ProfileEditPage />),
       },
       {
         path: 'profile/verify',
-        element: <VerificationPage />,
+        element: withSuspense(<VerificationPage />),
       },
       {
         path: 'profile/personality-test',
-        element: <PersonalityTestPage />,
+        element: withSuspense(<PersonalityTestPage />),
       },
       {
         path: 'notifications',
-        element: <NotificationsPage />,
+        element: withSuspense(<NotificationsPage />),
       },
       {
         path: 'subscription',
-        element: <SubscriptionPage />,
+        element: withSuspense(<SubscriptionPage />),
       },
       {
         path: 'chats',
-        element: <ChatsPage />,
+        element: withSuspense(<ChatsPage />),
       },
       {
         path: 'chats/:chatId',
-        element: <ChatRoomPage />,
+        element: withSuspense(<ChatRoomPage />),
       },
       {
         path: 'chats/:chatId/profile',
-        element: <ChatPeerProfilePage />,
+        element: withSuspense(<ChatPeerProfilePage />),
       },
       {
         path: 'explore',
-        element: <ExplorePage />,
+        element: withSuspense(<ExplorePage />),
+      },
+      {
+        path: '*',
+        element: <NotFoundPage />,
       },
     ],
   },
