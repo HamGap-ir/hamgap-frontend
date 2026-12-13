@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   ArrowRight,
+  AtSign,
   Check,
   Edit3,
   LocateFixed,
@@ -8,6 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { useShallow } from 'zustand/react/shallow'
 import { BoyAvatarIcon, GirlAvatarIcon } from '@/components/icons/GenderIcons'
 import { AddressPicker, type AddressValue } from '@/components/ui/address-picker'
 import { Button } from '@/components/ui/button'
@@ -16,7 +18,7 @@ import { Combobox } from '@/components/ui/combobox'
 import { Field, Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { findNearestIranCity } from '@/lib/iran-coords'
-import { toPersianDigits } from '@/lib/persian'
+import { toLatinDigits, toPersianDigits } from '@/lib/persian'
 import { useProfileStore } from '@/stores/useProfileStore'
 
 const DIET_OPTIONS = [
@@ -43,10 +45,27 @@ const ORIENTATION_OPTIONS = [
 
 export function ProfileEditPage() {
   const navigate = useNavigate()
-  const store = useProfileStore()
+  const store = useProfileStore(
+    useShallow((s) => ({
+      isProfileComplete: s.isProfileComplete,
+      fullName: s.fullName,
+      publicId: s.publicId,
+      province: s.province,
+      city: s.city,
+      coords: s.coords,
+      bio: s.bio,
+      attributes: s.attributes,
+      gender: s.gender,
+      age: s.age,
+      birthMonth: s.birthMonth,
+      saveProfile: s.saveProfile,
+    })),
+  )
 
   const [fullName, setFullName] = useState(store.fullName)
   const [editingName, setEditingName] = useState(false)
+  const [publicId, setPublicId] = useState(store.publicId)
+  const [publicIdError, setPublicIdError] = useState<string | undefined>()
 
   const [address, setAddress] = useState<AddressValue>({
     province: store.province,
@@ -90,8 +109,14 @@ export function ProfileEditPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    const cleanedPublicId = toLatinDigits(publicId).trim().replace(/^@+/, '').replace(/\s+/g, '')
+    if (cleanedPublicId !== '' && !/^[a-zA-Z0-9_]{4,24}$/.test(cleanedPublicId)) {
+      setPublicIdError('فقط حروف انگلیسی، عدد و خط زیر (_) بین ۴ تا ۲۴ کاراکتر مجاز است.')
+      return
+    }
     store.saveProfile({
       fullName: fullName.trim() || store.fullName,
+      publicId: cleanedPublicId.toLowerCase(),
       province: address.province || store.province,
       city: address.city || store.city,
       coords,
@@ -180,6 +205,56 @@ export function ProfileEditPage() {
             </p>
           </div>
         </div>
+      </Card>
+
+      {/* 2. Optional Public ID */}
+      <Card className="flex min-w-0 flex-col gap-2.5 p-3.5 sm:p-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+              <AtSign className="h-4 w-4" />
+            </span>
+            <h2 className="text-sm font-extrabold text-text-primary">شناسه عمومی</h2>
+          </div>
+          <span className="text-xs font-medium text-text-muted">اختیاری</span>
+        </div>
+
+        <Field
+          label="شناسه عمومی (Public ID)"
+          htmlFor="profile-public-id"
+        >
+          <div className="relative flex items-center">
+            <span
+              dir="ltr"
+              className="pointer-events-none absolute start-3 text-xs font-bold text-text-muted"
+            >
+              @
+            </span>
+            <Input
+              id="profile-public-id"
+              dir="ltr"
+              value={publicId}
+              error={publicIdError}
+              onChange={(e) => {
+                const cleaned = toLatinDigits(e.target.value)
+                  .replace(/^@+/, '')
+                  .replace(/\s+/g, '')
+                setPublicId(cleaned)
+                if (publicIdError) setPublicIdError(undefined)
+              }}
+              maxLength={24}
+              placeholder="ali_bayat"
+              className="ps-7 text-start font-mono text-xs"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+          </div>
+        </Field>
+
+        <p className="text-xs leading-relaxed text-text-muted">
+          برای دریافت هدیه گوهر و شروع گفتگوی مستقیم استفاده می‌شود. اگر خالی بماند، با جستجوی شناسه پیدا نمی‌شوید.
+        </p>
       </Card>
 
       {/* 3. Province, City & GPS Nearest City Auto-Fill */}
@@ -277,16 +352,22 @@ export function ProfileEditPage() {
           <Field label="قد (سانتی‌متر)" htmlFor="attr-height" className="min-w-0">
             <Input
               id="attr-height"
-              value={height}
-              onChange={(e) => setHeight(e.target.value)}
+              inputMode="numeric"
+              value={toPersianDigits(height)}
+              onChange={(e) =>
+                setHeight(toLatinDigits(e.target.value).replace(/[^0-9]/g, ''))
+              }
               placeholder="مثلاً ۱۷۸"
             />
           </Field>
           <Field label="وزن (کیلوگرم)" htmlFor="attr-weight" className="min-w-0">
             <Input
               id="attr-weight"
-              value={weight}
-              onChange={(e) => setWeight(e.target.value)}
+              inputMode="numeric"
+              value={toPersianDigits(weight)}
+              onChange={(e) =>
+                setWeight(toLatinDigits(e.target.value).replace(/[^0-9]/g, ''))
+              }
               placeholder="مثلاً ۷۴"
             />
           </Field>

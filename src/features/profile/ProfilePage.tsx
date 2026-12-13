@@ -6,6 +6,7 @@ import {
   Cake,
   Check,
   ChevronLeft,
+  Copy,
   Crown,
   Edit3,
   Eye,
@@ -22,15 +23,20 @@ import {
   X,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { useShallow } from 'zustand/react/shallow'
 import { BorderBeam } from '@/components/animations/border-beam'
 import { GemIcon } from '@/components/icons/GemIcon'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { PremiumAvatarRing } from '@/components/ui/premium-avatar-ring'
 import { Progress } from '@/components/ui/progress'
 import { Textarea } from '@/components/ui/textarea'
-import { toPersianDigits } from '@/lib/persian'
+import { Toast } from '@/components/ui/toast'
+import { DOMAIN_META, type BfiDomain } from '@/features/personality/bfi2xs'
+import { toLatinDigits, toPersianDigits } from '@/lib/persian'
+import { useToast } from '@/lib/useToast'
 import { useProfileStore } from '@/stores/useProfileStore'
 
 interface ProfileAttribute {
@@ -51,22 +57,43 @@ export function ProfilePage() {
   const [previewVerified, setPreviewVerified] = useState(true)
   const [editingBio, setEditingBio] = useState(false)
   const [bioDraft, setBioDraft] = useState('')
+  const [editingPublicId, setEditingPublicId] = useState(false)
+  const [publicIdDraft, setPublicIdDraft] = useState('')
+  const [publicIdError, setPublicIdError] = useState<string | undefined>()
+  const { toast, showToast } = useToast(2200)
   const {
     isProfileComplete,
     gemsCount,
     subscriptionDaysLeft,
     personalityResult,
     fullName,
+    publicId,
     gender,
     age,
-    birthMonth,
     province,
     city,
     bio,
     attributes,
     saveProfile,
     toggleProfileComplete,
-  } = useProfileStore()
+  } = useProfileStore(
+    useShallow((s) => ({
+      isProfileComplete: s.isProfileComplete,
+      gemsCount: s.gemsCount,
+      subscriptionDaysLeft: s.subscriptionDaysLeft,
+      personalityResult: s.personalityResult,
+      fullName: s.fullName,
+      publicId: s.publicId,
+      gender: s.gender,
+      age: s.age,
+      province: s.province,
+      city: s.city,
+      bio: s.bio,
+      attributes: s.attributes,
+      saveProfile: s.saveProfile,
+      toggleProfileComplete: s.toggleProfileComplete,
+    })),
+  )
 
   const attributeList: ProfileAttribute[] = [
     { label: 'هدف', value: attributes.goal, icon: Target },
@@ -111,19 +138,7 @@ export function ProfilePage() {
         )}
       </header>
 
-      <Card
-        className={
-          isPremium
-            ? 'relative overflow-hidden border-highlight/45 bg-gradient-to-l from-highlight-soft/40 via-surface to-surface p-3.5 shadow-[0_8px_24px_rgba(244,185,66,0.14)] sm:p-4'
-            : 'relative p-3.5 sm:p-4'
-        }
-      >
-        {isPremium && (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-l from-transparent via-[#F4B942] to-transparent"
-          />
-        )}
+      <Card className="relative p-3.5 sm:p-4">
         <div className="flex items-start justify-between gap-2.5 sm:gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-3.5">
             <PremiumAvatarRing isPremium={isPremium} isVerified={previewVerified}>
@@ -152,46 +167,26 @@ export function ProfilePage() {
                     />
                     <Crown className="relative h-3 w-3 shrink-0" />
                     <span className="relative">
-                      ویژه • {toPersianDigits(subscriptionDaysLeft)} روز
+                     ویژه • {toPersianDigits(subscriptionDaysLeft)} روز مانده
                     </span>
                   </span>
-                )}
-                {isProfileComplete && (
-                  <>
-                    {age !== null && (
-                      <Badge variant="muted" className="px-2 text-[10px] sm:text-[11px]">
-                        {toPersianDigits(age)} ساله
-                      </Badge>
-                    )}
-                    <Button
-                      variant="soft"
-                      size="icon"
-                      onClick={() => navigate('/profile/edit')}
-                      aria-label="ویرایش پروفایل"
-                      className="group h-6 w-6 rounded-lg sm:h-7 sm:w-7"
-                    >
-                      <Edit3 className="h-3 w-3 transition-transform duration-200 group-hover:-rotate-12 sm:h-3.5 sm:w-3.5" />
-                    </Button>
-                  </>
                 )}
               </div>
 
               {isProfileComplete ? (
-                <>
+                <div className="flex flex-col items-start gap-1.5">
+                  {age !== null && (
+                    <Badge variant="muted" className="px-2 text-[11px]">
+                      {toPersianDigits(age)} ساله
+                    </Badge>
+                  )}
                   {locationLabel && (
                     <div className="flex items-center gap-1 text-[11px] text-text-secondary sm:text-xs">
                       <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
                       <span className="truncate">{locationLabel}</span>
                     </div>
                   )}
-
-                  {birthMonth && (
-                    <div className="flex items-center gap-1 text-[11px] text-text-secondary sm:text-xs">
-                      <Cake className="h-3.5 w-3.5 shrink-0 text-accent" />
-                      <span className="truncate">متولد {birthMonth}</span>
-                    </div>
-                  )}
-                </>
+                </div>
               ) : (
                 <p className="text-[11px] leading-relaxed text-text-muted sm:text-xs">
                   سن و سایر اطلاعات پس از تکمیل پروفایل نمایش داده می‌شود
@@ -201,22 +196,15 @@ export function ProfilePage() {
           </div>
 
           {isProfileComplete && (
-            <button
-              type="button"
-              onClick={() => navigate('/profile/personality-test')}
-              className="flex max-w-[104px] shrink-0 flex-col items-center gap-0.5 rounded-xl border border-border bg-surface-elevated px-2.5 py-1.5 text-center transition hover:border-primary/40 active:scale-95 sm:max-w-[130px] sm:px-3 sm:py-2"
+            <Button
+              variant="soft"
+              size="icon"
+              onClick={() => navigate('/profile/edit')}
+              aria-label="ویرایش پروفایل"
+              className="group h-8 w-8 shrink-0 rounded-lg md:hidden"
             >
-              <span className="text-[10px] font-medium text-text-muted">تیپ شخصیتی</span>
-              <span
-                className={
-                  personalityResult
-                    ? 'line-clamp-2 text-[11px] font-extrabold leading-tight text-primary sm:text-xs'
-                    : 'text-[11px] font-bold text-text-muted sm:text-xs'
-                }
-              >
-                {personalityResult?.archetypeLabel ?? 'نامشخص'}
-              </span>
-            </button>
+              <Edit3 className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-rotate-12" />
+            </Button>
           )}
         </div>
       </Card>
@@ -248,6 +236,130 @@ export function ProfilePage() {
         </Card>
       ) : (
         <>
+          <Card>
+            <CardHeader className="mb-2 flex items-center justify-between gap-2">
+              <CardTitle>شناسه عمومی</CardTitle>
+              {!editingPublicId && (
+                <div className="flex items-center gap-1.5">
+                  {publicId && (
+                    <Button
+                      type="button"
+                      variant="soft"
+                      size="icon"
+                      aria-label="کپی شناسه عمومی"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(`@${publicId}`)
+                        showToast('شناسه عمومی کپی شد')
+                      }}
+                      className="h-7 w-7 rounded-lg"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="soft"
+                    size="icon"
+                    aria-label="ویرایش سریع شناسه عمومی"
+                    onClick={() => {
+                      setPublicIdDraft(publicId)
+                      setPublicIdError(undefined)
+                      setEditingPublicId(true)
+                    }}
+                    className="h-7 w-7 rounded-lg"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              )}
+            </CardHeader>
+
+            {editingPublicId ? (
+              <div className="flex flex-col gap-2.5">
+                <div className="relative flex items-center">
+                  <span
+                    dir="ltr"
+                    className="pointer-events-none absolute start-3 text-xs font-bold text-text-muted"
+                  >
+                    @
+                  </span>
+                  <Input
+                    dir="ltr"
+                    value={publicIdDraft}
+                    error={publicIdError}
+                    onChange={(e) => {
+                      const cleaned = toLatinDigits(e.target.value)
+                        .replace(/^@+/, '')
+                        .replace(/\s+/g, '')
+                      setPublicIdDraft(cleaned)
+                      if (publicIdError) setPublicIdError(undefined)
+                    }}
+                    maxLength={24}
+                    autoFocus
+                    placeholder="ali_bayat"
+                    className="ps-7 text-start font-mono text-xs"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                  />
+                </div>
+                <div className="flex items-center justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setEditingPublicId(false)
+                      setPublicIdError(undefined)
+                    }}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    <span>انصراف</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      const cleaned = toLatinDigits(publicIdDraft)
+                        .trim()
+                        .replace(/^@+/, '')
+                        .replace(/\s+/g, '')
+                      if (cleaned !== '' && !/^[a-zA-Z0-9_]{4,24}$/.test(cleaned)) {
+                        setPublicIdError('فقط حروف انگلیسی، عدد و _ بین ۴ تا ۲۴ کاراکتر مجاز است.')
+                        return
+                      }
+                      saveProfile({ publicId: cleaned.toLowerCase() })
+                      setEditingPublicId(false)
+                      showToast(cleaned ? 'شناسه عمومی ذخیره شد' : 'شناسه عمومی حذف شد')
+                    }}
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    <span>ذخیره</span>
+                  </Button>
+                </div>
+              </div>
+            ) : publicId ? (
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(`@${publicId}`)
+                    showToast('شناسه عمومی کپی شد')
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-surface-elevated/70 px-2.5 py-1 font-mono text-xs font-bold text-primary transition-colors hover:bg-primary-soft"
+                >
+                  <span dir="ltr">@{publicId}</span>
+                </button>
+                <span className="text-xs text-text-muted">برای هدیه و گفتگوی مستقیم</span>
+              </div>
+            ) : (
+              <p className="text-xs text-text-muted">
+                هنوز شناسه عمومی تنظیم نشده است؛ برای دریافت هدیه یا گفتگوی مستقیم می‌توانید اضافه کنید.
+              </p>
+            )}
+          </Card>
+
           {!previewVerified && (
             <button
               type="button"
@@ -286,7 +398,7 @@ export function ProfilePage() {
             </button>
           )}
 
-          {!personalityResult && (
+          {!personalityResult ? (
             <button
               type="button"
               onClick={() => navigate('/profile/personality-test')}
@@ -354,6 +466,34 @@ export function ProfilePage() {
                 </Card>
               )}
             </button>
+          ) : (
+            <Card className="flex flex-col gap-3">
+              <CardHeader className="mb-0 flex items-center justify-start gap-2">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                  <BrainCircuit className="h-4 w-4" />
+                </span>
+                <CardTitle>نمایه شخصیتی</CardTitle>
+              </CardHeader>
+
+              <div className="flex flex-col gap-2.5">
+                {(Object.keys(DOMAIN_META) as BfiDomain[]).map((domain) => {
+                  const score = personalityResult.scores[domain]
+                  return (
+                    <div key={domain} className="flex flex-col gap-1">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-text-primary">
+                          {DOMAIN_META[domain].label}
+                        </span>
+                        <span className="font-bold tabular-nums text-primary">
+                          {toPersianDigits(score)}٪
+                        </span>
+                      </div>
+                      <Progress value={score} />
+                    </div>
+                  )
+                })}
+              </div>
+            </Card>
           )}
 
           <section className="grid grid-cols-2 gap-2.5 sm:gap-3">
@@ -480,43 +620,46 @@ export function ProfilePage() {
         </>
       )}
 
-      <div className="flex flex-wrap justify-center gap-2 pt-1">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={toggleProfileComplete}
-          className="text-[11px] text-text-muted"
-        >
-          <Eye className="h-3.5 w-3.5" />
-          <span>
-            {isProfileComplete
-              ? 'پیش‌نمایش حالت: قبل از تکمیل پروفایل'
-              : 'پیش‌نمایش حالت: بعد از تکمیل پروفایل'}
-          </span>
-        </Button>
+      {import.meta.env.DEV && (
+        <div className="flex flex-wrap justify-center gap-2 pt-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleProfileComplete}
+            className="text-[11px] text-text-muted"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            <span>
+              {isProfileComplete
+                ? 'پیش‌نمایش حالت: قبل از تکمیل پروفایل'
+                : 'پیش‌نمایش حالت: بعد از تکمیل پروفایل'}
+            </span>
+          </Button>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setPreviewVerified((v) => !v)}
-          className="text-[11px] text-text-muted"
-        >
-          <BadgeCheck className="h-3.5 w-3.5 text-sky-500" />
-          <span>
-            {previewVerified ? 'پیش‌نمایش تیک آبی: فعال' : 'پیش‌نمایش تیک آبی: غیرفعال'}
-          </span>
-        </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setPreviewVerified((v) => !v)}
+            className="text-[11px] text-text-muted"
+          >
+            <BadgeCheck className="h-3.5 w-3.5 text-sky-500" />
+            <span>
+              {previewVerified ? 'پیش‌نمایش تیک آبی: فعال' : 'پیش‌نمایش تیک آبی: غیرفعال'}
+            </span>
+          </Button>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => navigate('/onboarding/birthday')}
-          className="text-[11px] text-text-muted"
-        >
-          <Cake className="h-3.5 w-3.5" />
-          <span>پیش‌نمایش گیت تاریخ تولد</span>
-        </Button>
-      </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate('/onboarding/birthday')}
+            className="text-[11px] text-text-muted"
+          >
+            <Cake className="h-3.5 w-3.5" />
+            <span>پیش‌نمایش گیت تاریخ تولد</span>
+          </Button>
+        </div>
+      )}
+      <Toast message={toast} />
     </div>
   )
 }

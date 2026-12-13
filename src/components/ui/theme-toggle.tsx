@@ -73,7 +73,7 @@ export function ThemeToggleButton({
       rippleColor={rippleColor}
       aria-label="تغییر تم"
       className={cn(
-        'inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-surface text-text-primary transition-colors hover:bg-surface-elevated active:scale-95',
+        'relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-surface text-text-primary transition-colors before:absolute before:-inset-1 before:content-[""] hover:bg-surface-elevated active:scale-95',
         className,
       )}
     >

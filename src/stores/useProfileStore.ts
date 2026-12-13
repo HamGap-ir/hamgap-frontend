@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import type { BfiResult } from '@/features/personality/bfi2xs'
-import { JALALI_MONTHS, toJalali } from '@/lib/jalali'
-import { jalaliAge } from '@/components/ui/birthday-picker'
+import { JALALI_MONTHS, jalaliAge, toJalali } from '@/lib/jalali'
 
 export interface ProfileAttributes {
   goal: string
@@ -16,6 +15,7 @@ export interface ProfileAttributes {
 
 export interface UserProfileData {
   fullName: string
+  publicId: string
   gender: 'male' | 'female'
   birthDate: Date | null
   birthDateLocked: boolean
@@ -55,6 +55,7 @@ export const useProfileStore = create<ProfileState>((set) => ({
   personalityResult: null,
 
   fullName: 'علی بیات',
+  publicId: 'ali_bayat',
   gender: 'male',
   birthDate: null,
   birthDateLocked: false,

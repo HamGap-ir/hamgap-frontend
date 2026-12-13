@@ -13,7 +13,8 @@ import { useProfileStore } from '@/stores/useProfileStore'
  */
 export function MobileHeader() {
   const { pathname } = useLocation()
-  const { gemsCount, setGemDrawerOpen } = useProfileStore()
+  const gemsCount = useProfileStore((s) => s.gemsCount)
+  const setGemDrawerOpen = useProfileStore((s) => s.setGemDrawerOpen)
 
   const activeTab = NAV_ITEMS.find((item) => pathname.startsWith(item.path))
   const title = activeTab?.label ?? 'هم‌گپ'
@@ -39,12 +40,14 @@ export function MobileHeader() {
             type="button"
             onClick={() => setGemDrawerOpen(true)}
             aria-label="کیف پول گوهر"
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-surface ps-2.5 pe-1 text-xs font-extrabold leading-none tabular-nums text-text-primary shadow-2xs transition-colors hover:border-primary/40 active:scale-95"
+            className="relative inline-flex h-8 items-center gap-3 rounded-full border border-border bg-surface ps-1.5 pe-3 text-xs font-extrabold leading-none tabular-nums text-text-primary shadow-2xs transition-colors before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] hover:border-primary/40 active:scale-95"
           >
-            <GemIcon size={15} className="shrink-0" />
-            <span>{toPersianDigits(gemsCount)}</span>
             <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-text-on-brand">
               <Plus className="h-3 w-3" strokeWidth={2.8} />
+            </span>
+            <span className="inline-flex items-center gap-1 leading-none">
+              <span>{toPersianDigits(gemsCount)}</span>
+              <GemIcon size={15} className="shrink-0" />
             </span>
           </button>
 

@@ -2,11 +2,10 @@ import { useState } from 'react'
 import { ArrowRight, Cake, Check, Lock, RotateCcw } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { HamGapLogo } from '@/components/brand/HamGapLogo'
-import { jalaliAge } from '@/components/ui/birthday-picker'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { WheelDatePicker } from '@/components/ui/wheel-date-picker'
-import { toGregorian, toJalali } from '@/lib/jalali'
+import { jalaliAge, toGregorian, toJalali } from '@/lib/jalali'
 import { toPersianDigits } from '@/lib/persian'
 import { useProfileStore } from '@/stores/useProfileStore'
 
@@ -15,17 +14,16 @@ const DEFAULT_BIRTHDAY = toGregorian(toJalali(new Date()).jy - 20, 3, 15)
 
 export function BirthdayGatePage() {
   const navigate = useNavigate()
-  const {
-    isUnderageLocked,
-    setUnderageLocked,
-    resetBirthdayGate,
-    saveProfile,
-  } = useProfileStore()
+  const isUnderageLocked = useProfileStore((s) => s.isUnderageLocked)
+  const setUnderageLocked = useProfileStore((s) => s.setUnderageLocked)
+  const resetBirthdayGate = useProfileStore((s) => s.resetBirthdayGate)
+  const saveProfile = useProfileStore((s) => s.saveProfile)
 
+  const [today] = useState(() => new Date())
   const [selectedDate, setSelectedDate] = useState<Date>(DEFAULT_BIRTHDAY)
 
-  const currentJalaliYear = toJalali(new Date()).jy
-  const calculatedAge = jalaliAge(selectedDate)
+  const currentJalaliYear = toJalali(today).jy
+  const calculatedAge = jalaliAge(selectedDate, today)
 
   const handleConfirm = () => {
     if (calculatedAge < 18) {
@@ -54,16 +52,18 @@ export function BirthdayGatePage() {
             </p>
           </div>
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => resetBirthdayGate()}
-            className="mt-2 text-[11px] text-text-muted"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>بازنشانی پیش‌نمایش (تست)</span>
-          </Button>
+          {import.meta.env.DEV && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => resetBirthdayGate()}
+              className="mt-2 text-[11px] text-text-muted"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>بازنشانی پیش‌نمایش (تست)</span>
+            </Button>
+          )}
         </Card>
       </div>
     )

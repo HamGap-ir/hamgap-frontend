@@ -22,7 +22,8 @@ import { useProfileStore } from '@/stores/useProfileStore'
 
 export function PersonalityTestPage() {
   const navigate = useNavigate()
-  const { personalityResult, savePersonalityResult } = useProfileStore()
+  const personalityResult = useProfileStore((s) => s.personalityResult)
+  const savePersonalityResult = useProfileStore((s) => s.savePersonalityResult)
 
   const [step, setStep] = useState(0)
   const [direction, setDirection] = useState<'next' | 'prev'>('next')

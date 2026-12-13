@@ -17,7 +17,8 @@ export function DesktopSidebar() {
   const unreadNotifications = useNotificationsStore(
     (state) => state.items.filter((item) => !item.isRead).length,
   )
-  const { gemsCount, setGemDrawerOpen } = useProfileStore()
+  const gemsCount = useProfileStore((s) => s.gemsCount)
+  const setGemDrawerOpen = useProfileStore((s) => s.setGemDrawerOpen)
 
   return (
     <aside

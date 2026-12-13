@@ -101,7 +101,7 @@ export function NotificationsPage() {
           title={filter === 'unread' ? 'اعلان خوانده‌نشده‌ای ندارید' : 'اعلانی وجود ندارد'}
           description="پسندها، هدایا و پیام‌های جدید اینجا نمایش داده می‌شوند."
           action={
-            items.length === 0 ? (
+            import.meta.env.DEV && items.length === 0 ? (
               <Button variant="soft" size="sm" onClick={resetDemo}>
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>بارگذاری مجدد نمونه اعلان‌ها</span>
