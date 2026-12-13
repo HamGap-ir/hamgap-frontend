@@ -4,9 +4,76 @@ import { cn } from '@/lib/cn'
 
 interface RawEmojiItem {
   unicode: string
+  hexcode?: string
   label: string
   group?: number
   tags?: string[]
+}
+
+const tofuSupportCache = new Map<string, boolean>()
+let tofuCanvasCtx: CanvasRenderingContext2D | null | undefined
+let tofuRefPixels: Uint8ClampedArray | null = null
+
+function isLikelyUnsupportedRange(hexcode?: string) {
+  if (!hexcode) return false
+  return (
+    hexcode.startsWith('1FA') ||
+    hexcode.includes('200D') ||
+    hexcode.startsWith('1F97') ||
+    hexcode.startsWith('1F9A') ||
+    hexcode.startsWith('1F9C') ||
+    hexcode.startsWith('1F6D') ||
+    hexcode.startsWith('1F7F')
+  )
+}
+
+function isEmojiRenderable(unicode: string, hexcode?: string): boolean {
+  if (!isLikelyUnsupportedRange(hexcode)) return true
+  const cached = tofuSupportCache.get(unicode)
+  if (cached !== undefined) return cached
+
+  if (typeof document === 'undefined') return true
+  if (tofuCanvasCtx === undefined) {
+    const canvas = document.createElement('canvas')
+    canvas.width = 16
+    canvas.height = 16
+    tofuCanvasCtx = canvas.getContext('2d', { willReadFrequently: true })
+    if (tofuCanvasCtx) {
+      tofuCanvasCtx.font = '14px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'
+      tofuCanvasCtx.textBaseline = 'top'
+      tofuCanvasCtx.clearRect(0, 0, 16, 16)
+      tofuCanvasCtx.fillText('\uFFFF', 0, 0)
+      tofuRefPixels = tofuCanvasCtx.getImageData(0, 0, 16, 16).data
+    }
+  }
+
+  if (!tofuCanvasCtx || !tofuRefPixels) {
+    tofuSupportCache.set(unicode, true)
+    return true
+  }
+
+  tofuCanvasCtx.clearRect(0, 0, 16, 16)
+  tofuCanvasCtx.fillText(unicode, 0, 0)
+  const pixels = tofuCanvasCtx.getImageData(0, 0, 16, 16).data
+
+  let sameAsTofu = true
+  let hasInk = false
+  for (let i = 0; i < pixels.length; i += 4) {
+    if (pixels[i + 3] > 0) hasInk = true
+    if (
+      pixels[i] !== tofuRefPixels[i] ||
+      pixels[i + 1] !== tofuRefPixels[i + 1] ||
+      pixels[i + 2] !== tofuRefPixels[i + 2] ||
+      pixels[i + 3] !== tofuRefPixels[i + 3]
+    ) {
+      sameAsTofu = false
+      break
+    }
+  }
+
+  const ok = hasInk && !sameAsTofu
+  tofuSupportCache.set(unicode, ok)
+  return ok
 }
 
 const RECENT_STORAGE_KEY = 'hamgap:recent-emojis'
@@ -48,12 +115,14 @@ function saveRecentEmoji(emoji: string) {
 
 export interface EmojiPickerProps {
   onSelect: (emoji: string) => void
+  onClose?: () => void
   className?: string
   maxHeightClass?: string
 }
 
 export function EmojiPicker({
   onSelect,
+  onClose,
   className,
   maxHeightClass = 'h-56',
 }: EmojiPickerProps) {
@@ -70,7 +139,12 @@ export function EmojiPicker({
       if (cancelled) return
       const data = (mod.default ?? mod) as RawEmojiItem[]
       setItems(
-        data.filter((item) => typeof item.group === 'number' && item.group !== 2),
+        data.filter(
+          (item) =>
+            typeof item.group === 'number' &&
+            item.group !== 2 &&
+            isEmojiRenderable(item.unicode, item.hexcode),
+        ),
       )
     })
     return () => {
@@ -140,6 +214,16 @@ export function EmojiPicker({
             className="text-text-muted hover:text-text-primary"
           >
             <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="بستن ایموجی‌ها"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-elevated hover:text-text-primary"
+          >
+            <X className="h-4 w-4" />
           </button>
         )}
       </div>

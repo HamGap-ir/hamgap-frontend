@@ -8,6 +8,7 @@ interface PremiumAvatarRingProps {
   roundedClass?: string
   innerBgClass?: string
   badgeClassName?: string
+  iconClassName?: string
   children: ReactNode
 }
 
@@ -17,6 +18,7 @@ export function PremiumAvatarRing({
   roundedClass = 'rounded-full',
   innerBgClass = 'bg-surface',
   badgeClassName,
+  iconClassName,
   children,
 }: PremiumAvatarRingProps) {
   const showTick = isPremium || isVerified
@@ -55,6 +57,7 @@ export function PremiumAvatarRing({
             className={cn(
               'h-6 w-6',
               isPremium ? 'fill-[#F4B942] text-white' : 'fill-sky-500 text-white',
+              iconClassName,
             )}
           />
         </span>

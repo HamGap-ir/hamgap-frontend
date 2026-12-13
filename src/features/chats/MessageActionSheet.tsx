@@ -35,11 +35,8 @@ export function MessageActionSheet({
   onSelect,
   onDelete,
 }: MessageActionSheetProps) {
-  const [showFullPicker, setShowFullPicker] = useState(false)
-
-  useEffect(() => {
-    setShowFullPicker(false)
-  }, [message?.id])
+  const [pickerForId, setPickerForId] = useState<string | null>(null)
+  const showFullPicker = Boolean(message && pickerForId === message.id)
 
   useEffect(() => {
     if (!message) return
@@ -77,7 +74,7 @@ export function MessageActionSheet({
           <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={() => setShowFullPicker((prev) => !prev)}
+              onClick={() => setPickerForId((prev) => (prev === message.id ? null : message.id))}
               aria-label="همه واکنش‌ها"
               title="همه ایموجی‌ها"
               className={cn(

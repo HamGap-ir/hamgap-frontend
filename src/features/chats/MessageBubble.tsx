@@ -160,25 +160,25 @@ export const MessageBubble = React.memo(function MessageBubble({
   const [showConfetti, setShowConfetti] = React.useState(false)
   const lastTapRef = React.useRef(0)
   const confettiTimerRef = React.useRef<number | null>(null)
+  const longPressTimerRef = React.useRef<number | null>(null)
   const touchRef = React.useRef<{
     x: number
     y: number
-    timer: number | null
     swiping: boolean
     longPressed: boolean
-  }>({ x: 0, y: 0, timer: null, swiping: false, longPressed: false })
+  }>({ x: 0, y: 0, swiping: false, longPressed: false })
 
   React.useEffect(() => {
     return () => {
-      if (touchRef.current.timer) window.clearTimeout(touchRef.current.timer)
+      if (longPressTimerRef.current) window.clearTimeout(longPressTimerRef.current)
       if (confettiTimerRef.current) window.clearTimeout(confettiTimerRef.current)
     }
   }, [])
 
   const clearLongPress = () => {
-    if (touchRef.current.timer) {
-      window.clearTimeout(touchRef.current.timer)
-      touchRef.current.timer = null
+    if (longPressTimerRef.current) {
+      window.clearTimeout(longPressTimerRef.current)
+      longPressTimerRef.current = null
     }
   }
 
@@ -192,7 +192,7 @@ export const MessageBubble = React.memo(function MessageBubble({
 
     if (!selectionMode) {
       clearLongPress()
-      touchRef.current.timer = window.setTimeout(() => {
+      longPressTimerRef.current = window.setTimeout(() => {
         touchRef.current.longPressed = true
         onOpenActions(message)
       }, 420)

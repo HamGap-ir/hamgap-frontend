@@ -35,6 +35,7 @@ import {
 import { cn } from '@/lib/cn'
 import { IRAN_PROVINCES } from '@/lib/iran-coords'
 import { toPersianDigits } from '@/lib/persian'
+import { useToast } from '@/lib/useToast'
 import { useProfileStore } from '@/stores/useProfileStore'
 
 type SearchTarget = 'boy' | 'girl'
@@ -79,17 +80,17 @@ function getPersonalityBackdrop(personality: ExploreCandidate['personality']) {
     {
       key: 'openness',
       score: personality.openness,
-      emojis: ['🎨', '✨', '📚', '🌙', '🎭', '☕', '🪄', '🎧', '🌌', '🖌️', '💫', '📖', '🎼', '🫧'],
+      emojis: ['🎨', '✨', '📚', '🌙', '🎭', '☕', '🌟', '🎧', '🌌', '🖌️', '💫', '📖', '🎼', '🌸'],
     },
     {
       key: 'extraversion',
       score: personality.extraversion,
-      emojis: ['🎉', '☕', '🌟', '💬', '🎵', '⚡', '🌞', '🥂', '🎈', '🪩', '✨', '🎤', '🔥', '🌈'],
+      emojis: ['🎉', '☕', '🌟', '💬', '🎵', '⚡', '🌞', '🥂', '🎈', '🌟', '✨', '🎤', '🔥', '🌈'],
     },
     {
       key: 'agreeableness',
       score: personality.agreeableness,
-      emojis: ['🤍', '🌿', '🕊️', '🌸', '☕', '✨', '🌊', '🫧', '🌷', '🍃', '💫', '🫶', '☀️', '🦋'],
+      emojis: ['🤍', '🌿', '🕊️', '🌸', '☕', '✨', '🌊', '💫', '🌷', '🍃', '🌟', '☀️', '🦋', '🌺'],
     },
     {
       key: 'conscientiousness',
@@ -99,7 +100,7 @@ function getPersonalityBackdrop(personality: ExploreCandidate['personality']) {
     {
       key: 'calmness',
       score: 100 - personality.emotionality,
-      emojis: ['🌊', '🍃', '🕯️', '☁️', '🍵', '✨', '🌙', '🪷', '🫧', '🌾', '🎐', '💫', '🕊️', '💙'],
+      emojis: ['🌊', '🍃', '🕯️', '☁️', '🍵', '✨', '🌙', '🌸', '💫', '🌾', '🎐', '🕊️', '💙', '🌿'],
     },
   ] as const
 
@@ -115,7 +116,9 @@ function getPersonalityBackdrop(personality: ExploreCandidate['personality']) {
 }
 
 export function ExplorePage() {
-  const { gemsCount, addGems, setGemDrawerOpen } = useProfileStore()
+  const gemsCount = useProfileStore((s) => s.gemsCount)
+  const addGems = useProfileStore((s) => s.addGems)
+  const setGemDrawerOpen = useProfileStore((s) => s.setGemDrawerOpen)
 
   const [phase, setPhase] = useState<Phase>('pick')
   const [target, setTarget] = useState<SearchTarget>('boy')
@@ -125,7 +128,7 @@ export function ExplorePage() {
   const [slideDir, setSlideDir] = useState<'next' | 'prev'>('next')
   const [likedIds, setLikedIds] = useState<Record<string, boolean>>({})
   const [viewingProfile, setViewingProfile] = useState(false)
-  const [toast, setToast] = useState<string | null>(null)
+  const { toast, showToast } = useToast(2200)
 
   const [filterOpen, setFilterOpen] = useState(false)
   const [selectedProvince, setSelectedProvince] = useState('')
@@ -138,21 +141,13 @@ export function ExplorePage() {
 
   const searchTimerRef = useRef<number | null>(null)
   const nextTimerRef = useRef<number | null>(null)
-  const toastTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
     return () => {
       if (searchTimerRef.current) window.clearTimeout(searchTimerRef.current)
       if (nextTimerRef.current) window.clearTimeout(nextTimerRef.current)
-      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
     }
   }, [])
-
-  const showToast = (msg: string) => {
-    setToast(msg)
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 2200)
-  }
 
   const hasActiveFilters = selectedProvince !== '' || minAge !== 18 || maxAge !== 50
 
@@ -470,10 +465,7 @@ export function ExplorePage() {
             <Card
               key={`${candidate.id}-${historyIdx}`}
               className={cn(
-                'overflow-hidden p-3 shadow-sm sm:p-3.5',
-                candidate.isPremium
-                  ? 'border-highlight/55 shadow-[0_10px_28px_rgba(244,185,66,0.18)] ring-1 ring-highlight/25'
-                  : 'border-border',
+                'overflow-hidden border-border p-3 shadow-sm sm:p-3.5',
                 slideDir === 'next' ? 'animate-card-turn-next' : 'animate-card-turn-prev',
               )}
             >
@@ -510,7 +502,8 @@ export function ExplorePage() {
                       isPremium={candidate.isPremium}
                       isVerified={candidate.isVerified}
                       innerBgClass="bg-primary"
-                      badgeClassName="bottom-0 left-0"
+                      badgeClassName="bottom-1 left-1"
+                      iconClassName="h-8 w-8"
                     >
                       <div
                         className={cn(
@@ -538,7 +531,7 @@ export function ExplorePage() {
               {/* Bio & Traits */}
               <div className="mt-3.5 flex flex-col gap-3 px-0.5">
                 <div>
-                  <h3 className="text-xs font-extrabold text-text-primary">درباره</h3>
+                  <h3 className="text-sm font-extrabold text-text-primary">درباره</h3>
                   <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-text-secondary sm:text-[13px]">
                     {candidate.bio}
                   </p>

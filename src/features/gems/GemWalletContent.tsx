@@ -1,7 +1,5 @@
 import { useRef, useState } from 'react'
 import {
-  AtSign,
-  BadgeCheck,
   Check,
   ChevronDown,
   CreditCard,
@@ -10,16 +8,16 @@ import {
   Sparkles,
   Star,
 } from 'lucide-react'
-import { BoyAvatarIcon, GirlAvatarIcon } from '@/components/icons/GenderIcons'
+import { PublicIdInput } from '@/components/PublicIdInput'
 import { GemIcon } from '@/components/icons/GemIcon'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Field, Input } from '@/components/ui/input'
 import { GEM_BOXES } from '@/features/gems/gemPacks'
 import { GemPackCarousel } from '@/features/gems/GemPackCarousel'
-import { MOCK_GEM_RECIPIENTS } from '@/features/gems/mockRecipients'
+import { findPublicUserExact } from '@/features/gems/mockRecipients'
 import { cn } from '@/lib/cn'
-import { toPersianDigits } from '@/lib/persian'
+import { toLatinDigits, toPersianDigits } from '@/lib/persian'
 import { useProfileStore } from '@/stores/useProfileStore'
 
 const SEND_PRESETS = [10, 25, 50] as const
@@ -36,7 +34,8 @@ export function GemWalletContent({
   onNavigateSubscription,
   onNotify,
 }: GemWalletContentProps) {
-  const { gemsCount, addGems } = useProfileStore()
+  const gemsCount = useProfileStore((s) => s.gemsCount)
+  const addGems = useProfileStore((s) => s.addGems)
   const buySectionRef = useRef<HTMLFormElement | null>(null)
 
   // Buy state
@@ -53,12 +52,7 @@ export function GemWalletContent({
   const selectedGem = GEM_BOXES.find((g) => g.id === selectedGemId) ?? GEM_BOXES[1]
 
   const cleanedId = publicId.trim().replace(/^@+/, '').replace(/\s+/g, '')
-  const normalizedQuery = cleanedId.toLowerCase()
-  const matchedRecipient =
-    normalizedQuery.length >= 2
-      ? (MOCK_GEM_RECIPIENTS.find((u) => u.publicId.toLowerCase() === normalizedQuery) ??
-        MOCK_GEM_RECIPIENTS.find((u) => u.publicId.toLowerCase().startsWith(normalizedQuery)))
-      : undefined
+  const matchedRecipient = findPublicUserExact(publicId)
 
   const parsedSend = Number.parseInt(sendAmountInput, 10)
   const validSendAmount = Number.isFinite(parsedSend) && parsedSend > 0 ? parsedSend : 0
@@ -228,64 +222,15 @@ export function GemWalletContent({
           onSubmit={handleSend}
           className="animate-fade-up mt-3.5 flex flex-col gap-3.5 border-t border-border/70 pt-3.5 [animation-duration:160ms]"
         >
-          <Field label="نام کاربری عمومی (Public ID)" htmlFor={`send-id-${mode}`}>
-            <Input
-              id={`send-id-${mode}`}
-              dir="ltr"
-              value={publicId}
-              onChange={(e) => setPublicId(e.target.value)}
-              placeholder="amir_mahdi"
-              startAddon={<AtSign className="h-4 w-4" />}
-            />
-          </Field>
-
-          {matchedRecipient ? (
-            <div className="animate-fade-up flex items-center justify-between gap-2.5 rounded-xl border border-primary/25 bg-primary-soft/30 px-3 py-2 [animation-duration:150ms]">
-              <div className="flex min-w-0 items-center gap-2.5">
-                {matchedRecipient.gender === 'male' ? (
-                  <BoyAvatarIcon className="h-9 w-9 shrink-0" />
-                ) : (
-                  <GirlAvatarIcon className="h-9 w-9 shrink-0" />
-                )}
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1">
-                    <p className="truncate text-xs font-extrabold text-text-primary">
-                      {matchedRecipient.name}
-                    </p>
-                    {matchedRecipient.isVerified && (
-                      <BadgeCheck className="h-4 w-4 shrink-0 fill-sky-500 text-white" />
-                    )}
-                  </div>
-                  <p className="truncate text-[11px] text-text-secondary">
-                    {toPersianDigits(matchedRecipient.age)} ساله • {matchedRecipient.city}
-                  </p>
-                </div>
-              </div>
-              <span
-                dir="ltr"
-                className="shrink-0 rounded-lg bg-surface px-2 py-0.5 text-[10px] font-bold text-text-muted"
-              >
-                @{matchedRecipient.publicId}
-              </span>
-            </div>
-          ) : cleanedId.length >= 3 ? (
-            <div className="animate-fade-up flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-elevated/60 px-3 py-2 text-[11px] text-text-secondary [animation-duration:150ms]">
-              <span>کاربری با این نام کاربری پیدا نشد</span>
-              <div className="flex items-center gap-1.5">
-                {(['amir_mahdi', 'negar_k'] as const).map((sample) => (
-                  <button
-                    key={sample}
-                    type="button"
-                    dir="ltr"
-                    onClick={() => setPublicId(sample)}
-                    className="rounded-md bg-surface px-1.5 py-0.5 text-[10px] font-bold text-primary hover:bg-primary-soft"
-                  >
-                    @{sample}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
+          <PublicIdInput
+            id={`send-id-${mode}`}
+            label="نام کاربری عمومی (Public ID)"
+            value={publicId}
+            onChange={setPublicId}
+            matchedUser={matchedRecipient}
+            notFound={cleanedId.length >= 3 && !matchedRecipient}
+            placeholder="amir_mahdi"
+          />
 
           <div className="flex flex-col gap-2">
             <span className="text-xs font-semibold text-text-secondary">مقدار ارسال</span>
@@ -311,9 +256,11 @@ export function GemWalletContent({
             <Input
               dir="ltr"
               inputMode="numeric"
-              value={sendAmountInput}
-              onChange={(e) => setSendAmountInput(e.target.value.replace(/[^0-9]/g, ''))}
-              placeholder={String(MIN_SEND_GEMS)}
+              value={toPersianDigits(sendAmountInput)}
+              onChange={(e) =>
+                setSendAmountInput(toLatinDigits(e.target.value).replace(/[^0-9]/g, ''))
+              }
+              placeholder={toPersianDigits(MIN_SEND_GEMS)}
               error={sendError}
               endAddon={<GemIcon size={15} />}
             />

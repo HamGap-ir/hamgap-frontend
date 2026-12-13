@@ -11,8 +11,9 @@ import { ChatHeader } from '@/features/chats/ChatHeader'
 import { MessageActionSheet } from '@/features/chats/MessageActionSheet'
 import { MessageBubble } from '@/features/chats/MessageBubble'
 import { MOCK_CHATS } from '@/features/chats/mockChats'
-import type { ChatGift, ChatMessage } from '@/features/chats/types'
+import type { ChatGift, ChatMessage, ChatThread } from '@/features/chats/types'
 import { toPersianDigits } from '@/lib/persian'
+import { useToast } from '@/lib/useToast'
 
 const ICE_BREAKERS = [
   'سلام! دیدم تیپ شخصیتی‌مون به هم نزدیکه، نظرت چیه گپ بزنیم؟ ☕',
@@ -29,13 +30,18 @@ function currentPersianTime() {
 
 export function ChatRoomPage() {
   const { chatId } = useParams<{ chatId: string }>()
-  const [searchParams] = useSearchParams()
-  const navigate = useNavigate()
 
   const thread = useMemo(
     () => MOCK_CHATS.find((c) => c.id === chatId) ?? MOCK_CHATS[0],
     [chatId],
   )
+
+  return <ChatRoomContent key={thread.id} thread={thread} />
+}
+
+function ChatRoomContent({ thread }: { thread: ChatThread }) {
+  const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
 
   const [isAnonymous, setIsAnonymous] = useState(
     () => searchParams.get('anonymous') === '1',
@@ -57,52 +63,29 @@ export function ChatRoomPage() {
   const [deletingIds, setDeletingIds] = useState<string[]>([])
   const [highlightedId, setHighlightedId] = useState<string | null>(null)
   const [showScrollDown, setShowScrollDown] = useState(false)
-  const [toast, setToast] = useState<string | null>(null)
+  const { toast, showToast } = useToast(2200)
 
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const scrollEndRef = useRef<HTMLDivElement>(null)
-  const toastTimerRef = useRef<number | null>(null)
   const sentTimerRef = useRef<number | null>(null)
   const deleteTimerRef = useRef<number | null>(null)
   const highlightTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
-    setMessages(thread.messages)
-    setIsMuted(Boolean(thread.isMuted))
-    setActiveMessage(null)
-    setReplyingTo(null)
-    setEditingMessage(null)
-    setSelectionMode(false)
-    setSelectedIds([])
-    setSearchOpen(false)
-    setSearchQuery('')
-    setActiveMatchIndex(-1)
-    setRecentSentId(null)
-    setDeletingIds([])
-    setHighlightedId(null)
-    setShowScrollDown(false)
-
     requestAnimationFrame(() => {
       const container = scrollContainerRef.current
       if (container) {
         container.scrollTop = container.scrollHeight
       }
     })
-  }, [thread])
+  }, [])
 
   useEffect(() => {
     return () => {
-      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
       if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
       if (deleteTimerRef.current) window.clearTimeout(deleteTimerRef.current)
       if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current)
     }
-  }, [])
-
-  const showToast = useCallback((msg: string) => {
-    setToast(msg)
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 2200)
   }, [])
 
   const scrollToBottom = useCallback(() => {
@@ -134,15 +117,32 @@ export function ChatRoomPage() {
     return messages.filter((m) => m.text.toLowerCase().includes(q)).map((m) => m.id)
   }, [messages, searchQuery])
 
-  useEffect(() => {
-    if (!searchOpen || searchMatchIds.length === 0) {
-      setActiveMatchIndex(-1)
-      return
-    }
-    const lastIdx = searchMatchIds.length - 1
-    setActiveMatchIndex(lastIdx)
-    scrollToMessage(searchMatchIds[lastIdx], false)
-  }, [searchOpen, searchMatchIds, scrollToMessage])
+  const handleSearchChange = useCallback(
+    (q: string) => {
+      setSearchQuery(q)
+      const trimmed = q.trim().toLowerCase()
+      if (!trimmed) {
+        setActiveMatchIndex(-1)
+        return
+      }
+      const matches = messages
+        .filter((m) => m.text.toLowerCase().includes(trimmed))
+        .map((m) => m.id)
+      if (matches.length === 0) {
+        setActiveMatchIndex(-1)
+        return
+      }
+      const lastIdx = matches.length - 1
+      setActiveMatchIndex(lastIdx)
+      scrollToMessage(matches[lastIdx], false)
+    },
+    [messages, scrollToMessage],
+  )
+
+  const safeMatchIndex =
+    searchOpen && searchMatchIds.length > 0
+      ? Math.max(0, Math.min(activeMatchIndex, searchMatchIds.length - 1))
+      : -1
 
   const handlePrevMatch = useCallback(() => {
     if (searchMatchIds.length === 0) return
@@ -163,7 +163,7 @@ export function ChatRoomPage() {
   }, [searchMatchIds, scrollToMessage])
 
   const activeSearchMessageId =
-    activeMatchIndex >= 0 ? searchMatchIds[activeMatchIndex] : undefined
+    safeMatchIndex >= 0 ? searchMatchIds[safeMatchIndex] : undefined
 
   const handleJumpToMessage = useCallback(
     (messageId: string) => {
@@ -353,13 +353,11 @@ export function ChatRoomPage() {
     <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-bg">
       <ChatHeader
         name={thread.name}
-        isOnline={thread.isOnline}
-        lastSeen={thread.lastSeen}
         isLocked={thread.isLocked}
         isMuted={isMuted}
         searchOpen={searchOpen}
         searchQuery={searchQuery}
-        activeMatchIndex={activeMatchIndex}
+        activeMatchIndex={safeMatchIndex}
         totalMatches={searchMatchIds.length}
         selectionMode={selectionMode}
         selectedCount={selectedIds.length}
@@ -373,8 +371,9 @@ export function ChatRoomPage() {
         onToggleSearch={() => {
           setSearchOpen((prev) => !prev)
           setSearchQuery('')
+          setActiveMatchIndex(-1)
         }}
-        onSearchChange={setSearchQuery}
+        onSearchChange={handleSearchChange}
         onPrevMatch={handlePrevMatch}
         onNextMatch={handleNextMatch}
         onToggleMute={() => {

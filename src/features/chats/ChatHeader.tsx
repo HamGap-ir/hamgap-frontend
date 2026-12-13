@@ -20,8 +20,6 @@ import { toPersianDigits } from '@/lib/persian'
 
 interface ChatHeaderProps {
   name: string
-  isOnline: boolean
-  lastSeen: string
   isLocked: boolean
   isMuted: boolean
   searchOpen: boolean
@@ -47,8 +45,6 @@ interface ChatHeaderProps {
 
 export function ChatHeader({
   name,
-  isOnline,
-  lastSeen,
   isLocked,
   isMuted,
   searchOpen,
@@ -233,19 +229,11 @@ export function ChatHeader({
                 <UserRound className="h-5 w-5" />
               </span>
             ) : (
-              <>
                 <Avatar
                   name={name}
                   size="md"
                   className="bg-gradient-to-br from-primary to-primary-hover text-text-on-brand ring-0"
                 />
-                {isOnline && (
-                  <span
-                    aria-label="آنلاین"
-                    className="absolute bottom-0 left-0 h-2.5 w-2.5 rounded-full border-2 border-surface bg-success"
-                  />
-                )}
-              </>
             )}
           </div>
 
@@ -268,13 +256,11 @@ export function ChatHeader({
                 </span>
               )}
             </div>
-            <p className="truncate text-[11px] font-medium text-text-muted">
-              {isAnonymous
-                ? 'گفتگوی سریع • هویت پنهان'
-                : isMuted
-                  ? 'اعلان‌ها بی‌صدا شده'
-                  : lastSeen}
-            </p>
+            {(isAnonymous || isMuted) && (
+              <p className="truncate text-[11px] font-medium text-text-muted">
+                {isAnonymous ? 'گفتگوی سریع • هویت پنهان' : 'اعلان‌ها بی‌صدا شده'}
+              </p>
+            )}
           </div>
         </button>
 

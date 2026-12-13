@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import {
-  AtSign,
   Check,
   CreditCard,
   Crown,
@@ -14,18 +13,20 @@ import {
   Zap,
 } from 'lucide-react'
 import { ShineButton } from '@/components/animations/shine-button'
+import { PublicIdInput } from '@/components/PublicIdInput'
 import { GemIcon } from '@/components/icons/GemIcon'
 import { GEM_BOXES, type GemBox } from '@/features/gems/gemPacks'
 import { SUBSCRIPTION_PLANS, type PlanBox } from '@/features/subscription/subscriptionPlans'
 import { GemPackCarousel } from '@/features/gems/GemPackCarousel'
+import { findPublicUserExact } from '@/features/gems/mockRecipients'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { Toast } from '@/components/ui/toast'
 import { cn } from '@/lib/cn'
 import { toPersianDigits } from '@/lib/persian'
+import { useToast } from '@/lib/useToast'
 import { useProfileStore } from '@/stores/useProfileStore'
 
 type CheckoutItem =
@@ -40,7 +41,10 @@ const PERKS = [
 ] as const
 
 export function SubscriptionPage() {
-  const { gemsCount, subscriptionDaysLeft, addGems, extendSubscription } = useProfileStore()
+  const gemsCount = useProfileStore((s) => s.gemsCount)
+  const subscriptionDaysLeft = useProfileStore((s) => s.subscriptionDaysLeft)
+  const addGems = useProfileStore((s) => s.addGems)
+  const extendSubscription = useProfileStore((s) => s.extendSubscription)
 
   const [selectedPlanId, setSelectedPlanId] = useState('3m')
   const [selectedGemId, setSelectedGemId] = useState('g100')
@@ -48,8 +52,7 @@ export function SubscriptionPage() {
   const [giftMode, setGiftMode] = useState<'self' | 'other'>('self')
   const [giftPublicId, setGiftPublicId] = useState('')
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'stars'>('card')
-  const [toast, setToast] = useState<string | null>(null)
-  const toastTimerRef = useRef<number | null>(null)
+  const { toast, showToast } = useToast(2600)
 
   const { hash } = useLocation()
 
@@ -60,18 +63,6 @@ export function SubscriptionPage() {
     }, 180)
     return () => window.clearTimeout(timer)
   }, [hash])
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
-    }
-  }, [])
-
-  const showToast = (msg: string) => {
-    setToast(msg)
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 2600)
-  }
 
   const selectedPlan =
     SUBSCRIPTION_PLANS.find((p) => p.id === selectedPlanId) ?? SUBSCRIPTION_PLANS[1]
@@ -320,12 +311,13 @@ export function SubscriptionPage() {
               </div>
 
               {giftMode === 'other' && (
-                <Input
-                  dir="ltr"
+                <PublicIdInput
+                  id="subscription-gift-public-id"
                   value={giftPublicId}
-                  onChange={(e) => setGiftPublicId(e.target.value)}
+                  onChange={setGiftPublicId}
+                  matchedUser={findPublicUserExact(giftPublicId)}
+                  notFound={cleanedGiftId.length >= 3 && !findPublicUserExact(giftPublicId)}
                   placeholder="ali_bayat"
-                  startAddon={<AtSign className="h-4 w-4 text-primary" />}
                 />
               )}
             </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { CreditCard, Crown, Gift, Star } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { GemIcon } from '@/components/icons/GemIcon'
@@ -8,7 +8,7 @@ import { Field, Input } from '@/components/ui/input'
 import type { ChatGift } from '@/features/chats/types'
 import { SUBSCRIPTION_PLANS } from '@/features/subscription/subscriptionPlans'
 import { cn } from '@/lib/cn'
-import { toPersianDigits } from '@/lib/persian'
+import { toLatinDigits, toPersianDigits } from '@/lib/persian'
 import { useProfileStore } from '@/stores/useProfileStore'
 
 const MIN_GIFT_GEMS = 10
@@ -28,7 +28,8 @@ export function ChatGiftDialog({
   onSendGift,
 }: ChatGiftDialogProps) {
   const navigate = useNavigate()
-  const { gemsCount, addGems } = useProfileStore()
+  const gemsCount = useProfileStore((s) => s.gemsCount)
+  const addGems = useProfileStore((s) => s.addGems)
 
   const [tab, setTab] = useState<'gems' | 'subscription'>('gems')
   const [gemAmountInput, setGemAmountInput] = useState('10')
@@ -36,14 +37,17 @@ export function ChatGiftDialog({
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'stars'>('card')
   const [note, setNote] = useState('')
 
-  useEffect(() => {
-    if (open) {
-      setGemAmountInput('10')
-      setSelectedPlanId('1m')
-      setPaymentMethod('card')
-      setNote('')
-    }
-  }, [open])
+  const resetForm = () => {
+    setGemAmountInput('10')
+    setSelectedPlanId('1m')
+    setPaymentMethod('card')
+    setNote('')
+  }
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) resetForm()
+    onOpenChange(nextOpen)
+  }
 
   const parsedAmount = Number.parseInt(gemAmountInput, 10)
   const validAmount = Number.isFinite(parsedAmount) && parsedAmount > 0 ? parsedAmount : 0
@@ -70,7 +74,7 @@ export function ChatGiftDialog({
         note: note.trim() || undefined,
         giftStatus: 'pending',
       })
-      onOpenChange(false)
+      handleOpenChange(false)
       return
     }
 
@@ -81,13 +85,13 @@ export function ChatGiftDialog({
       note: note.trim() || undefined,
       giftStatus: 'pending',
     })
-    onOpenChange(false)
+    handleOpenChange(false)
   }
 
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={handleOpenChange}
       className="max-w-sm"
       title={`ارسال هدیه به ${peerName}`}
       description="می‌توانی از موجودی‌ات گوهر بفرستی یا اشتراک ویژه هدیه بدهی."
@@ -159,9 +163,11 @@ export function ChatGiftDialog({
               <Input
                 dir="ltr"
                 inputMode="numeric"
-                value={gemAmountInput}
-                onChange={(e) => setGemAmountInput(e.target.value.replace(/[^0-9]/g, ''))}
-                placeholder={String(MIN_GIFT_GEMS)}
+                value={toPersianDigits(gemAmountInput)}
+                onChange={(e) =>
+                  setGemAmountInput(toLatinDigits(e.target.value).replace(/[^0-9]/g, ''))
+                }
+                placeholder={toPersianDigits(MIN_GIFT_GEMS)}
                 error={gemError}
                 endAddon={<GemIcon size={15} />}
               />

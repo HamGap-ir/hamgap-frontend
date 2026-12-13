@@ -6,7 +6,8 @@ import { useProfileStore } from '@/stores/useProfileStore'
 
 export function GemDrawer() {
   const navigate = useNavigate()
-  const { gemDrawerOpen, setGemDrawerOpen } = useProfileStore()
+  const gemDrawerOpen = useProfileStore((s) => s.gemDrawerOpen)
+  const setGemDrawerOpen = useProfileStore((s) => s.setGemDrawerOpen)
 
   return (
     <Sheet

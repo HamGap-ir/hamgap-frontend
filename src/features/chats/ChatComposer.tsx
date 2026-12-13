@@ -39,8 +39,19 @@ export function ChatComposer({
   const [showAttach, setShowAttach] = useState(false)
   const [isRecording, setIsRecording] = useState(false)
   const [recordSeconds, setRecordSeconds] = useState(0)
+  const [prevEditingId, setPrevEditingId] = useState<string | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const composerRef = useRef<HTMLDivElement>(null)
+
+  const editingId = editingMessage?.id ?? null
+  if (editingId !== prevEditingId) {
+    setPrevEditingId(editingId)
+    if (editingMessage) {
+      setText(editingMessage.text)
+      setShowEmojis(false)
+      setShowAttach(false)
+    }
+  }
 
   useEffect(() => {
     if (!showAttach) return
@@ -62,9 +73,6 @@ export function ChatComposer({
 
   useEffect(() => {
     if (editingMessage) {
-      setText(editingMessage.text)
-      setShowEmojis(false)
-      setShowAttach(false)
       textareaRef.current?.focus()
     }
   }, [editingMessage])
@@ -83,10 +91,7 @@ export function ChatComposer({
   }, [text])
 
   useEffect(() => {
-    if (!isRecording) {
-      setRecordSeconds(0)
-      return
-    }
+    if (!isRecording) return
     const id = window.setInterval(() => {
       setRecordSeconds((s) => s + 1)
     }, 1000)
@@ -118,10 +123,6 @@ export function ChatComposer({
   }
 
   const hasText = text.trim().length > 0
-
-  useEffect(() => {
-    if (hasText) setShowAttach(false)
-  }, [hasText])
 
   return (
     <div
@@ -165,6 +166,7 @@ export function ChatComposer({
         <div className="animate-fade-up mb-2 [animation-duration:140ms]">
           <EmojiPicker
             maxHeightClass="h-52"
+            onClose={() => setShowEmojis(false)}
             onSelect={(emoji) => {
               setText((prev) => prev + emoji)
               textareaRef.current?.focus()
@@ -220,7 +222,10 @@ export function ChatComposer({
             </div>
             <button
               type="button"
-              onClick={() => setIsRecording(false)}
+              onClick={() => {
+                setIsRecording(false)
+                setRecordSeconds(0)
+              }}
               className="shrink-0 text-xs font-semibold text-text-secondary transition-colors hover:text-accent"
             >
               لغو
@@ -236,6 +241,7 @@ export function ChatComposer({
               type="button"
               onClick={() => {
                 setIsRecording(false)
+                setRecordSeconds(0)
                 onSend(`🎤 پیام صوتی (${formatTimer(recordSeconds)})`)
               }}
               aria-label="ارسال پیام صوتی"
@@ -269,7 +275,11 @@ export function ChatComposer({
               ref={textareaRef}
               rows={1}
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value
+                setText(next)
+                if (next.trim().length > 0) setShowAttach(false)
+              }}
               onKeyDown={handleKeyDown}
               placeholder="ارسال پیام..."
               className="max-h-24 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-[13px] leading-5 text-text-primary placeholder:text-text-muted focus:outline-none"
@@ -282,6 +292,7 @@ export function ChatComposer({
                 onClick={() => {
                   setShowEmojis(false)
                   setShowAttach(false)
+                  setRecordSeconds(0)
                   setIsRecording(true)
                 }}
                 aria-label="ضبط پیام صوتی"

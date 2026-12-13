@@ -9,6 +9,14 @@ export interface MockGemRecipient {
 
 export const MOCK_GEM_RECIPIENTS: readonly MockGemRecipient[] = [
   {
+    publicId: 'ali_bayat',
+    name: 'علی بیات',
+    gender: 'male',
+    age: 24,
+    city: 'تهران',
+    isVerified: true,
+  },
+  {
     publicId: 'amir_mahdi',
     name: 'امیر مهدی صالحی',
     gender: 'male',
@@ -57,3 +65,9 @@ export const MOCK_GEM_RECIPIENTS: readonly MockGemRecipient[] = [
     isVerified: true,
   },
 ] as const
+
+export function findPublicUserExact(rawInput: string): MockGemRecipient | undefined {
+  const cleaned = rawInput.trim().replace(/^@+/, '').replace(/\s+/g, '').toLowerCase()
+  if (!cleaned) return undefined
+  return MOCK_GEM_RECIPIENTS.find((u) => u.publicId.toLowerCase() === cleaned)
+}

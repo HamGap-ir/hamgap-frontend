@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   ArrowRight,
   Ban,
@@ -16,6 +16,7 @@ import { Toast } from '@/components/ui/toast'
 import { MOCK_CHATS } from '@/features/chats/mockChats'
 import { cn } from '@/lib/cn'
 import { toPersianDigits } from '@/lib/persian'
+import { useToast } from '@/lib/useToast'
 
 const REPORT_REASONS = ['رفتار نامناسب', 'نمایه نامناسب'] as const
 
@@ -33,20 +34,7 @@ export function ChatPeerProfilePage() {
   const [reportDialogOpen, setReportDialogOpen] = useState(false)
   const [reportReason, setReportReason] = useState<string>(REPORT_REASONS[0])
   const [reportNote, setReportNote] = useState('')
-  const [toast, setToast] = useState<string | null>(null)
-  const toastTimerRef = useRef<number | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
-    }
-  }, [])
-
-  const showToast = (msg: string) => {
-    setToast(msg)
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 2400)
-  }
+  const { toast, showToast } = useToast(2400)
 
   const handleConfirmBlock = () => {
     setIsBlocked((prev) => {
@@ -90,33 +78,19 @@ export function ChatPeerProfilePage() {
             name={thread.name}
             className="h-24 w-24 rounded-full bg-gradient-to-br from-primary to-primary-hover text-3xl font-extrabold text-text-on-brand ring-0 shadow-[0_10px_28px_rgba(15,157,154,0.32)]"
           />
-          {thread.isOnline && !isBlocked && (
-            <span
-              aria-label="آنلاین"
-              className="absolute bottom-1 left-1 h-4 w-4 rounded-full border-2 border-bg bg-success"
-            />
-          )}
         </div>
 
         <h1 className="mt-3 text-lg font-extrabold text-text-primary">
           {thread.name}
         </h1>
 
-        <p className="mt-0.5 text-xs font-medium text-text-muted">
-          {isBlocked ? (
-            'مسدود شده'
-          ) : thread.publicId ? (
-            <>
-              <span dir="ltr" className="inline-block">
-                @{thread.publicId}
-              </span>
-              {' • '}
-              {thread.lastSeen}
-            </>
-          ) : (
-            thread.lastSeen
-          )}
-        </p>
+        {isBlocked ? (
+          <p className="mt-0.5 text-xs font-medium text-danger">مسدود شده</p>
+        ) : thread.publicId ? (
+          <p className="mt-0.5 text-xs font-medium text-text-muted" dir="ltr">
+            @{thread.publicId}
+          </p>
+        ) : null}
       </section>
 
       {/* Birthday Pill */}

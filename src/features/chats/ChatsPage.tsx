@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { AtSign, BellOff, ChevronLeft, Lock, Plus, Shuffle, Wifi, Zap } from 'lucide-react'
+import { BellOff, ChevronLeft, Lock, Plus, Shuffle, Wifi, Zap } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { PublicIdInput } from '@/components/PublicIdInput'
 import { BoyAvatarIcon, GirlAvatarIcon } from '@/components/icons/GenderIcons'
 import { GemIcon } from '@/components/icons/GemIcon'
 import { Avatar } from '@/components/ui/avatar'
@@ -12,8 +13,21 @@ import { Dialog } from '@/components/ui/dialog'
 import { HamGapLoader } from '@/components/ui/HamGapLoader'
 import { MessageStatusIcon } from '@/features/chats/MessageStatusIcon'
 import { MOCK_CHATS } from '@/features/chats/mockChats'
+import { findPublicUserExact } from '@/features/gems/mockRecipients'
 import { toPersianDigits } from '@/lib/persian'
 import { useProfileStore } from '@/stores/useProfileStore'
+
+const subscribeNetwork = (onStoreChange: () => void) => {
+  window.addEventListener('online', onStoreChange)
+  window.addEventListener('offline', onStoreChange)
+  return () => {
+    window.removeEventListener('online', onStoreChange)
+    window.removeEventListener('offline', onStoreChange)
+  }
+}
+
+const getNetworkSnapshot = () =>
+  typeof navigator === 'undefined' ? true : navigator.onLine
 
 const DIRECT_CHAT_GEM_COST = 5
 
@@ -28,7 +42,7 @@ const QUICK_CHAT_OPTIONS: readonly {
   {
     id: 'random',
     title: 'تصادفی (دختر یا پسر)',
-    subtitle: 'اتصال سریع به یک کاربر آنلاین تصادفی',
+    subtitle: 'اتصال سریع به یک کاربر تصادفی',
     cost: 5,
   },
   {
@@ -47,9 +61,15 @@ const QUICK_CHAT_OPTIONS: readonly {
 
 export function ChatsPage() {
   const navigate = useNavigate()
-  const { gemsCount, addGems, setGemDrawerOpen } = useProfileStore()
+  const gemsCount = useProfileStore((s) => s.gemsCount)
+  const addGems = useProfileStore((s) => s.addGems)
+  const setGemDrawerOpen = useProfileStore((s) => s.setGemDrawerOpen)
 
-  const [isConnected, setIsConnected] = useState(true)
+  const isConnected = useSyncExternalStore(
+    subscribeNetwork,
+    getNetworkSnapshot,
+    () => true,
+  )
   const [newChatOpen, setNewChatOpen] = useState(false)
   const [publicIdInput, setPublicIdInput] = useState('')
   const [quickDialogOpen, setQuickDialogOpen] = useState(false)
@@ -135,7 +155,7 @@ export function ChatsPage() {
           <div className="min-w-0">
             <p className="text-sm font-extrabold sm:text-[15px]">گفتگوی سریع</p>
             <p className="mt-0.5 line-clamp-1 text-[11px] text-white/85 sm:text-xs">
-              اتصال آنی و تصادفی به یک کاربر آنلاین برای شروع گفتگو
+              اتصال آنی و تصادفی به یک هم‌صحبت جدید برای شروع گفتگو
             </p>
           </div>
         </div>
@@ -146,13 +166,12 @@ export function ChatsPage() {
         </span>
       </button>
 
-      {/* Connection Status Row (Wireframe) */}
+      {/* Client Network Status Row */}
       <div className="flex items-center justify-between px-1">
-        <button
-          type="button"
-          onClick={() => setIsConnected((prev) => !prev)}
-          title="تغییر وضعیت نمایشی اتصال"
-          className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-surface px-3 py-1 text-xs font-semibold text-text-secondary transition-colors hover:bg-surface-elevated"
+        <div
+          role="status"
+          aria-live="polite"
+          className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-surface px-3 py-1 text-xs font-semibold text-text-secondary"
         >
           <span
             className={
@@ -162,8 +181,8 @@ export function ChatsPage() {
             }
           />
           <Wifi className="h-3.5 w-3.5 text-text-muted" />
-          <span>{isConnected ? 'متصل' : 'در حال اتصال...'}</span>
-        </button>
+          <span>{isConnected ? 'متصل' : 'آفلاین • در حال اتصال...'}</span>
+        </div>
 
         <Badge variant="outline" className="border-border text-[11px] text-text-muted">
           {toPersianDigits(MOCK_CHATS.length)} گفتگو
@@ -185,12 +204,6 @@ export function ChatsPage() {
                 size="lg"
                 className="bg-gradient-to-br from-primary to-primary-hover text-text-on-brand ring-0"
               />
-              {chat.isOnline && (
-                <span
-                  aria-label="آنلاین"
-                  className="absolute bottom-0.5 left-0.5 h-3 w-3 rounded-full border-2 border-surface bg-success"
-                />
-              )}
             </div>
 
             <div className="min-w-0 flex-1">
@@ -334,7 +347,7 @@ export function ChatsPage() {
             <Card className="animate-fade-up flex w-full max-w-xs flex-col items-center gap-4 border-primary/30 bg-surface p-6 text-center shadow-overlay">
               <HamGapLoader
                 variant="chat-orbit"
-                label="در حال پیدا کردن هم‌صحبت آنلاین..."
+                label="در حال پیدا کردن هم‌صحبت..."
               />
               <Button
                 type="button"
@@ -359,18 +372,15 @@ export function ChatsPage() {
         description="آیدی عمومی (Public ID) کاربر مورد نظرت را وارد کن تا با پرداخت گوهر مستقیم گفتگو را شروع کنی."
       >
         <form onSubmit={handleStartDirectChat} className="mt-3 flex flex-col gap-3">
-          <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-elevated/60 px-3 py-2 focus-within:border-primary focus-within:bg-surface">
-            <AtSign className="h-4 w-4 shrink-0 text-primary" />
-            <input
-              type="text"
-              dir="ltr"
-              autoFocus
-              value={publicIdInput}
-              onChange={(e) => setPublicIdInput(e.target.value)}
-              placeholder="ali_bayat"
-              className="w-full bg-transparent text-left text-sm font-medium text-text-primary placeholder:text-text-muted focus:outline-none"
-            />
-          </div>
+          <PublicIdInput
+            id="direct-chat-public-id"
+            autoFocus
+            value={publicIdInput}
+            onChange={setPublicIdInput}
+            matchedUser={findPublicUserExact(publicIdInput)}
+            notFound={cleanedId.length >= 3 && !findPublicUserExact(publicIdInput)}
+            placeholder="ali_bayat"
+          />
 
           <div className="flex items-center justify-between rounded-xl border border-border/80 bg-surface-elevated/50 px-3 py-2.5 text-xs">
             <div className="flex items-center gap-1.5 text-text-secondary">
