@@ -1,4 +1,5 @@
-import { cn, fa } from "@/lib/utils";
+import { cn } from "@/lib/cn";
+import { toPersianDigits as fa } from "@/lib/persian";
 
 export interface AvatarProps {
   name: string;
@@ -22,8 +23,7 @@ export function Avatar({ name, src, size = "md", className }: AvatarProps) {
         className,
       )}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- avatars are tiny and often external */}
-      {src ? <img src={src} alt={name} className="size-full rounded-full object-cover" /> : initial}
+      {src ? <img src={src} alt={name} loading="lazy" className="size-full rounded-full object-cover" /> : initial}
     </span>
   );
 }

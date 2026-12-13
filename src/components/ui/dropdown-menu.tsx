@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@/lib/utils";
-import { eventInside, FloatPortal, useFloat } from "@/lib/float";
+import { cn } from "@/lib/cn";
+import { FloatPortal } from "@/components/ui/float-portal";
+import { eventInside, useFloat } from "@/lib/float";
 
 export type MenuItem =
   | {

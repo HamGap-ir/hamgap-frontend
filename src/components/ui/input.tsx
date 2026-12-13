@@ -1,5 +1,5 @@
 import * as React from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/cn";
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   /** Content rendered at the inline-start edge (e.g. a country code). */

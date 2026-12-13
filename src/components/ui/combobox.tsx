@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import { Check, ChevronDown } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { FloatPortal, useFloat } from "@/lib/float";
+import { cn } from "@/lib/cn";
+import { FloatPortal } from "@/components/ui/float-portal";
+import { useFloat } from "@/lib/float";
 
 export interface ComboboxProps {
   options: string[];

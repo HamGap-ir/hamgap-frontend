@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/cn";
 import { PROVINCES, citiesOf } from "@/lib/iran-divisions";
 import { Combobox } from "@/components/ui/combobox";
 

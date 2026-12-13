@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { cn, fa } from "@/lib/utils";
+import { cn } from "@/lib/cn";
+import { toPersianDigits as fa } from "@/lib/persian";
 
 export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   /** Grow with content instead of scrolling. */

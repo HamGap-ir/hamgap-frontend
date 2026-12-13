@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import { Combobox } from "@/components/ui/combobox";
-import { cn, fa } from "@/lib/utils";
-import { JALALI_MONTHS, jalaliMonthLength, toGregorian, toJalali } from "@/lib/jalali";
+import { cn } from "@/lib/cn";
+import { toPersianDigits as fa } from "@/lib/persian";
+import { JALALI_MONTHS, jalaliAge, jalaliMonthLength, toGregorian, toJalali } from "@/lib/jalali";
 
 export interface BirthdayPickerProps {
   value?: Date | null;
@@ -19,13 +20,6 @@ export interface BirthdayPickerProps {
   id?: string;
   disabled?: boolean;
   className?: string;
-}
-
-/** Full years between a birth date and now, counted on the Jalali calendar. */
-export function jalaliAge(birth: Date, now = new Date()): number {
-  const b = toJalali(birth);
-  const n = toJalali(now);
-  return n.jy - b.jy - (n.jm < b.jm || (n.jm === b.jm && n.jd < b.jd) ? 1 : 0);
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");

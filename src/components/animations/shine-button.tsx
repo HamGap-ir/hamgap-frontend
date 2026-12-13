@@ -1,5 +1,5 @@
 import { Button, type ButtonProps } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/cn";
 
 /** دکمه‌ی درخشان. A periodic glint for the one primary action on a page. */
 export function ShineButton({ className, children, ...props }: ButtonProps) {

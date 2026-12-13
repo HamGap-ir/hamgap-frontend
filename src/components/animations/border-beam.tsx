@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/cn";
 
 /**
  * حاشیه‌ی نورانی. A light travels around the border. Uses a registered

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/cn";
 
 export interface SheetProps {
   open: boolean;
@@ -29,6 +29,8 @@ function panelHidden(side: NonNullable<SheetProps["side"]>) {
   return "ltr:translate-x-full rtl:-translate-x-full opacity-0";
 }
 
+const emptySubscribe = () => () => {};
+
 /** کشو. A side panel for filters, carts and mobile navigation. */
 export function Sheet({
   open,
@@ -39,29 +41,36 @@ export function Sheet({
   className,
 }: SheetProps) {
   const titleId = React.useId();
-  const [mounted, setMounted] = React.useState(false);
+  const mounted = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+  const [prevOpen, setPrevOpen] = React.useState(open);
   const [present, setPresent] = React.useState(open);
   const [shown, setShown] = React.useState(false);
   const [dragging, setDragging] = React.useState(false);
   const [dragY, setDragY] = React.useState(0);
   const dragStartRef = React.useRef<{ y: number; time: number } | null>(null);
 
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    setDragging(false);
+    setDragY(0);
+    if (open) {
+      setPresent(true);
+    } else {
+      setShown(false);
+    }
+  }
 
   React.useEffect(() => {
     if (open) {
-      setDragging(false);
-      setDragY(0);
-      setPresent(true);
       const id = requestAnimationFrame(() => {
         requestAnimationFrame(() => setShown(true));
       });
       return () => cancelAnimationFrame(id);
     }
-    setDragging(false);
-    setShown(false);
     const t = window.setTimeout(() => {
       setPresent(false);
       setDragY(0);

@@ -6,7 +6,8 @@ import {
   toGregorian,
   toJalali,
 } from '@/lib/jalali'
-import { cn, fa } from '@/lib/utils'
+import { cn } from '@/lib/cn'
+import { toPersianDigits as fa } from '@/lib/persian'
 
 const ITEM = 40
 const VISIBLE = 5

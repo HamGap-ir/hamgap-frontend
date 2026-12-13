@@ -117,3 +117,10 @@ export function formatJalaliNumeric(date: Date) {
   const { jy, jm, jd } = toJalali(date);
   return faDigits(`${jy}/${String(jm).padStart(2, "0")}/${String(jd).padStart(2, "0")}`);
 }
+
+/** Full years between a birth date and now, counted on the Jalali calendar. */
+export function jalaliAge(birth: Date, now = new Date()): number {
+  const b = toJalali(birth);
+  const n = toJalali(now);
+  return n.jy - b.jy - (n.jm < b.jm || (n.jm === b.jm && n.jd < b.jd) ? 1 : 0);
+}
