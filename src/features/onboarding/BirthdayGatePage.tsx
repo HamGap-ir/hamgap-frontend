@@ -58,7 +58,7 @@ export function BirthdayGatePage() {
               variant="ghost"
               size="sm"
               onClick={() => resetBirthdayGate()}
-              className="mt-2 text-[11px] text-text-muted"
+              className="mt-2 text-xs text-text-muted"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>بازنشانی پیش‌نمایش (تست)</span>
@@ -102,7 +102,7 @@ export function BirthdayGatePage() {
 
         <WheelDatePicker
           value={selectedDate}
-          minYear={currentJalaliYear - 80}
+          minYear={currentJalaliYear - 99}
           maxYear={currentJalaliYear - 5}
           onChange={setSelectedDate}
           className="mx-auto"

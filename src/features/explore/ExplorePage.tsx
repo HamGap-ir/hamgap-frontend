@@ -133,11 +133,11 @@ export function ExplorePage() {
   const [filterOpen, setFilterOpen] = useState(false)
   const [selectedProvince, setSelectedProvince] = useState('')
   const [minAge, setMinAge] = useState(18)
-  const [maxAge, setMaxAge] = useState(50)
+  const [maxAge, setMaxAge] = useState(99)
   const [draftTarget, setDraftTarget] = useState<SearchTarget>('boy')
   const [draftProvince, setDraftProvince] = useState('')
   const [draftMinAge, setDraftMinAge] = useState(18)
-  const [draftMaxAge, setDraftMaxAge] = useState(50)
+  const [draftMaxAge, setDraftMaxAge] = useState(99)
 
   const searchTimerRef = useRef<number | null>(null)
   const nextTimerRef = useRef<number | null>(null)
@@ -149,7 +149,7 @@ export function ExplorePage() {
     }
   }, [])
 
-  const hasActiveFilters = selectedProvince !== '' || minAge !== 18 || maxAge !== 50
+  const hasActiveFilters = selectedProvince !== '' || minAge !== 18 || maxAge !== 99
 
   const pool = useMemo(
     () =>
@@ -177,8 +177,8 @@ export function ExplorePage() {
     nextMax: number,
     nextTarget: SearchTarget = target,
   ) => {
-    const clampedMin = Math.max(18, Math.min(80, nextMin))
-    const clampedMax = Math.max(clampedMin, Math.min(80, nextMax))
+    const clampedMin = Math.max(18, Math.min(99, nextMin))
+    const clampedMax = Math.max(clampedMin, Math.min(99, nextMax))
     const cleanProvince = nextProvince === 'همه استان‌ها' ? '' : nextProvince
 
     setTarget(nextTarget)
@@ -314,7 +314,7 @@ export function ExplorePage() {
                   <span className="text-sm font-extrabold text-text-primary">
                     پروفایل آقایان
                   </span>
-                  <span className="text-[11px] text-text-muted">
+                  <span className="text-xs text-text-muted">
                     مشاهده کاربران آقا
                   </span>
                 </div>
@@ -335,7 +335,7 @@ export function ExplorePage() {
                   <span className="text-sm font-extrabold text-text-primary">
                     پروفایل خانم‌ها
                   </span>
-                  <span className="text-[11px] text-text-muted">
+                  <span className="text-xs text-text-muted">
                     مشاهده کاربران خانم
                   </span>
                 </div>
@@ -417,7 +417,7 @@ export function ExplorePage() {
                 <button
                   type="button"
                   onClick={() => applyFilters('', minAge, maxAge)}
-                  className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary-soft/60 px-2.5 py-0.5 text-[11px] font-semibold text-primary"
+                  className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary-soft/60 px-2.5 py-0.5 text-xs font-semibold text-primary"
                 >
                   <span>استان: {selectedProvince}</span>
                   <X className="h-3 w-3" />
@@ -427,7 +427,7 @@ export function ExplorePage() {
                 <button
                   type="button"
                   onClick={() => applyFilters(selectedProvince, 18, 50)}
-                  className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary-soft/60 px-2.5 py-0.5 text-[11px] font-semibold text-primary"
+                  className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary-soft/60 px-2.5 py-0.5 text-xs font-semibold text-primary"
                 >
                   <span>
                     سن: {toPersianDigits(minAge)} تا {toPersianDigits(maxAge)} سال
@@ -542,7 +542,7 @@ export function ExplorePage() {
                   {candidate.traits.map((trait) => (
                     <span
                       key={trait.label}
-                      className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-elevated/70 px-2.5 py-1 text-[11px] font-semibold text-text-primary"
+                      className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-elevated/70 px-2.5 py-1 text-xs font-semibold text-text-primary"
                     >
                       <TraitIcon kind={trait.icon} />
                       <span>{trait.label}</span>
@@ -683,8 +683,8 @@ export function ExplorePage() {
 
             <RangeSlider
               min={18}
-              max={60}
-              marks={[18, 25, 35, 45, 60]}
+              max={99}
+              marks={[18, 30, 45, 65, 99]}
               value={[draftMinAge, draftMaxAge]}
               onChange={([minVal, maxVal]) => {
                 setDraftMinAge(minVal)
@@ -697,7 +697,7 @@ export function ExplorePage() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => applyFilters('', 18, 50, draftTarget)}
+              onClick={() => applyFilters('', 18, 99, draftTarget)}
               className="flex-1 rounded-2xl text-xs font-bold"
             >
               حذف فیلترها

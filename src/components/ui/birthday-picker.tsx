@@ -25,7 +25,7 @@ export interface BirthdayPickerProps {
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
- * تاریخ تولد. Three themed VibeFarsi Comboboxes (روز، ماه، سال) with live
+ * تاریخ تولد. Three themed Comboboxes (روز، ماه، سال) with live
  * Jalali month-length & leap-year validation.
  */
 export function BirthdayPicker({
@@ -33,7 +33,7 @@ export function BirthdayPicker({
   defaultValue = null,
   onChange,
   minAge = 0,
-  maxAge = 100,
+  maxAge = 99,
   name,
   id,
   disabled,

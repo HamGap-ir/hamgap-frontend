@@ -55,3 +55,33 @@ export const ExplorePage = lazy(() =>
     default: m.ExplorePage,
   })),
 )
+export const SettingsPage = lazy(() =>
+  import('@/features/settings/SettingsPage').then((m) => ({
+    default: m.SettingsPage,
+  })),
+)
+export const BlockedUsersPage = lazy(() =>
+  import('@/features/settings/BlockedUsersPage').then((m) => ({
+    default: m.BlockedUsersPage,
+  })),
+)
+export const PaymentResultPage = lazy(() =>
+  import('@/features/payment/PaymentResultPage').then((m) => ({
+    default: m.PaymentResultPage,
+  })),
+)
+export const AccountRestrictedPage = lazy(() =>
+  import('@/features/account/AccountRestrictedPage').then((m) => ({
+    default: m.AccountRestrictedPage,
+  })),
+)
+export const PaymentCheckoutPage = lazy(() =>
+  import('@/features/payment/PaymentCheckoutPage').then((m) => ({
+    default: m.PaymentCheckoutPage,
+  })),
+)
+export const LikesPage = lazy(() =>
+  import('@/features/likes/LikesPage').then((m) => ({
+    default: m.LikesPage,
+  })),
+)

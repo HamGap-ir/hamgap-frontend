@@ -1,21 +1,27 @@
 import { Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import {
+  AccountRestrictedPage,
   BirthdayGatePage,
+  BlockedUsersPage,
   ChatPeerProfilePage,
   ChatRoomPage,
   ChatsPage,
   ExplorePage,
+  LikesPage,
   NotificationsPage,
+  PaymentCheckoutPage,
+  PaymentResultPage,
   PersonalityTestPage,
   ProfileEditPage,
   ProfilePage,
+  SettingsPage,
   SubscriptionPage,
   VerificationPage,
 } from '@/app/lazyPages'
 import { NotFoundPage } from '@/app/NotFoundPage'
 import { RouteErrorPage } from '@/app/RouteErrorPage'
-import { AppShell } from '@/components/layout/AppShell'
+import { AppRoot } from '@/app/AppRoot'
 import { Spinner } from '@/components/ui/spinner'
 
 function withSuspense(node: ReactNode) {
@@ -35,7 +41,7 @@ function withSuspense(node: ReactNode) {
 export const router = createBrowserRouter([
   {
     path: '/',
-    element: <AppShell />,
+    element: <AppRoot />,
     errorElement: <RouteErrorPage />,
     children: [
       {
@@ -85,6 +91,30 @@ export const router = createBrowserRouter([
       {
         path: 'explore',
         element: withSuspense(<ExplorePage />),
+      },
+      {
+        path: 'likes',
+        element: withSuspense(<LikesPage />),
+      },
+      {
+        path: 'settings',
+        element: withSuspense(<SettingsPage />),
+      },
+      {
+        path: 'settings/blocked',
+        element: withSuspense(<BlockedUsersPage />),
+      },
+      {
+        path: 'payment/checkout',
+        element: withSuspense(<PaymentCheckoutPage />),
+      },
+      {
+        path: 'payment/result',
+        element: withSuspense(<PaymentResultPage />),
+      },
+      {
+        path: 'account/restricted',
+        element: withSuspense(<AccountRestrictedPage />),
       },
       {
         path: '*',

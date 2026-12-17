@@ -14,7 +14,7 @@ export interface RangeSliderProps {
 
 export function RangeSlider({
   min = 18,
-  max = 60,
+  max = 99,
   step = 1,
   marks,
   value,
@@ -173,7 +173,7 @@ export function RangeSlider({
                     : { right: `${pct}%`, transform: 'translateX(50%)' }
               }
               className={cn(
-                'absolute top-0 whitespace-nowrap text-[10px] tabular-nums transition-colors',
+                'absolute top-0 whitespace-nowrap text-xs tabular-nums transition-colors',
                 inRange ? 'font-bold text-primary' : 'font-medium text-text-muted',
               )}
             >
