@@ -30,7 +30,7 @@
   --color-warning: var(--color-warning);
   --color-danger: var(--color-danger);
 
-  /* VibeFarsi / shadcn standard token aliases mapped to HamGap theme.css */
+  /* Design-system token aliases mapped to HamGap theme.css */
   --color-background: var(--color-bg);
   --color-foreground: var(--color-text-primary);
   --color-card: var(--color-surface);
@@ -380,6 +380,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  .animate-fade-up,
+  .animate-slide-next,
+  .animate-slide-prev,
   .animate-msg-send,
   .animate-msg-delete,
   .animate-reaction-pop,

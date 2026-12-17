@@ -29,6 +29,7 @@ export function PersonalityTestPage() {
   const [direction, setDirection] = useState<'next' | 'prev'>('next')
   const [answers, setAnswers] = useState<BfiAnswers>({})
   const [justRewarded, setJustRewarded] = useState(false)
+  const [isAutoAdvancing, setIsAutoAdvancing] = useState(false)
   const advanceTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
@@ -47,6 +48,11 @@ export function PersonalityTestPage() {
   const allAnswered = Object.keys(answers).length === totalQuestions
 
   const goToStep = (nextStep: number, dir: 'next' | 'prev') => {
+    if (advanceTimerRef.current) {
+      window.clearTimeout(advanceTimerRef.current)
+      advanceTimerRef.current = null
+    }
+    setIsAutoAdvancing(false)
     setDirection(dir)
     setStep(nextStep)
   }
@@ -59,8 +65,12 @@ export function PersonalityTestPage() {
       if (advanceTimerRef.current) {
         window.clearTimeout(advanceTimerRef.current)
       }
+      setIsAutoAdvancing(true)
       advanceTimerRef.current = window.setTimeout(() => {
-        goToStep(Math.min(step + 1, totalQuestions - 1), 'next')
+        advanceTimerRef.current = null
+        setIsAutoAdvancing(false)
+        setDirection('next')
+        setStep((prev) => Math.min(prev + 1, totalQuestions - 1))
       }, 280)
     }
   }
@@ -134,7 +144,7 @@ export function PersonalityTestPage() {
                     <span className="font-bold text-primary">{toPersianDigits(score)}٪</span>
                   </div>
                   <Progress value={score} />
-                  <p className="text-[11px] text-text-muted">{meta.description}</p>
+                  <p className="text-xs text-text-muted">{meta.description}</p>
                 </div>
               )
             })}
@@ -157,7 +167,7 @@ export function PersonalityTestPage() {
               )}
             >
               <div className="space-y-1.5">
-                <span className="text-[11px] font-semibold text-primary">
+                <span className="text-xs font-semibold text-primary">
                   من فردی هستم که...
                 </span>
                 <h2 className="text-base font-extrabold leading-relaxed text-text-primary">
@@ -209,7 +219,7 @@ export function PersonalityTestPage() {
               <span>سوال قبلی</span>
             </Button>
 
-            {!isLastStep && selectedAnswer !== undefined && (
+            {!isLastStep && selectedAnswer !== undefined && !isAutoAdvancing && (
               <Button
                 variant="primary"
                 size="sm"

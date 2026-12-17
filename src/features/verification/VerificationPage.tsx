@@ -179,7 +179,7 @@ export function VerificationPage() {
                     )}
                   </span>
 
-                  <p className="text-[11px] leading-relaxed text-text-muted">
+                  <p className="text-xs leading-relaxed text-text-muted">
                     {cameraError ?? 'برای گرفتن سلفی زنده، دسترسی دوربین را فعال کنید'}
                   </p>
 
@@ -204,7 +204,7 @@ export function VerificationPage() {
                 <h2 className="text-sm font-extrabold text-text-primary">احراز هویت</h2>
               </div>
 
-              <span className="inline-flex items-center gap-1 rounded-full bg-surface-elevated px-2.5 py-0.5 text-[11px] font-bold text-text-secondary">
+              <span className="inline-flex items-center gap-1 rounded-full bg-surface-elevated px-2.5 py-0.5 text-xs font-bold text-text-secondary">
                 <Clock className="h-3 w-3 text-primary" />
                 <span>{formatCountdown(secondsLeft)}</span>
               </span>
@@ -216,7 +216,7 @@ export function VerificationPage() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-extrabold text-text-primary">{challenge.gesture}</p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-text-secondary">
+                <p className="mt-0.5 text-xs leading-relaxed text-text-secondary">
                   {challenge.hint}
                 </p>
               </div>
@@ -227,7 +227,7 @@ export function VerificationPage() {
               <li>• چهره شما باید با عکس‌های پروفایلتان هم‌خوانی داشته باشد.</li>
             </ul>
 
-            <p className="rounded-xl bg-surface-elevated/80 px-3 py-2 text-[11px] leading-relaxed text-text-muted">
+            <p className="rounded-xl bg-surface-elevated/80 px-3 py-2 text-xs leading-relaxed text-text-muted">
               این تصویر <span className="font-semibold text-text-primary">فقط برای تایید هویت</span> بررسی و بلافاصله حذف می‌شود و در پروفایل عمومی شما نمایش داده نخواهد شد.
             </p>
           </Card>

@@ -308,11 +308,11 @@ export function WheelDatePicker({
       )}
     >
       <div className="grid grid-cols-3 pb-1.5 text-center">
-        <span className="text-[11px] font-semibold text-text-muted">روز</span>
-        <span className="border-x border-border/55 text-[11px] font-semibold text-text-muted">
+        <span className="text-xs font-semibold text-text-muted">روز</span>
+        <span className="border-x border-border/55 text-xs font-semibold text-text-muted">
           ماه
         </span>
-        <span className="text-[11px] font-semibold text-text-muted">سال</span>
+        <span className="text-xs font-semibold text-text-muted">سال</span>
       </div>
 
       <div className="relative">

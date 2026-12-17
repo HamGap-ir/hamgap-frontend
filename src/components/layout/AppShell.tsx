@@ -2,6 +2,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { BottomNav } from '@/components/layout/BottomNav'
 import { DesktopSidebar } from '@/components/layout/DesktopSidebar'
 import { MobileHeader } from '@/components/layout/MobileHeader'
+import { OfflineBanner } from '@/components/ui/offline-banner'
 import { GemDrawer } from '@/features/gems/GemDrawer'
 import { cn } from '@/lib/cn'
 import { NAV_ITEMS } from '@/lib/navigation'
@@ -14,7 +15,10 @@ import { NAV_ITEMS } from '@/lib/navigation'
 export function AppShell() {
   const { pathname } = useLocation()
   const isChatRoom = /^\/chats\/[^/]+$/.test(pathname)
-  const hideMobileHeader = /^\/chats\/.+/.test(pathname) || pathname.startsWith('/onboarding')
+  const hideMobileHeader =
+    /^\/chats\/.+/.test(pathname) ||
+    pathname.startsWith('/onboarding') ||
+    pathname.startsWith('/account')
   const isRootTab = NAV_ITEMS.some((item) => item.path === pathname)
 
   return (
@@ -28,6 +32,7 @@ export function AppShell() {
       <DesktopSidebar />
 
       <div className="flex min-w-0 flex-1 flex-col md:min-h-0">
+        <OfflineBanner />
         {!hideMobileHeader && <MobileHeader />}
 
         {isChatRoom ? (

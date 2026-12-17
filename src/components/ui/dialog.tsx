@@ -25,21 +25,32 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
   const panel = React.useRef<HTMLDivElement>(null);
   const titleId = React.useId();
   const descId = React.useId();
+  const onOpenChangeRef = React.useRef(onOpenChange);
+
+  React.useEffect(() => {
+    onOpenChangeRef.current = onOpenChange;
+  }, [onOpenChange]);
 
   React.useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    panel.current?.querySelector<HTMLElement>("[data-autofocus], button, input, textarea, select, a[href]")?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onOpenChange(false);
+    const target =
+      panel.current?.querySelector<HTMLElement>("[data-autofocus]") ??
+      panel.current?.querySelector<HTMLElement>(
+        "input:not([disabled]), textarea:not([disabled]), select:not([disabled])",
+      ) ??
+      panel.current?.querySelector<HTMLElement>("button, a[href]");
+    target?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onOpenChangeRef.current(false);
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
       prev?.focus();
     };
-  }, [open, onOpenChange]);
+  }, [open]);
 
   if (!open) return null;
 

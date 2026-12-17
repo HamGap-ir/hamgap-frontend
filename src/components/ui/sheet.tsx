@@ -52,6 +52,12 @@ export function Sheet({
   const [dragging, setDragging] = React.useState(false);
   const [dragY, setDragY] = React.useState(0);
   const dragStartRef = React.useRef<{ y: number; time: number } | null>(null);
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  const onOpenChangeRef = React.useRef(onOpenChange);
+
+  React.useEffect(() => {
+    onOpenChangeRef.current = onOpenChange;
+  }, [onOpenChange]);
 
   if (open !== prevOpen) {
     setPrevOpen(open);
@@ -66,10 +72,14 @@ export function Sheet({
 
   React.useEffect(() => {
     if (open) {
-      const id = requestAnimationFrame(() => {
-        requestAnimationFrame(() => setShown(true));
+      let id2 = 0
+      const id1 = requestAnimationFrame(() => {
+        id2 = requestAnimationFrame(() => setShown(true));
       });
-      return () => cancelAnimationFrame(id);
+      return () => {
+        cancelAnimationFrame(id1);
+        if (id2) cancelAnimationFrame(id2);
+      };
     }
     const t = window.setTimeout(() => {
       setPresent(false);
@@ -80,15 +90,23 @@ export function Sheet({
 
   React.useEffect(() => {
     if (!present) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onOpenChange(false);
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onOpenChangeRef.current(false);
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
+      prevFocus?.focus?.({ preventScroll: true });
     };
-  }, [present, onOpenChange]);
+  }, [present]);
+
+  React.useEffect(() => {
+    if (shown && panelRef.current && !panelRef.current.contains(document.activeElement)) {
+      panelRef.current.focus({ preventScroll: true });
+    }
+  }, [shown]);
 
   if (!mounted || !present) return null;
 
@@ -139,11 +157,13 @@ export function Sheet({
         }}
       />
       <div
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
         className={cn(
-          "absolute flex flex-col bg-popover text-popover-foreground shadow-2xl will-change-transform",
+          "absolute flex flex-col bg-popover text-popover-foreground shadow-2xl outline-none will-change-transform",
           "transition-[translate,transform,opacity]",
           side === "start" && "inset-y-0 start-0 w-full max-w-sm border-e border-border",
           side === "end" && "inset-y-0 end-0 w-full max-w-sm border-s border-border",
@@ -181,7 +201,7 @@ export function Sheet({
               type="button"
               aria-label="بستن"
               onClick={() => onOpenChange(false)}
-              className="ms-auto flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-surface-elevated hover:text-foreground"
+              className="relative ms-auto flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground before:absolute before:-inset-1.5 before:content-[''] hover:bg-surface-elevated hover:text-foreground"
             >
               <X className="size-4" />
             </button>

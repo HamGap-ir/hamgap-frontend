@@ -95,7 +95,7 @@ export function DropdownMenu({
               return (
                 <p
                   key={i}
-                  className="px-2 py-1 text-[11px] text-muted-foreground"
+                  className="px-2 py-1 text-xs text-muted-foreground"
                 >
                   {it.label}
                 </p>
@@ -112,8 +112,10 @@ export function DropdownMenu({
                 }}
                 className={cn(
                   "flex w-full cursor-pointer items-center justify-between gap-6 rounded-md px-2 py-1.5 text-start outline-none transition-colors",
-                  "hover:bg-surface-elevated focus-visible:bg-surface-elevated disabled:cursor-not-allowed disabled:opacity-50",
-                  it.danger ? "text-destructive" : "text-foreground/90",
+                  "disabled:cursor-not-allowed disabled:opacity-50",
+                  it.danger
+                    ? "text-danger hover:bg-danger/10 focus-visible:bg-danger/10"
+                    : "text-text-primary hover:bg-surface-elevated focus-visible:bg-surface-elevated",
                 )}
               >
                 <span className="flex items-center gap-2">
@@ -121,7 +123,7 @@ export function DropdownMenu({
                   {it.label}
                 </span>
                 {it.shortcut && (
-                  <kbd className="  text-[10px] text-muted-foreground">
+                  <kbd className="  text-xs text-muted-foreground">
                     {it.shortcut}
                   </kbd>
                 )}

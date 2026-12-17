@@ -20,7 +20,7 @@ export function Textarea({ className, autoResize, showCount, maxLength, onChange
     const el = ref.current;
     if (!el || !autoResize) return;
     el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
+    el.style.height = `${Math.min(el.scrollHeight, 208)}px`;
   }, [autoResize]);
 
   React.useEffect(resize, [resize, value]);
@@ -38,17 +38,17 @@ export function Textarea({ className, autoResize, showCount, maxLength, onChange
           onChange?.(e);
         }}
         className={cn(
-          "flex min-h-20 w-full rounded-xl border border-border bg-surface-elevated/50 px-3 py-2 text-sm leading-7 text-foreground",
+          "flex min-h-20 max-h-52 w-full rounded-xl border border-border bg-surface-elevated/50 px-3 py-2 text-sm leading-7 text-foreground",
           "placeholder:text-muted-foreground/70 transition-colors",
           "focus-visible:outline-none focus-visible:border-primary focus-visible:bg-surface focus-visible:ring-2 focus-visible:ring-primary/20",
           "disabled:cursor-not-allowed disabled:opacity-50",
-          autoResize ? "resize-none overflow-hidden" : "resize-y",
+          autoResize ? "resize-none overflow-y-auto" : "resize-y",
           className,
         )}
         {...props}
       />
       {showCount && maxLength && (
-        <p className="text-end text-[11px] text-muted-foreground" aria-live="polite">
+        <p className="text-end text-xs text-muted-foreground" aria-live="polite">
           {fa(len)} / {fa(maxLength)}
         </p>
       )}

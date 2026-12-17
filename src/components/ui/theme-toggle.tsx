@@ -17,7 +17,8 @@ export function ThemeToggleButton({
   variant = 'icon',
   className,
 }: ThemeToggleButtonProps) {
-  const { theme, toggleTheme } = useThemeStore()
+  const theme = useThemeStore((s) => s.theme)
+  const toggleTheme = useThemeStore((s) => s.toggleTheme)
   const isDark = theme === 'dark'
 
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {

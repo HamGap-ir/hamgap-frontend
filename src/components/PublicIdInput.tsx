@@ -38,6 +38,7 @@ export function PublicIdInput({
       id={id}
       dir="ltr"
       autoFocus={autoFocus}
+      data-autofocus={autoFocus ? '' : undefined}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
@@ -72,20 +73,20 @@ export function PublicIdInput({
                   <BadgeCheck className="h-4 w-4 shrink-0 fill-sky-500 text-white" />
                 )}
               </div>
-              <p className="truncate text-[11px] text-text-secondary">
+              <p className="truncate text-xs text-text-secondary">
                 {toPersianDigits(matchedUser.age)} ساله • {matchedUser.city}
               </p>
             </div>
           </div>
           <span
             dir="ltr"
-            className="shrink-0 rounded-lg bg-surface px-2 py-0.5 text-[10px] font-bold text-text-muted"
+            className="shrink-0 rounded-lg bg-surface px-2 py-0.5 text-xs font-bold text-text-muted"
           >
             @{matchedUser.publicId}
           </span>
         </div>
       ) : notFound ? (
-        <p className="animate-fade-up rounded-xl border border-border bg-surface-elevated/60 px-3 py-2 text-[11px] font-medium text-text-secondary [animation-duration:150ms]">
+        <p className="animate-fade-up rounded-xl border border-border bg-surface-elevated/60 px-3 py-2 text-xs font-medium text-text-secondary [animation-duration:150ms]">
           کاربری با این نام کاربری پیدا نشد
         </p>
       ) : null}
