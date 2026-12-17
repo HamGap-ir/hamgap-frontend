@@ -6,6 +6,7 @@ import { ThemeToggleButton } from '@/components/ui/theme-toggle'
 import { cn } from '@/lib/cn'
 import { NAV_ITEMS } from '@/lib/navigation'
 import { toPersianDigits } from '@/lib/persian'
+import { useChatsMetaStore } from '@/stores/useChatsMetaStore'
 import { useNotificationsStore } from '@/stores/useNotificationsStore'
 import { useProfileStore } from '@/stores/useProfileStore'
 
@@ -16,6 +17,9 @@ import { useProfileStore } from '@/stores/useProfileStore'
 export function DesktopSidebar() {
   const unreadNotifications = useNotificationsStore(
     (state) => state.items.filter((item) => !item.isRead).length,
+  )
+  const unreadChats = useChatsMetaStore((state) =>
+    Object.values(state.unreadByChatId).reduce((sum, count) => sum + count, 0),
   )
   const gemsCount = useProfileStore((s) => s.gemsCount)
   const setGemDrawerOpen = useProfileStore((s) => s.setGemDrawerOpen)
@@ -36,7 +40,11 @@ export function DesktopSidebar() {
           {[...NAV_ITEMS].reverse().map((item) => {
             const Icon = item.icon
             const badgeCount =
-              item.id === 'notifications' ? unreadNotifications : item.badgeCount
+              item.id === 'notifications'
+                ? unreadNotifications
+                : item.id === 'chats'
+                  ? unreadChats
+                  : item.badgeCount
 
             return (
               <NavLink

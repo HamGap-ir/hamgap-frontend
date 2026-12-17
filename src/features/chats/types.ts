@@ -12,6 +12,17 @@ export interface ChatGift {
   giftStatus?: 'pending' | 'accepted' | 'rejected'
 }
 
+export interface ChatLocation {
+  lat: number
+  lng: number
+  label: string
+}
+
+export interface ChatImage {
+  url: string
+  caption?: string
+}
+
 export interface ChatMessage {
   id: string
   sender: 'me' | 'peer'
@@ -21,6 +32,8 @@ export interface ChatMessage {
   status?: 'sending' | 'sent' | 'delivered' | 'read' | 'failed'
   edited?: boolean
   gift?: ChatGift
+  location?: ChatLocation
+  image?: ChatImage
   replyTo?: {
     id: string
     senderName: string
@@ -34,6 +47,7 @@ export interface ChatThread {
   publicId?: string
   name: string
   initials: string
+  photos?: string[]
   birthDate?: string
   daysUntilBirthday?: number
   bio?: string

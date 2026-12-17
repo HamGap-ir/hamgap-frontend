@@ -1,10 +1,50 @@
 import * as React from 'react'
 import { createPortal } from 'react-dom'
-import { Check, Crown, MoreVertical, Reply } from 'lucide-react'
+import { AlertCircle, Check, Crown, ExternalLink, MapPin, MoreVertical, Reply, X } from 'lucide-react'
 import { GemIcon } from '@/components/icons/GemIcon'
 import { MessageStatusIcon } from '@/features/chats/MessageStatusIcon'
 import type { ChatMessage } from '@/features/chats/types'
 import { cn } from '@/lib/cn'
+import { toPersianDigits } from '@/lib/persian'
+
+interface OsmTileItem {
+  key: string
+  url: string
+  dx: number
+  dy: number
+}
+
+function getOsmTileGrid(lat: number, lng: number, zoom = 15) {
+  const tileSize = 256
+  const scale = tileSize * 2 ** zoom
+  const worldX = ((lng + 180) / 360) * scale
+  const sinLat = Math.min(Math.max(Math.sin((lat * Math.PI) / 180), -0.9999), 0.9999)
+  const worldY = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale
+
+  const centerTileX = Math.floor(worldX / tileSize)
+  const centerTileY = Math.floor(worldY / tileSize)
+  const offsetX = worldX - centerTileX * tileSize
+  const offsetY = worldY - centerTileY * tileSize
+  const maxTile = 2 ** zoom
+
+  const tiles: OsmTileItem[] = []
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const tx = ((centerTileX + dx) % maxTile + maxTile) % maxTile
+      const ty = centerTileY + dy
+      if (ty >= 0 && ty < maxTile) {
+        tiles.push({
+          key: `${zoom}-${tx}-${ty}`,
+          url: `https://tile.openstreetmap.org/${zoom}/${tx}/${ty}.png`,
+          dx,
+          dy,
+        })
+      }
+    }
+  }
+
+  return { tiles, offsetX, offsetY }
+}
 
 interface MessageBubbleProps {
   message: ChatMessage
@@ -158,6 +198,7 @@ export const MessageBubble = React.memo(function MessageBubble({
 
   const [swipeX, setSwipeX] = React.useState(0)
   const [showConfetti, setShowConfetti] = React.useState(false)
+  const [imageOpen, setImageOpen] = React.useState(false)
   const lastTapRef = React.useRef(0)
   const confettiTimerRef = React.useRef<number | null>(null)
   const longPressTimerRef = React.useRef<number | null>(null)
@@ -348,7 +389,137 @@ export const MessageBubble = React.memo(function MessageBubble({
               isHighlighted && 'animate-msg-jump-bubble',
             )}
           >
-            {message.gift ? (
+            {message.location ? (
+              <div className="flex min-w-[210px] flex-col gap-2">
+                {(() => {
+                  const { tiles, offsetX, offsetY } = getOsmTileGrid(
+                    message.location.lat,
+                    message.location.lng,
+                    15,
+                  )
+                  return (
+                    <div
+                      dir="ltr"
+                      className="relative h-32 w-full overflow-hidden rounded-xl border border-border/60 bg-surface-elevated"
+                      style={{
+                        backgroundImage:
+                          'linear-gradient(to right, color-mix(in srgb, var(--color-border) 45%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--color-border) 45%, transparent) 1px, transparent 1px)',
+                        backgroundSize: '18px 18px',
+                      }}
+                    >
+                      {tiles.map((t) => (
+                        <img
+                          key={t.key}
+                          src={t.url}
+                          alt=""
+                          width={256}
+                          height={256}
+                          loading="lazy"
+                          decoding="async"
+                          draggable={false}
+                          className="pointer-events-none absolute max-w-none select-none"
+                          style={{
+                            left: `calc(50% + ${t.dx * 256 - offsetX}px)`,
+                            top: `calc(50% + ${t.dy * 256 - offsetY}px)`,
+                          }}
+                        />
+                      ))}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/25 to-transparent"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-full"
+                      >
+                        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-text-on-brand shadow-md ring-2 ring-white/90">
+                          <MapPin className="h-4.5 w-4.5" />
+                        </span>
+                      </span>
+                    </div>
+                  )
+                })()}
+
+                <div className="flex flex-col gap-0.5">
+                  <p className="text-xs font-extrabold">{message.location.label}</p>
+                  <p
+                    dir="ltr"
+                    className={cn(
+                      'text-xs tabular-nums',
+                      isMe ? 'text-text-on-brand/80' : 'text-text-muted',
+                    )}
+                  >
+                    {toPersianDigits(message.location.lat.toFixed(4))},{' '}
+                    {toPersianDigits(message.location.lng.toFixed(4))}
+                  </p>
+                </div>
+
+                <a
+                  href={`https://www.openstreetmap.org/?mlat=${message.location.lat}&mlon=${message.location.lng}#map=15/${message.location.lat}/${message.location.lng}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className={cn(
+                    'inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors',
+                    isMe
+                      ? 'bg-text-on-brand/15 text-text-on-brand hover:bg-text-on-brand/25'
+                      : 'bg-primary-soft text-primary hover:bg-primary/20',
+                  )}
+                >
+                  <span>باز کردن در نقشه</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            ) : message.image ? (
+              <div className="flex flex-col gap-1.5">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    if (selectionMode) return
+                    e.stopPropagation()
+                    setImageOpen(true)
+                  }}
+                  className="overflow-hidden rounded-xl focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <img
+                    src={message.image.url}
+                    alt={message.image.caption ?? 'تصویر ارسال‌شده'}
+                    loading="lazy"
+                    className="max-h-60 w-full rounded-xl object-cover"
+                  />
+                </button>
+                {message.image.caption && (
+                  <p className="text-xs leading-relaxed">{message.image.caption}</p>
+                )}
+
+                {imageOpen &&
+                  createPortal(
+                    <div
+                      role="dialog"
+                      aria-modal="true"
+                      aria-label="پیش‌نمایش تصویر"
+                      onClick={() => setImageOpen(false)}
+                      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-xs"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setImageOpen(false)}
+                        aria-label="بستن تصویر"
+                        className="absolute top-4 left-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
+                      >
+                        <X className="h-5 w-5" />
+                      </button>
+                      <img
+                        src={message.image.url}
+                        alt={message.image.caption ?? 'تصویر ارسال‌شده'}
+                        onClick={(e) => e.stopPropagation()}
+                        className="max-h-[85dvh] max-w-full rounded-2xl object-contain shadow-overlay"
+                      />
+                    </div>,
+                    document.body,
+                  )}
+              </div>
+            ) : message.gift ? (
               <div className="relative flex flex-col gap-2.5">
                 {showConfetti &&
                   createPortal(
@@ -398,7 +569,7 @@ export const MessageBubble = React.memo(function MessageBubble({
                     <p className="text-xs font-extrabold text-text-primary">
                       {message.gift.title}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-text-secondary">
+                    <p className="mt-0.5 text-xs text-text-secondary">
                       {message.gift.subtitle}
                     </p>
                   </div>
@@ -426,7 +597,7 @@ export const MessageBubble = React.memo(function MessageBubble({
                         )
                         onRespondGift?.(message.id, 'accepted')
                       }}
-                      className="flex h-8 items-center justify-center rounded-xl bg-primary text-[11px] font-extrabold text-text-on-brand transition-transform hover:bg-primary-hover active:scale-95"
+                      className="flex h-8 items-center justify-center rounded-xl bg-primary text-xs font-extrabold text-text-on-brand transition-transform hover:bg-primary-hover active:scale-95"
                     >
                       قبول کردن
                     </button>
@@ -436,18 +607,18 @@ export const MessageBubble = React.memo(function MessageBubble({
                         e.stopPropagation()
                         onRespondGift?.(message.id, 'rejected')
                       }}
-                      className="flex h-8 items-center justify-center rounded-xl border border-border bg-surface-elevated/70 text-[11px] font-bold text-text-secondary transition-colors hover:bg-surface-elevated active:scale-95"
+                      className="flex h-8 items-center justify-center rounded-xl border border-border bg-surface-elevated/70 text-xs font-bold text-text-secondary transition-colors hover:bg-surface-elevated active:scale-95"
                     >
                       رد کردن
                     </button>
                   </div>
                 ) : message.gift.giftStatus === 'accepted' ? (
-                  <div className="inline-flex w-fit items-center gap-1 rounded-full bg-success/15 px-2.5 py-0.5 text-[11px] font-bold text-success">
+                  <div className="inline-flex w-fit items-center gap-1 rounded-full bg-success/15 px-2.5 py-0.5 text-xs font-bold text-success">
                     <Check className="h-3 w-3" strokeWidth={2.8} />
                     <span>هدیه پذیرفته شد</span>
                   </div>
                 ) : (
-                  <div className="inline-flex w-fit items-center rounded-full bg-surface-elevated px-2.5 py-0.5 text-[11px] font-semibold text-text-muted">
+                  <div className="inline-flex w-fit items-center rounded-full bg-surface-elevated px-2.5 py-0.5 text-xs font-semibold text-text-muted">
                     هدیه رد شد
                   </div>
                 )}
@@ -488,7 +659,7 @@ export const MessageBubble = React.memo(function MessageBubble({
 
             <div
               className={cn(
-                'mt-1.5 flex items-center justify-end gap-1 text-[10px]',
+                'mt-1.5 flex items-center justify-end gap-1 text-xs',
                 message.gift
                   ? 'text-text-muted'
                   : emojiOnly
@@ -535,8 +706,21 @@ export const MessageBubble = React.memo(function MessageBubble({
           )}
         </div>
 
-        {/* Desktop hover quick-action button */}
-        {!selectionMode && (
+        {/* Failed message alert button OR desktop hover quick-action */}
+        {!selectionMode && isMe && message.status === 'failed' ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              onOpenActions(message)
+            }}
+            aria-label="خطا در ارسال — لمس برای تلاش مجدد یا لغو"
+            title="خطا در ارسال — لمس برای تلاش مجدد یا لغو"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-danger/12 text-danger transition-colors hover:bg-danger/20"
+          >
+            <AlertCircle className="h-4.5 w-4.5" />
+          </button>
+        ) : !selectionMode ? (
           <button
             type="button"
             onClick={(e) => {
@@ -548,7 +732,7 @@ export const MessageBubble = React.memo(function MessageBubble({
           >
             <MoreVertical className="h-4 w-4" />
           </button>
-        )}
+        ) : null}
       </div>
     </div>
   )

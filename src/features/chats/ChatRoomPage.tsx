@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, Lock, Sparkles } from 'lucide-react'
+import { ChevronDown, Lock } from 'lucide-react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AlertDialog } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
@@ -11,15 +11,16 @@ import { ChatHeader } from '@/features/chats/ChatHeader'
 import { MessageActionSheet } from '@/features/chats/MessageActionSheet'
 import { MessageBubble } from '@/features/chats/MessageBubble'
 import { MOCK_CHATS } from '@/features/chats/mockChats'
-import type { ChatGift, ChatMessage, ChatThread } from '@/features/chats/types'
+import type {
+  ChatGift,
+  ChatImage,
+  ChatLocation,
+  ChatMessage,
+  ChatThread,
+} from '@/features/chats/types'
 import { toPersianDigits } from '@/lib/persian'
 import { useToast } from '@/lib/useToast'
-
-const ICE_BREAKERS = [
-  'سلام! دیدم تیپ شخصیتی‌مون به هم نزدیکه، نظرت چیه گپ بزنیم؟ ☕',
-  'یه سوال کوتاه: آخر هفته‌ها ترجیح می‌دی کافه بری یا یه فیلم خوب ببینی؟ 🎬',
-  'سلام! خوشحالم توی هم‌گپ هم‌صحبت شدیم 🌟',
-]
+import { useChatsMetaStore } from '@/stores/useChatsMetaStore'
 
 function currentPersianTime() {
   const now = new Date()
@@ -63,7 +64,11 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
   const [deletingIds, setDeletingIds] = useState<string[]>([])
   const [highlightedId, setHighlightedId] = useState<string | null>(null)
   const [showScrollDown, setShowScrollDown] = useState(false)
+  const [previewEmpty, setPreviewEmpty] = useState(false)
   const { toast, showToast } = useToast(2200)
+  const markChatRead = useChatsMetaStore((s) => s.markChatRead)
+
+  const visibleMessages = import.meta.env.DEV && previewEmpty ? [] : messages
 
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const scrollEndRef = useRef<HTMLDivElement>(null)
@@ -72,13 +77,14 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
   const highlightTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
+    markChatRead(thread.id)
     requestAnimationFrame(() => {
       const container = scrollContainerRef.current
       if (container) {
         container.scrollTop = container.scrollHeight
       }
     })
-  }, [])
+  }, [markChatRead, thread.id])
 
   useEffect(() => {
     return () => {
@@ -294,6 +300,48 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
     [scrollToBottom, showToast],
   )
 
+  const handleSendLocation = useCallback(
+    (location: ChatLocation) => {
+      const newMsg: ChatMessage = {
+        id: `loc-${Date.now()}`,
+        sender: 'me',
+        text: location.label,
+        time: currentPersianTime(),
+        dateLabel: 'امروز',
+        status: 'sent',
+        location,
+      }
+      setMessages((prev) => [...prev, newMsg])
+      setRecentSentId(newMsg.id)
+      if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
+      sentTimerRef.current = window.setTimeout(() => setRecentSentId(null), 350)
+      scrollToBottom()
+      showToast('موقعیت مکانی ارسال شد')
+    },
+    [scrollToBottom, showToast],
+  )
+
+  const handleSendImage = useCallback(
+    (image: ChatImage) => {
+      const newMsg: ChatMessage = {
+        id: `img-${Date.now()}`,
+        sender: 'me',
+        text: image.caption ?? 'تصویر',
+        time: currentPersianTime(),
+        dateLabel: 'امروز',
+        status: 'sent',
+        image,
+      }
+      setMessages((prev) => [...prev, newMsg])
+      setRecentSentId(newMsg.id)
+      if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
+      sentTimerRef.current = window.setTimeout(() => setRecentSentId(null), 350)
+      scrollToBottom()
+      showToast('تصویر ارسال شد')
+    },
+    [scrollToBottom, showToast],
+  )
+
   const handleRespondGift = useCallback(
     (messageId: string, decision: 'accepted' | 'rejected') => {
       setMessages((prev) =>
@@ -348,6 +396,40 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
     },
     [deleteTargetIds, showToast],
   )
+
+  const handleRetryMessage = useCallback(
+    (messageId: string) => {
+      setMessages((prev) =>
+        prev.map((m) => (m.id === messageId ? { ...m, status: 'sent' } : m)),
+      )
+      showToast('پیام دوباره ارسال شد')
+    },
+    [showToast],
+  )
+
+  const handleCancelFailedMessage = useCallback(
+    (messageId: string) => {
+      setMessages((prev) => prev.filter((m) => m.id !== messageId))
+      showToast('ارسال پیام لغو شد')
+    },
+    [showToast],
+  )
+
+  const handleAddMockFailedMessage = useCallback(() => {
+    setPreviewEmpty(false)
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `m-fail-${Date.now()}`,
+        sender: 'me',
+        text: 'پیام نمونه با خطای ارسال — لمس یا نگه دار!',
+        time: currentPersianTime(),
+        dateLabel: 'امروز',
+        status: 'failed',
+      },
+    ])
+    scrollToBottom()
+  }, [scrollToBottom])
 
   return (
     <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-bg">
@@ -419,44 +501,54 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
           backgroundSize: '20px 20px',
         }}
       >
-        <div className="mb-4 flex justify-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-surface/85 px-3 py-1 text-[11px] font-medium text-text-secondary backdrop-blur-xs">
+        <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-surface/85 px-3 py-1 text-xs font-medium text-text-secondary backdrop-blur-xs">
             <Lock className="h-3 w-3 text-primary" />
-            گفتگوی امن با رمزنگاری انتها به انتها
+            رمزنگاری پساکوانتومی انتها به انتها
           </span>
+          {import.meta.env.DEV && messages.length > 0 && (
+            <>
+              <button
+                type="button"
+                onClick={() => setPreviewEmpty((v) => !v)}
+                className="rounded-full border border-border bg-surface/90 px-2.5 py-1 text-xs font-semibold text-text-muted transition-colors hover:bg-surface-elevated hover:text-text-primary"
+              >
+                {previewEmpty ? 'نمایش پیام‌ها' : 'پیش‌نمایش چت خالی'}
+              </button>
+              <button
+                type="button"
+                onClick={handleAddMockFailedMessage}
+                className="rounded-full border border-danger/30 bg-danger/10 px-2.5 py-1 text-xs font-semibold text-danger transition-colors hover:bg-danger/20"
+              >
+                تست خطای ارسال
+              </button>
+            </>
+          )}
         </div>
 
-        {messages.length === 0 ? (
-          <div className="mx-auto mt-8 flex max-w-sm flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-surface/90 p-5 text-center">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-soft text-primary">
-              <Sparkles className="h-5 w-5" />
-            </span>
-            <div>
+        {visibleMessages.length === 0 ? (
+          <div className="mx-auto mt-4 flex max-w-sm flex-col items-center gap-3.5 rounded-2xl border border-border bg-surface/95 px-5 py-6 text-center shadow-xs">
+            <img
+              src="/animations/welcome-wave.svg"
+              alt=""
+              loading="lazy"
+              className="h-52 w-52 object-contain sm:h-56 sm:w-56"
+            />
+
+            <div className="space-y-1.5">
               <p className="text-sm font-extrabold text-text-primary">
-                گفتگو با {thread.name} هنوز شروع نشده
+                گفتگو با {thread.name} را شروع کن!
               </p>
-              <p className="mt-1 text-xs text-text-muted">
-                برای شروع یخ‌شکن زیر رو امتحان کن یا پیام خودت رو بنویس:
+              <p className="text-xs leading-relaxed text-text-secondary">
+                هنوز پیامی ردوبدل نشده؛ با یک سلام ساده اولین پیام را بفرست.
               </p>
-            </div>
-            <div className="flex w-full flex-col gap-1.5">
-              {ICE_BREAKERS.map((starter) => (
-                <button
-                  key={starter}
-                  type="button"
-                  onClick={() => handleSend(starter)}
-                  className="rounded-xl border border-border/80 bg-surface-elevated/70 px-3 py-2 text-right text-xs font-medium text-text-primary transition-colors hover:border-primary/40 hover:bg-primary-soft/50"
-                >
-                  {starter}
-                </button>
-              ))}
             </div>
           </div>
         ) : (
           <div className="flex flex-col gap-1">
-            {messages.map((msg, idx) => {
-              const prev = idx > 0 ? messages[idx - 1] : undefined
-              const next = idx < messages.length - 1 ? messages[idx + 1] : undefined
+            {visibleMessages.map((msg, idx) => {
+              const prev = idx > 0 ? visibleMessages[idx - 1] : undefined
+              const next = idx < visibleMessages.length - 1 ? visibleMessages[idx + 1] : undefined
 
               const showDateDivider =
                 Boolean(msg.dateLabel) && msg.dateLabel !== prev?.dateLabel
@@ -475,7 +567,7 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
                 <div key={msg.id}>
                   {showDateDivider && (
                     <div className="my-3 flex justify-center">
-                      <span className="rounded-full border border-border/70 bg-surface/90 px-3 py-0.5 text-[11px] font-semibold text-text-muted shadow-2xs">
+                      <span className="rounded-full border border-border/70 bg-surface/90 px-3 py-0.5 text-xs font-semibold text-text-muted shadow-2xs">
                         {msg.dateLabel}
                       </span>
                     </div>
@@ -531,8 +623,9 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
           setEditingMessage(null)
         }}
         onSend={handleSend}
+        onSendLocation={handleSendLocation}
+        onSendImage={handleSendImage}
         onOpenGift={() => setGiftDialogOpen(true)}
-        onNotify={showToast}
       />
 
       <ChatGiftDialog
@@ -555,6 +648,8 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
         }}
         onSelect={handleStartSelection}
         onDelete={(id) => setDeleteTargetIds([id])}
+        onRetry={handleRetryMessage}
+        onCancelFailed={handleCancelFailedMessage}
       />
 
       {/* Confirm Delete Message(s) — Signal rules */}

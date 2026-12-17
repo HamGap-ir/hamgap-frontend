@@ -185,7 +185,7 @@ export function ChatGiftDialog({
                       onOpenChange(false)
                       navigate('/subscription#gems')
                     }}
-                    className="h-7 shrink-0 rounded-lg bg-highlight-soft px-2.5 text-[11px] font-extrabold text-highlight"
+                    className="h-7 shrink-0 rounded-lg bg-highlight-soft px-2.5 text-xs font-extrabold text-highlight"
                   >
                     افزایش موجودی گوهر
                   </Button>
@@ -211,16 +211,16 @@ export function ChatGiftDialog({
                     )}
                   >
                     {plan.tag && (
-                      <span className="absolute -top-2 rounded-full bg-highlight px-1.5 py-0 text-[9px] font-extrabold text-[#1C1917]">
+                      <span className="absolute -top-2 rounded-full bg-highlight px-1.5 py-0 text-[11px] font-extrabold text-[#1C1917]">
                         {plan.tag}
                       </span>
                     )}
                     <span className="text-xs font-extrabold">{plan.duration}</span>
-                    <span className="mt-0.5 text-[11px] font-bold text-primary">
+                    <span className="mt-0.5 text-xs font-bold text-primary">
                       {plan.priceLabel}
                     </span>
                     {plan.discount && (
-                      <span className="mt-0.5 text-[9px] font-bold text-accent">
+                      <span className="mt-0.5 text-xs font-bold text-accent">
                         {plan.discount}
                       </span>
                     )}

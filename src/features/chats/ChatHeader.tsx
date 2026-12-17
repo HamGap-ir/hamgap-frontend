@@ -157,7 +157,7 @@ export function ChatHeader({
             className="w-full bg-transparent text-xs text-text-primary placeholder:text-text-muted focus:outline-none"
           />
           {searchQuery && (
-            <span className="shrink-0 text-[11px] font-medium text-text-muted">
+            <span className="shrink-0 text-xs font-medium text-text-muted">
               {totalMatches > 0
                 ? `${toPersianDigits(activeMatchIndex + 1)} از ${toPersianDigits(totalMatches)}`
                 : '۰ مورد'}
@@ -257,7 +257,7 @@ export function ChatHeader({
               )}
             </div>
             {(isAnonymous || isMuted) && (
-              <p className="truncate text-[11px] font-medium text-text-muted">
+              <p className="truncate text-xs font-medium text-text-muted">
                 {isAnonymous ? 'گفتگوی سریع • هویت پنهان' : 'اعلان‌ها بی‌صدا شده'}
               </p>
             )}
@@ -268,7 +268,7 @@ export function ChatHeader({
           <button
             type="button"
             onClick={onRevealIdentity}
-            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-primary/35 bg-primary-soft px-2.5 py-1 text-[11px] font-extrabold text-primary transition-colors hover:bg-primary/20 active:scale-95"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-primary/35 bg-primary-soft px-2.5 py-1 text-xs font-extrabold text-primary transition-colors hover:bg-primary/20 active:scale-95"
           >
             <Eye className="h-3.5 w-3.5" />
             <span>نمایش اطلاعات</span>

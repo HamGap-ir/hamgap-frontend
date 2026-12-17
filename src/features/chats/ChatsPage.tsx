@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { BellOff, ChevronLeft, Lock, Plus, Shuffle, Wifi, Zap } from 'lucide-react'
+import {
+  BellOff,
+  ChevronLeft,
+  Compass,
+  Eye,
+  Lock,
+  MessageCircle,
+  Plus,
+  Shuffle,
+  Wifi,
+  Zap,
+} from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { PublicIdInput } from '@/components/PublicIdInput'
 import { BoyAvatarIcon, GirlAvatarIcon } from '@/components/icons/GenderIcons'
@@ -75,7 +86,10 @@ export function ChatsPage() {
   const [quickDialogOpen, setQuickDialogOpen] = useState(false)
   const [quickShortfall, setQuickShortfall] = useState<number | null>(null)
   const [quickSearching, setQuickSearching] = useState(false)
+  const [previewEmpty, setPreviewEmpty] = useState(false)
   const quickTimerRef = useRef<number | null>(null)
+
+  const visibleChats = import.meta.env.DEV && previewEmpty ? [] : MOCK_CHATS
 
   useEffect(() => {
     return () => {
@@ -154,7 +168,7 @@ export function ChatsPage() {
 
           <div className="min-w-0">
             <p className="text-sm font-extrabold sm:text-[15px]">گفتگوی سریع</p>
-            <p className="mt-0.5 line-clamp-1 text-[11px] text-white/85 sm:text-xs">
+            <p className="mt-0.5 line-clamp-1 text-xs text-white/85 sm:text-xs">
               اتصال آنی و تصادفی به یک هم‌صحبت جدید برای شروع گفتگو
             </p>
           </div>
@@ -185,70 +199,138 @@ export function ChatsPage() {
         </div>
 
         <Badge variant="outline" className="border-border text-[11px] text-text-muted">
-          {toPersianDigits(MOCK_CHATS.length)} گفتگو
+          {toPersianDigits(visibleChats.length)} گفتگو
         </Badge>
       </div>
 
-      {/* Threads List */}
-      <div className="flex flex-col divide-y divide-border/70 overflow-hidden rounded-2xl border border-border bg-surface shadow-xs">
-        {MOCK_CHATS.map((chat) => (
-          <button
-            key={chat.id}
-            type="button"
-            onClick={() => navigate(`/chats/${chat.id}`)}
-            className="flex w-full items-center gap-3 px-3.5 py-3 text-right transition-colors hover:bg-surface-elevated/70 active:bg-surface-elevated"
-          >
-            <div className="relative shrink-0">
-              <Avatar
-                name={chat.name}
-                size="lg"
-                className="bg-gradient-to-br from-primary to-primary-hover text-text-on-brand ring-0"
-              />
-            </div>
+      {/* Threads List or Empty State */}
+      {visibleChats.length > 0 ? (
+        <div className="flex flex-col divide-y divide-border/70 overflow-hidden rounded-2xl border border-border bg-surface shadow-xs">
+          {visibleChats.map((chat) => (
+            <button
+              key={chat.id}
+              type="button"
+              onClick={() => navigate(`/chats/${chat.id}`)}
+              className="flex w-full items-center gap-3 px-3.5 py-3 text-right transition-colors hover:bg-surface-elevated/70 active:bg-surface-elevated"
+            >
+              <div className="relative shrink-0">
+                <Avatar
+                  name={chat.name}
+                  size="lg"
+                  className="bg-gradient-to-br from-primary to-primary-hover text-text-on-brand ring-0"
+                />
+              </div>
 
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <span className="truncate text-sm font-extrabold text-text-primary">
-                    {chat.name}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-sm font-extrabold text-text-primary">
+                      {chat.name}
+                    </span>
+                    {chat.isLocked && (
+                      <Lock className="h-3.5 w-3.5 shrink-0 text-primary" />
+                    )}
+                    {chat.isMuted && (
+                      <BellOff className="h-3 w-3 shrink-0 text-text-muted" />
+                    )}
+                  </div>
+
+                  <span className="shrink-0 text-xs font-medium text-text-muted">
+                    {chat.lastTime}
                   </span>
-                  {chat.isLocked && (
-                    <Lock className="h-3.5 w-3.5 shrink-0 text-primary" />
-                  )}
-                  {chat.isMuted && (
-                    <BellOff className="h-3 w-3 shrink-0 text-text-muted" />
-                  )}
                 </div>
 
-                <span className="shrink-0 text-[11px] font-medium text-text-muted">
-                  {chat.lastTime}
-                </span>
-              </div>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <p className="truncate text-xs text-text-secondary">
+                    {chat.lastMessage}
+                  </p>
 
-              <div className="mt-1 flex items-center justify-between gap-2">
-                <p className="truncate text-xs text-text-secondary">
-                  {chat.lastMessage}
-                </p>
-
-                {chat.unreadCount > 0 ? (
-                  <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-text-on-brand">
-                    {toPersianDigits(chat.unreadCount)}
-                  </span>
-                ) : (
-                  chat.lastMessageSender === 'me' && (
-                    <span className="shrink-0">
-                      <MessageStatusIcon
-                        status={chat.lastMessageStatus}
-                        tone="surface"
-                      />
+                  {chat.unreadCount > 0 ? (
+                    <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-text-on-brand">
+                      {toPersianDigits(chat.unreadCount)}
                     </span>
-                  )
-                )}
+                  ) : (
+                    chat.lastMessageSender === 'me' && (
+                      <span className="shrink-0">
+                        <MessageStatusIcon
+                          status={chat.lastMessageStatus}
+                          tone="surface"
+                        />
+                      </span>
+                    )
+                  )}
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <Card className="flex flex-col items-center gap-4 border-border bg-surface px-5 py-8 text-center">
+          {/* Lightweight Brand-Matched Dual Chat Bubbles Illustration */}
+          <div className="relative flex h-24 w-32 items-center justify-center" aria-hidden="true">
+            <span className="absolute inset-2 rounded-full bg-primary-soft/60 blur-xl" />
+            <div className="relative flex h-14 w-16 -translate-x-3 -translate-y-2 items-center justify-center rounded-2xl rounded-bl-sm bg-primary/15 text-primary ring-1 ring-primary/25 motion-safe:animate-[float-gentle_3.6s_ease-in-out_infinite] motion-reduce:animate-none">
+              <MessageCircle className="h-6 w-6" />
+            </div>
+            <div className="relative flex h-14 w-16 translate-x-3 translate-y-2 items-center justify-center rounded-2xl rounded-br-sm bg-accent-soft text-accent ring-1 ring-accent/25 shadow-xs motion-safe:animate-[float-gentle_4.2s_ease-in-out_infinite_400ms] motion-reduce:animate-none">
+              <div className="flex items-center gap-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+                <span className="h-1.5 w-1.5 rounded-full bg-accent/70" />
+                <span className="h-1.5 w-1.5 rounded-full bg-accent/45" />
               </div>
             </div>
-          </button>
-        ))}
-      </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <h2 className="text-sm font-extrabold text-text-primary sm:text-base">
+              هنوز گفتگویی شروع نشده!
+            </h2>
+            <p className="max-w-xs text-xs leading-relaxed text-text-secondary">
+              از بخش کاوش افراد هم‌فکر را پیدا کن یا با گفتگوی سریع همین الان یک هم‌صحبت جدید بساز.
+            </p>
+          </div>
+
+          <div className="flex w-full max-w-xs flex-col gap-2 pt-1 sm:flex-row">
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              onClick={() => navigate('/explore')}
+              className="h-11 w-full rounded-full sm:flex-1"
+            >
+              <Compass className="h-4 w-4" />
+              <span>رفتن به کاوش</span>
+            </Button>
+            <Button
+              type="button"
+              variant="soft"
+              size="md"
+              onClick={handleOpenQuickChat}
+              className="h-11 w-full rounded-full sm:flex-1"
+            >
+              <Zap className="h-4 w-4" />
+              <span>گفتگوی سریع</span>
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {import.meta.env.DEV && (
+        <div className="flex justify-center pt-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setPreviewEmpty((v) => !v)}
+            className="text-xs text-text-muted"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            <span>
+              {previewEmpty ? 'نمایش گفتگوهای نمونه (تست)' : 'پیش‌نمایش حالت خالی گفتگوها'}
+            </span>
+          </Button>
+        </div>
+      )}
 
       {/* Floating + FAB (Direct Public ID Chat) — portaled to body to avoid page-enter transform jump */}
       {createPortal(
@@ -271,7 +353,7 @@ export function ChatsPage() {
         className="max-w-[340px] p-4"
         title={
           <span className="inline-flex flex-wrap items-center gap-2 text-xs font-extrabold text-text-primary">
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface-elevated/80 px-2 py-0.5 text-[11px] font-extrabold text-primary">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface-elevated/80 px-2 py-0.5 text-xs font-extrabold text-primary">
               <span>{toPersianDigits(gemsCount)}</span>
               <GemIcon size={12} />
             </span>
@@ -301,14 +383,14 @@ export function ChatsPage() {
                   <p className="text-xs font-extrabold text-text-primary">
                     {opt.title}
                   </p>
-                  <p className="mt-0.5 text-[10px] text-text-secondary">
+                  <p className="mt-0.5 text-xs text-text-secondary">
                     {opt.subtitle}
                   </p>
                 </div>
               </div>
 
               <div className="flex shrink-0 items-center gap-1">
-                <span className="inline-flex items-center gap-1 rounded-full bg-surface-elevated px-2 py-0.5 text-[10px] font-extrabold text-text-primary">
+                <span className="inline-flex items-center gap-1 rounded-full bg-surface-elevated px-2 py-0.5 text-xs font-extrabold text-text-primary">
                   <span>{toPersianDigits(opt.cost)}</span>
                   <GemIcon size={11} />
                 </span>
@@ -330,7 +412,7 @@ export function ChatsPage() {
                   setQuickDialogOpen(false)
                   setGemDrawerOpen(true)
                 }}
-                className="h-7 shrink-0 rounded-lg bg-highlight-soft px-2.5 text-[11px] font-extrabold text-highlight"
+                className="h-7 shrink-0 rounded-lg bg-highlight-soft px-2.5 text-xs font-extrabold text-highlight"
               >
                 افزایش موجودی گوهر
               </Button>

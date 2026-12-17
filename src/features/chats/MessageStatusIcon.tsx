@@ -1,4 +1,4 @@
-import { Check, CircleCheck } from 'lucide-react'
+import { AlertCircle, Check, CircleCheck } from 'lucide-react'
 import type { ChatMessage } from '@/features/chats/types'
 import { cn } from '@/lib/cn'
 
@@ -9,6 +9,18 @@ export function MessageStatusIcon({
   status?: ChatMessage['status']
   tone?: 'on-brand' | 'surface'
 }) {
+  if (status === 'failed') {
+    return (
+      <span
+        title="خطا در ارسال"
+        aria-label="خطا در ارسال"
+        className="inline-flex items-center text-danger"
+      >
+        <AlertCircle className="h-3.5 w-3.5" strokeWidth={2.2} />
+      </span>
+    )
+  }
+
   if (status === 'read') {
     return (
       <span

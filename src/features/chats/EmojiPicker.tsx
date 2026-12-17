@@ -128,6 +128,7 @@ export function EmojiPicker({
 }: EmojiPickerProps) {
   const [items, setItems] = useState<RawEmojiItem[] | null>(null)
   const [recent, setRecent] = useState<string[]>(() => loadRecentEmojis())
+  const [displayedRecent, setDisplayedRecent] = useState<string[]>(() => loadRecentEmojis())
   const [activeCat, setActiveCat] = useState<string>(() =>
     loadRecentEmojis().length > 0 ? 'recent' : '0',
   )
@@ -171,16 +172,20 @@ export function EmojiPicker({
     }
 
     if (activeCat === 'recent') {
-      return recent.map((unicode) => ({ unicode, label: unicode }))
+      return displayedRecent.map((unicode) => ({ unicode, label: unicode }))
     }
 
     const groupNum = Number(activeCat)
     return items.filter((item) => item.group === groupNum)
-  }, [items, query, activeCat, recent])
+  }, [items, query, activeCat, displayedRecent])
 
   const handlePick = (emoji: string) => {
     saveRecentEmoji(emoji)
-    setRecent((prev) => [emoji, ...prev.filter((e) => e !== emoji)].slice(0, MAX_RECENT))
+    const next = [emoji, ...recent.filter((e) => e !== emoji)].slice(0, MAX_RECENT)
+    setRecent(next)
+    if (activeCat !== 'recent') {
+      setDisplayedRecent(next)
+    }
     onSelect(emoji)
   }
 
@@ -239,7 +244,12 @@ export function EmojiPicker({
                 type="button"
                 title={cat.label}
                 aria-label={cat.label}
-                onClick={() => setActiveCat(cat.id)}
+                onClick={() => {
+                  if (cat.id === 'recent') {
+                    setDisplayedRecent(recent)
+                  }
+                  setActiveCat(cat.id)
+                }}
                 className={cn(
                   'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-sm transition-colors',
                   isActive
@@ -256,7 +266,7 @@ export function EmojiPicker({
 
       {/* Active Category Label + Emoji Grid */}
       <div className={cn('overflow-y-auto p-2', maxHeightClass)}>
-        <p className="mb-1.5 px-1 text-[11px] font-bold text-text-muted">
+        <p className="mb-1.5 px-1 text-xs font-bold text-text-muted">
           {activeCategoryLabel}
         </p>
 

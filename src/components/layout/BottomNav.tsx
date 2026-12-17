@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom'
 import { cn } from '@/lib/cn'
 import { NAV_ITEMS } from '@/lib/navigation'
 import { toPersianDigits } from '@/lib/persian'
+import { useChatsMetaStore } from '@/stores/useChatsMetaStore'
 import { useNotificationsStore } from '@/stores/useNotificationsStore'
 
 /**
@@ -11,6 +12,9 @@ import { useNotificationsStore } from '@/stores/useNotificationsStore'
 export function BottomNav() {
   const unreadNotifications = useNotificationsStore(
     (state) => state.items.filter((item) => !item.isRead).length,
+  )
+  const unreadChats = useChatsMetaStore((state) =>
+    Object.values(state.unreadByChatId).reduce((sum, count) => sum + count, 0),
   )
 
   return (
@@ -23,7 +27,11 @@ export function BottomNav() {
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon
           const badgeCount =
-            item.id === 'notifications' ? unreadNotifications : item.badgeCount
+            item.id === 'notifications'
+              ? unreadNotifications
+              : item.id === 'chats'
+                ? unreadChats
+                : item.badgeCount
 
           if (item.isFeatured) {
             return (
@@ -52,7 +60,7 @@ export function BottomNav() {
                     </span>
                     <span
                       className={cn(
-                        'whitespace-nowrap text-[10px] transition-colors min-[390px]:text-[11px]',
+                        'whitespace-nowrap text-[11px] transition-colors',
                         isActive
                           ? 'font-extrabold text-highlight'
                           : 'font-semibold text-highlight/90',
@@ -87,7 +95,7 @@ export function BottomNav() {
                     </span>
 
                     {badgeCount && badgeCount > 0 ? (
-                      <span className="absolute -top-0.5 left-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-white shadow-xs">
+                      <span className="absolute -top-0.5 left-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-white shadow-xs">
                         {toPersianDigits(badgeCount)}
                       </span>
                     ) : null}
@@ -95,7 +103,7 @@ export function BottomNav() {
 
                   <span
                     className={cn(
-                      'whitespace-nowrap text-[10px] transition-colors duration-150 min-[390px]:text-[11px]',
+                      'whitespace-nowrap text-[11px] transition-colors duration-150',
                       isActive ? 'font-bold text-primary' : 'font-medium text-text-muted',
                     )}
                   >

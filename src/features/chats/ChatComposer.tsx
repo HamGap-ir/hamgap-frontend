@@ -10,8 +10,9 @@ import {
   Smile,
   X,
 } from 'lucide-react'
-import type { ChatMessage } from '@/features/chats/types'
+import type { ChatImage, ChatLocation, ChatMessage } from '@/features/chats/types'
 import { EmojiPicker } from '@/features/chats/EmojiPicker'
+import { LocationPickerModal } from '@/features/chats/LocationPickerModal'
 import { cn } from '@/lib/cn'
 import { toPersianDigits } from '@/lib/persian'
 
@@ -21,8 +22,9 @@ interface ChatComposerProps {
   editingMessage: ChatMessage | null
   onCancelContext: () => void
   onSend: (text: string) => void
+  onSendLocation?: (location: ChatLocation) => void
+  onSendImage?: (image: ChatImage) => void
   onOpenGift: () => void
-  onNotify: (msg: string) => void
 }
 
 export function ChatComposer({
@@ -31,17 +33,20 @@ export function ChatComposer({
   editingMessage,
   onCancelContext,
   onSend,
+  onSendLocation,
+  onSendImage,
   onOpenGift,
-  onNotify,
 }: ChatComposerProps) {
   const [text, setText] = useState('')
   const [showEmojis, setShowEmojis] = useState(false)
   const [showAttach, setShowAttach] = useState(false)
   const [isRecording, setIsRecording] = useState(false)
   const [recordSeconds, setRecordSeconds] = useState(0)
+  const [locationPickerOpen, setLocationPickerOpen] = useState(false)
   const [prevEditingId, setPrevEditingId] = useState<string | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const composerRef = useRef<HTMLDivElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const editingId = editingMessage?.id ?? null
   if (editingId !== prevEditingId) {
@@ -130,6 +135,25 @@ export function ChatComposer({
       className="relative shrink-0 border-t border-border/70 bg-surface/95 px-2.5 pt-2 backdrop-blur-md sm:px-3"
       style={{ paddingBottom: 'calc(0.625rem + var(--safe-bottom))' }}
     >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (!file || !file.type.startsWith('image/')) return
+          const reader = new FileReader()
+          reader.onload = () => {
+            if (typeof reader.result === 'string') {
+              onSendImage?.({ url: reader.result })
+            }
+          }
+          reader.readAsDataURL(file)
+        }}
+      />
+
       {/* Floating Attachment Popover (Photo + Gift) */}
       {showAttach && !hasText && (
         <div className="animate-fade-up absolute bottom-full left-2.5 z-30 mb-2 flex items-center gap-1 rounded-2xl border border-border bg-surface/95 p-1.5 shadow-overlay backdrop-blur-md sm:left-3 [animation-duration:140ms]">
@@ -138,7 +162,7 @@ export function ChatComposer({
             label="ارسال عکس"
             onClick={() => {
               setShowAttach(false)
-              onNotify('ارسال عکس پس از اتصال سرور فعال می‌شود')
+              fileInputRef.current?.click()
             }}
           />
           <AttachOption
@@ -146,7 +170,7 @@ export function ChatComposer({
             label="موقعیت مکانی"
             onClick={() => {
               setShowAttach(false)
-              onNotify('ارسال موقعیت مکانی به‌زودی فعال می‌شود')
+              setLocationPickerOpen(true)
             }}
           />
           <AttachOption
@@ -179,7 +203,7 @@ export function ChatComposer({
       {(replyingTo || editingMessage) && (
         <div className="animate-fade-up mb-2 flex items-center justify-between gap-2 rounded-xl border border-border/80 bg-surface-elevated/70 px-3 py-1.5 [animation-duration:140ms]">
           <div className="min-w-0 border-r-2 border-primary pr-2.5">
-            <p className="text-[11px] font-bold text-primary">
+            <p className="text-xs font-bold text-primary">
               {editingMessage
                 ? 'ویرایش پیام'
                 : `پاسخ به ${replyingTo?.sender === 'me' ? 'خودت' : peerName}`}
@@ -274,6 +298,7 @@ export function ChatComposer({
             <textarea
               ref={textareaRef}
               rows={1}
+              maxLength={1000}
               value={text}
               onChange={(e) => {
                 const next = e.target.value
@@ -336,6 +361,12 @@ export function ChatComposer({
           )}
         </div>
       )}
+
+      <LocationPickerModal
+        open={locationPickerOpen}
+        onClose={() => setLocationPickerOpen(false)}
+        onConfirm={(loc) => onSendLocation?.(loc)}
+      />
     </div>
   )
 }
@@ -367,7 +398,7 @@ function AttachOption({
       >
         <Icon className="h-4 w-4" />
       </span>
-      <span className="text-[11px] font-medium">{label}</span>
+      <span className="text-xs font-medium">{label}</span>
     </button>
   )
 }

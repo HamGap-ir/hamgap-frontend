@@ -36,7 +36,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: 'گفتگوها',
     path: '/chats',
     icon: MessageCircle,
-    badgeCount: 2,
   },
   {
     id: 'explore',

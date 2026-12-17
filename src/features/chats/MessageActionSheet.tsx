@@ -5,6 +5,7 @@ import {
   MoreHorizontal,
   Pencil,
   Reply,
+  RotateCw,
   Trash2,
 } from 'lucide-react'
 import { EmojiPicker } from '@/features/chats/EmojiPicker'
@@ -23,6 +24,8 @@ interface MessageActionSheetProps {
   onEdit: (message: ChatMessage) => void
   onSelect: (messageId: string) => void
   onDelete: (messageId: string) => void
+  onRetry?: (messageId: string) => void
+  onCancelFailed?: (messageId: string) => void
 }
 
 export function MessageActionSheet({
@@ -34,6 +37,8 @@ export function MessageActionSheet({
   onEdit,
   onSelect,
   onDelete,
+  onRetry,
+  onCancelFailed,
 }: MessageActionSheetProps) {
   const [pickerForId, setPickerForId] = useState<string | null>(null)
   const showFullPicker = Boolean(message && pickerForId === message.id)
@@ -50,6 +55,7 @@ export function MessageActionSheet({
   if (!message) return null
 
   const isMe = message.sender === 'me'
+  const isFailed = isMe && message.status === 'failed'
   const reactedSet = new Set(
     (message.reactions ?? []).filter((r) => r.reactedByMe).map((r) => r.emoji),
   )
@@ -69,43 +75,45 @@ export function MessageActionSheet({
           isMe ? 'items-start' : 'items-end',
         )}
       >
-        {/* Emoji Reaction Bar — ⋯ on the right (first in RTL) */}
-        <div className="rounded-2xl border border-border bg-surface/95 p-1.5 shadow-overlay backdrop-blur-md">
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setPickerForId((prev) => (prev === message.id ? null : message.id))}
-              aria-label="همه واکنش‌ها"
-              title="همه ایموجی‌ها"
-              className={cn(
-                'flex h-9 w-9 items-center justify-center rounded-xl text-text-secondary transition-colors hover:bg-surface-elevated',
-                showFullPicker && 'bg-primary-soft text-primary',
-              )}
-            >
-              <MoreHorizontal className="h-4 w-4" />
-            </button>
-
-            {PRIMARY_REACTIONS.map((emoji, idx) => (
+        {/* Emoji Reaction Bar — hidden for failed messages */}
+        {!isFailed && (
+          <div className="rounded-2xl border border-border bg-surface/95 p-1.5 shadow-overlay backdrop-blur-md">
+            <div className="flex items-center gap-1">
               <button
-                key={emoji}
                 type="button"
-                style={{ animationDelay: `${idx * 25}ms` }}
-                onClick={() => {
-                  onReact(message.id, emoji)
-                  onClose()
-                }}
+                onClick={() => setPickerForId((prev) => (prev === message.id ? null : message.id))}
+                aria-label="همه واکنش‌ها"
+                title="همه ایموجی‌ها"
                 className={cn(
-                  'animate-reaction-pop flex h-9 w-9 items-center justify-center rounded-xl text-lg transition-transform hover:scale-115 active:scale-95',
-                  reactedSet.has(emoji)
-                    ? 'bg-primary-soft ring-1 ring-primary/40'
-                    : 'hover:bg-surface-elevated',
+                  'flex h-9 w-9 items-center justify-center rounded-xl text-text-secondary transition-colors hover:bg-surface-elevated',
+                  showFullPicker && 'bg-primary-soft text-primary',
                 )}
               >
-                {emoji}
+                <MoreHorizontal className="h-4 w-4" />
               </button>
-            ))}
+
+              {PRIMARY_REACTIONS.map((emoji, idx) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  style={{ animationDelay: `${idx * 25}ms` }}
+                  onClick={() => {
+                    onReact(message.id, emoji)
+                    onClose()
+                  }}
+                  className={cn(
+                    'animate-reaction-pop flex h-9 w-9 items-center justify-center rounded-xl text-lg transition-transform hover:scale-115 active:scale-95',
+                    reactedSet.has(emoji)
+                      ? 'bg-primary-soft ring-1 ring-primary/40'
+                      : 'hover:bg-surface-elevated',
+                  )}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Full Unicode Emoji Picker for Reactions */}
         {showFullPicker ? (
@@ -153,7 +161,7 @@ export function MessageActionSheet({
 
               <div
                 className={cn(
-                  'mt-1 flex items-center justify-end gap-1 text-[10px]',
+                  'mt-1 flex items-center justify-end gap-1 text-xs',
                   isMe ? 'text-text-on-brand/75' : 'text-text-muted',
                 )}
               >
@@ -165,50 +173,85 @@ export function MessageActionSheet({
 
             {/* Action Menu Card */}
             <div className="w-56 overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-overlay">
-              <ActionButton
-                icon={Reply}
-                label="پاسخ"
-                onClick={() => {
-                  onReply(message)
-                  onClose()
-                }}
-              />
-              <ActionButton
-                icon={Copy}
-                label="کپی"
-                onClick={() => {
-                  onCopy(message)
-                  onClose()
-                }}
-              />
-              {isMe && (
-                <ActionButton
-                  icon={Pencil}
-                  label="ویرایش"
-                  onClick={() => {
-                    onEdit(message)
-                    onClose()
-                  }}
-                />
+              {isFailed ? (
+                <>
+                  <ActionButton
+                    icon={RotateCw}
+                    label="تلاش مجدد برای ارسال"
+                    onClick={() => {
+                      onRetry?.(message.id)
+                      onClose()
+                    }}
+                  />
+                  {message.text && (
+                    <ActionButton
+                      icon={Copy}
+                      label="کپی"
+                      onClick={() => {
+                        onCopy(message)
+                        onClose()
+                      }}
+                    />
+                  )}
+                  <div className="border-t border-border/70" />
+                  <ActionButton
+                    icon={Trash2}
+                    label="لغو ارسال"
+                    danger
+                    onClick={() => {
+                      onCancelFailed?.(message.id)
+                      onClose()
+                    }}
+                  />
+                </>
+              ) : (
+                <>
+                  <ActionButton
+                    icon={Reply}
+                    label="پاسخ"
+                    onClick={() => {
+                      onReply(message)
+                      onClose()
+                    }}
+                  />
+                  <ActionButton
+                    icon={Copy}
+                    label="کپی"
+                    onClick={() => {
+                      onCopy(message)
+                      onClose()
+                    }}
+                  />
+                  {isMe && (
+                    <ActionButton
+                      icon={Pencil}
+                      label="ویرایش"
+                      onClick={() => {
+                        onEdit(message)
+                        onClose()
+                      }}
+                    />
+                  )}
+                  <ActionButton
+                    icon={CheckSquare}
+                    label="انتخاب"
+                    onClick={() => {
+                      onSelect(message.id)
+                      onClose()
+                    }}
+                  />
+                  <div className="border-t border-border/70" />
+                  <ActionButton
+                    icon={Trash2}
+                    label="پاک کردن"
+                    danger
+                    onClick={() => {
+                      onDelete(message.id)
+                      onClose()
+                    }}
+                  />
+                </>
               )}
-              <ActionButton
-                icon={CheckSquare}
-                label="انتخاب"
-                onClick={() => {
-                  onSelect(message.id)
-                  onClose()
-                }}
-              />
-              <div className="border-t border-border/70" />
-              <ActionButton
-                icon={Trash2}
-                label="پاک کردن"
-                danger
-                onClick={() => {
-                  onDelete(message.id)
-                  onClose()
-                }}
-              />
             </div>
           </>
         )}
