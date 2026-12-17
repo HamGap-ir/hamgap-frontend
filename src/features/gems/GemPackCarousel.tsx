@@ -167,7 +167,7 @@ export function GemPackCarousel({
               )}
             >
               {pack.tag && (
-                <span className="absolute -top-2.5 rounded-full bg-accent px-2 py-0.5 text-[9px] font-extrabold text-white shadow-xs sm:text-[10px]">
+                <span className="absolute -top-2.5 rounded-full bg-accent px-2 py-0.5 text-[11px] font-extrabold text-white shadow-xs">
                   {pack.tag}
                 </span>
               )}
@@ -178,18 +178,18 @@ export function GemPackCarousel({
                 <p className="text-sm font-extrabold text-text-primary sm:text-base">
                   {toPersianDigits(pack.amount)}
                 </p>
-                <p className="text-[10px] text-text-muted">گوهر</p>
+                <p className="text-xs text-text-muted">گوهر</p>
               </div>
 
               {pack.bonus ? (
-                <Badge variant="highlight" className="px-1.5 py-0 text-[9px] sm:text-[10px]">
+                <Badge variant="highlight" className="px-1.5 py-0 text-[11px]">
                   {toPersianDigits(pack.bonus)}+ هدیه
                 </Badge>
               ) : (
-                <span className="text-[10px] text-text-muted">استاندارد</span>
+                <span className="text-xs text-text-muted">استاندارد</span>
               )}
 
-              <span className="text-[11px] font-bold text-primary sm:text-xs">
+              <span className="text-xs font-bold text-primary sm:text-xs">
                 {pack.priceShort} ت
               </span>
             </button>

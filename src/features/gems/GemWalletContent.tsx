@@ -26,12 +26,14 @@ const MIN_SEND_GEMS = 10
 interface GemWalletContentProps {
   mode: 'drawer' | 'page'
   onNavigateSubscription: () => void
+  onStartCheckout?: (params: URLSearchParams) => void
   onNotify?: (msg: string) => void
 }
 
 export function GemWalletContent({
   mode,
   onNavigateSubscription,
+  onStartCheckout,
   onNotify,
 }: GemWalletContentProps) {
   const gemsCount = useProfileStore((s) => s.gemsCount)
@@ -78,6 +80,21 @@ export function GemWalletContent({
 
   const handleBuy = (e: React.FormEvent) => {
     e.preventDefault()
+    if (onStartCheckout) {
+      const totalGems = selectedGem.amount + (selectedGem.bonus ?? 0)
+      const params = new URLSearchParams({
+        method: paymentMethod,
+        kind: 'gems',
+        title: `بسته ${toPersianDigits(totalGems)} گوهر`,
+        amount: String(selectedGem.priceToman),
+        stars: String(selectedGem.starsPrice),
+      })
+      if (selectedGem.bonus) {
+        params.set('discount', `+${toPersianDigits(selectedGem.bonus)} گوهر هدیه`)
+      }
+      onStartCheckout(params)
+      return
+    }
     const totalGems = selectedGem.amount + (selectedGem.bonus ?? 0)
     addGems(totalGems)
     const bonusText = selectedGem.bonus
@@ -171,7 +188,7 @@ export function GemWalletContent({
         </span>
         <div className="min-w-0">
           <p className="text-xs font-extrabold text-text-primary">اشتراک ویژه هم‌گپ</p>
-          <p className="mt-0.5 text-[11px] leading-snug text-text-secondary">
+          <p className="mt-0.5 text-xs leading-snug text-text-secondary">
             با خرید اشتراک ویژه، بدون محدودیت گوهر داشته باش!
           </p>
         </div>
@@ -181,7 +198,7 @@ export function GemWalletContent({
         variant="soft"
         size="sm"
         onClick={onNavigateSubscription}
-        className="shrink-0 rounded-xl border border-highlight/30 bg-highlight-soft text-[11px] font-extrabold text-highlight"
+        className="shrink-0 rounded-xl border border-highlight/30 bg-highlight-soft text-xs font-extrabold text-highlight"
       >
         <Sparkles className="h-3.5 w-3.5" />
         <span>اشتراک</span>
@@ -204,7 +221,7 @@ export function GemWalletContent({
             <p className="text-xs font-extrabold text-text-primary">
               ارسال گوهر به کاربر دیگر
             </p>
-            <p className="mt-0.5 text-[11px] text-text-secondary">
+            <p className="mt-0.5 text-xs text-text-secondary">
               انتقال از موجودی فعلی با نام کاربری
             </p>
           </div>
@@ -224,6 +241,7 @@ export function GemWalletContent({
         >
           <PublicIdInput
             id={`send-id-${mode}`}
+            autoFocus
             label="نام کاربری عمومی (Public ID)"
             value={publicId}
             onChange={setPublicId}
@@ -286,7 +304,7 @@ export function GemWalletContent({
                       block: 'nearest',
                     })
                   }}
-                  className="h-7 shrink-0 rounded-lg bg-highlight-soft px-2.5 text-[11px] font-extrabold text-highlight"
+                  className="h-7 shrink-0 rounded-lg bg-highlight-soft px-2.5 text-xs font-extrabold text-highlight"
                 >
                   افزایش موجودی گوهر
                 </Button>

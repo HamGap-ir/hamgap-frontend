@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Check,
   CreditCard,
@@ -23,10 +23,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
-import { Toast } from '@/components/ui/toast'
 import { cn } from '@/lib/cn'
 import { toPersianDigits } from '@/lib/persian'
-import { useToast } from '@/lib/useToast'
 import { useProfileStore } from '@/stores/useProfileStore'
 
 type CheckoutItem =
@@ -41,10 +39,9 @@ const PERKS = [
 ] as const
 
 export function SubscriptionPage() {
+  const navigate = useNavigate()
   const gemsCount = useProfileStore((s) => s.gemsCount)
   const subscriptionDaysLeft = useProfileStore((s) => s.subscriptionDaysLeft)
-  const addGems = useProfileStore((s) => s.addGems)
-  const extendSubscription = useProfileStore((s) => s.extendSubscription)
 
   const [selectedPlanId, setSelectedPlanId] = useState('3m')
   const [selectedGemId, setSelectedGemId] = useState('g100')
@@ -52,7 +49,6 @@ export function SubscriptionPage() {
   const [giftMode, setGiftMode] = useState<'self' | 'other'>('self')
   const [giftPublicId, setGiftPublicId] = useState('')
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'stars'>('card')
-  const { toast, showToast } = useToast(2600)
 
   const { hash } = useLocation()
 
@@ -80,35 +76,51 @@ export function SubscriptionPage() {
 
   const handleConfirmPurchase = () => {
     if (!checkout || !canConfirmCheckout) return
-    const methodLabel = paymentMethod === 'card' ? 'کارت به کارت' : 'استارز تلگرام'
-    if (giftMode === 'other') {
-      showToast(
+    const params = new URLSearchParams({
+      method: paymentMethod,
+      kind: checkout.kind === 'plan' ? 'subscription' : 'gems',
+      title:
         checkout.kind === 'plan'
-          ? `هدیه اشتراک ${checkout.plan.duration} برای @${cleanedGiftId} (${methodLabel}) ثبت شد`
-          : `هدیه ${toPersianDigits(checkout.pack.amount)} گوهر برای @${cleanedGiftId} (${methodLabel}) ثبت شد`,
-      )
-    } else if (checkout.kind === 'plan') {
-      extendSubscription(checkout.plan.days)
-      showToast(`اشتراک ${checkout.plan.duration} با ${methodLabel} فعال شد`)
-    } else {
-      addGems(checkout.pack.amount + (checkout.pack.bonus ?? 0))
-      showToast(`بسته ${toPersianDigits(checkout.pack.amount)} گوهری اضافه شد`)
+          ? `اشتراک ویژه ${checkout.plan.duration}`
+          : `بسته ${toPersianDigits(checkout.pack.amount + (checkout.pack.bonus ?? 0))} گوهر`,
+      amount: String(
+        checkout.kind === 'plan'
+          ? checkout.plan.priceToman
+          : checkout.pack.priceToman,
+      ),
+      stars: String(
+        checkout.kind === 'plan'
+          ? checkout.plan.starsPrice
+          : checkout.pack.starsPrice,
+      ),
+    })
+    if (checkout.kind === 'plan') {
+      if (checkout.plan.discount) {
+        params.set('discount', checkout.plan.discount)
+      }
+      if (checkout.plan.originalPriceToman) {
+        params.set('originalAmount', String(checkout.plan.originalPriceToman))
+      }
+    } else if (checkout.pack.bonus) {
+      params.set('discount', `+${toPersianDigits(checkout.pack.bonus)} گوهر هدیه`)
+    }
+    if (giftMode === 'other' && cleanedGiftId) {
+      params.set('giftTo', cleanedGiftId)
     }
     setCheckout(null)
+    navigate(`/payment/checkout?${params.toString()}`)
   }
 
   return (
     <div className="relative flex flex-col gap-5">
-      {/* Toast Pill */}
-      <Toast message={toast} />
       {/* Status Pills */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-highlight/30 bg-highlight-soft/60 px-2.5 py-1 text-[11px] font-bold text-text-primary">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-highlight/30 bg-highlight-soft/60 px-2.5 py-1 text-xs font-bold text-text-primary">
           <Crown className="h-3.5 w-3.5 text-highlight" />
           <span>{toPersianDigits(subscriptionDaysLeft)} روز اشتراک مانده</span>
         </span>
 
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] font-bold text-text-primary">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-bold text-text-primary">
           <GemIcon size={14} />
           <span>موجودی: {toPersianDigits(gemsCount)} گوهر</span>
         </span>
@@ -126,7 +138,7 @@ export function SubscriptionPage() {
           با اشتراک ویژه هم‌گپ، بدون محدودیت کاوش کن و زودتر به مچ‌های واقعی برس.
         </p>
 
-        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-highlight/35 bg-surface px-3 py-1 text-[11px] font-bold text-highlight shadow-2xs">
+        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-highlight/35 bg-surface px-3 py-1 text-xs font-bold text-highlight shadow-2xs">
           <Gift className="h-3.5 w-3.5" />
           <span>هدیه اولین خرید: {toPersianDigits(25)}+ گوهر رایگان</span>
           <GemIcon size={13} />
@@ -153,7 +165,7 @@ export function SubscriptionPage() {
                 {plan.tag && (
                   <span
                     className={cn(
-                      'absolute -top-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-xs',
+                      'absolute -top-2.5 rounded-full px-2.5 py-0.5 text-xs font-extrabold text-white shadow-xs',
                       isSelected ? 'bg-highlight' : 'bg-primary',
                     )}
                   >
@@ -169,15 +181,15 @@ export function SubscriptionPage() {
                   <p className="text-sm font-extrabold text-primary sm:text-base">
                     {plan.priceShort}
                   </p>
-                  <p className="text-[10px] text-text-muted">تومان</p>
+                  <p className="text-xs text-text-muted">تومان</p>
                 </div>
 
                 {plan.discount ? (
-                  <Badge variant="accent" className="px-2 py-0 text-[10px]">
+                  <Badge variant="accent" className="px-2 py-0 text-[11px]">
                     {plan.discount}
                   </Badge>
                 ) : (
-                  <span className="text-[10px] text-text-muted">{plan.perMonth}</span>
+                  <span className="text-xs text-text-muted">{plan.perMonth}</span>
                 )}
               </button>
             )
@@ -192,7 +204,7 @@ export function SubscriptionPage() {
           {`فعالسازی اشتراک ${selectedPlan.duration} — ${selectedPlan.priceLabel}`}
         </ShineButton>
 
-        <p className="text-center text-[11px] text-text-muted">
+        <p className="text-center text-xs text-text-muted">
           فعالسازی آنی • پرداخت امن • بدون تمدید خودکار
         </p>
       </section>
@@ -210,7 +222,7 @@ export function SubscriptionPage() {
                 <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
                   <Icon className="h-3 w-3" />
                 </span>
-                <span className="text-[11px] leading-relaxed text-text-secondary sm:text-xs">
+                <span className="text-xs leading-relaxed text-text-secondary sm:text-xs">
                   {perk.text}
                 </span>
               </li>
@@ -313,6 +325,7 @@ export function SubscriptionPage() {
               {giftMode === 'other' && (
                 <PublicIdInput
                   id="subscription-gift-public-id"
+                  autoFocus
                   value={giftPublicId}
                   onChange={setGiftPublicId}
                   matchedUser={findPublicUserExact(giftPublicId)}

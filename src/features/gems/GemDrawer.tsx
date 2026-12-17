@@ -28,6 +28,10 @@ export function GemDrawer() {
           setGemDrawerOpen(false)
           navigate('/subscription')
         }}
+        onStartCheckout={(params) => {
+          setGemDrawerOpen(false)
+          navigate(`/payment/checkout?${params.toString()}`)
+        }}
       />
     </Sheet>
   )

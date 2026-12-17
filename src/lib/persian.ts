@@ -15,3 +15,10 @@ export function toLatinDigits(value: string): string {
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
 }
+
+/**
+ * Formats a numeric toman amount with Persian thousands separators and unit.
+ */
+export function formatToman(amount: number): string {
+  return `${toPersianDigits(Math.round(amount).toLocaleString('en-US')).replace(/,/g, '٬')} تومان`
+}
