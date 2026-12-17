@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { FloatPortal } from "@/components/ui/float-portal";
 import { useFloat } from "@/lib/float";
@@ -19,6 +19,8 @@ export interface ComboboxProps {
   disabled?: boolean;
   /** Only values from `options`: on blur, free text snaps to a matching option or reverts. */
   strict?: boolean;
+  /** Shows a clear (X) button and allows resetting back to an empty string. */
+  clearable?: boolean;
   "aria-label"?: string;
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
@@ -44,6 +46,7 @@ export function Combobox({
   name,
   disabled,
   strict,
+  clearable,
   ...aria
 }: ComboboxProps) {
   const [query, setQuery] = React.useState(value);
@@ -114,7 +117,11 @@ export function Combobox({
           value={query}
           placeholder={placeholder}
           onChange={(e) => {
-            setQuery(e.target.value);
+            const nextVal = e.target.value;
+            setQuery(nextVal);
+            if (clearable && nextVal.trim() === "" && value !== "") {
+              onChange?.("");
+            }
             setOpen(true);
             setIndex(0);
           }}
@@ -131,7 +138,20 @@ export function Combobox({
           }}
           className="h-full min-w-0 flex-1 bg-transparent pe-1 text-xs leading-8 outline-none placeholder:text-muted-foreground/70 disabled:cursor-not-allowed sm:text-sm"
         />
-        <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")} />
+        {clearable && query && !disabled && (
+          <button
+            type="button"
+            aria-label="پاک کردن انتخاب"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              pick("");
+            }}
+            className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-elevated hover:text-text-primary"
+          >
+            <X className="size-3.5" />
+          </button>
+        )}
+        <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
       </div>
       {name && <input type="hidden" name={name} value={value} />}
       <FloatPortal open={open} mounted={mounted} style={style} theme={theme} panelRef={panel} className="fixed z-50">

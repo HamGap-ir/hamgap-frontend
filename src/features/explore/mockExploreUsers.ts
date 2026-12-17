@@ -35,6 +35,7 @@ export interface ExploreCandidate {
   bio: string
   isVerified?: boolean
   isPremium?: boolean
+  photos?: string[]
   traits: ExploreTrait[]
   attributes: ExploreAttributes
   personality: ExplorePersonality
@@ -54,6 +55,7 @@ export const MOCK_EXPLORE_CANDIDATES: readonly ExploreCandidate[] = [
     bio: 'علاقه‌مند به طراحی مینیمال، کافه‌گردی، موسیقی آرام و گفتگوهای عمیق درباره زندگی و تکنولوژی.',
     isVerified: true,
     isPremium: true,
+    photos: ['/avatar-male.jpg', '/avatar-female.jpg'],
     traits: [
       { label: 'همه‌چیزخوار', icon: 'leaf' },
       { label: 'آشنایی جدی', icon: 'target' },
@@ -160,6 +162,7 @@ export const MOCK_EXPLORE_CANDIDATES: readonly ExploreCandidate[] = [
     bio: 'گرافیست و علاقه‌مند به نقاشی، کافه و پادکست‌های روانشناسی. دنبال آشنایی با آدم‌های خوش‌فکر.',
     isVerified: true,
     isPremium: true,
+    photos: ['/avatar-male.jpg', '/avatar-female.jpg'],
     traits: [
       { label: 'گیاه‌خوار', icon: 'leaf' },
       { label: 'آشنایی جدی', icon: 'target' },

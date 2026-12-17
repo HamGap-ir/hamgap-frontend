@@ -16,6 +16,7 @@ export interface ProfileAttributes {
 export interface UserProfileData {
   fullName: string
   publicId: string
+  photos: string[]
   gender: 'male' | 'female'
   birthDate: Date | null
   birthDateLocked: boolean
@@ -28,13 +29,26 @@ export interface UserProfileData {
   attributes: ProfileAttributes
 }
 
+const TERMS_STORAGE_KEY = 'hamgap:terms-accepted'
+
+function readInitialTermsAccepted(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage.getItem(TERMS_STORAGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 interface ProfileState extends UserProfileData {
+  termsAccepted: boolean
   isProfileComplete: boolean
   isUnderageLocked: boolean
   gemDrawerOpen: boolean
   gemsCount: number
   subscriptionDaysLeft: number
   personalityResult: BfiResult | null
+  acceptTerms: () => void
+  resetTermsGate: () => void
   setProfileComplete: (value: boolean) => void
   toggleProfileComplete: () => void
   setUnderageLocked: (value: boolean) => void
@@ -47,6 +61,7 @@ interface ProfileState extends UserProfileData {
 }
 
 export const useProfileStore = create<ProfileState>((set) => ({
+  termsAccepted: readInitialTermsAccepted(),
   isProfileComplete: false,
   isUnderageLocked: false,
   gemDrawerOpen: false,
@@ -56,6 +71,7 @@ export const useProfileStore = create<ProfileState>((set) => ({
 
   fullName: 'علی بیات',
   publicId: 'ali_bayat',
+  photos: [],
   gender: 'male',
   birthDate: null,
   birthDateLocked: false,
@@ -76,6 +92,22 @@ export const useProfileStore = create<ProfileState>((set) => ({
     job: 'توسعه‌دهنده فرانت‌اند',
   },
 
+  acceptTerms: () => {
+    try {
+      window.localStorage.setItem(TERMS_STORAGE_KEY, '1')
+    } catch {
+      // ignore storage quota errors
+    }
+    set({ termsAccepted: true })
+  },
+  resetTermsGate: () => {
+    try {
+      window.localStorage.removeItem(TERMS_STORAGE_KEY)
+    } catch {
+      // ignore storage errors
+    }
+    set({ termsAccepted: false })
+  },
   setProfileComplete: (value) => set({ isProfileComplete: value }),
   toggleProfileComplete: () =>
     set((state) => ({ isProfileComplete: !state.isProfileComplete })),
@@ -96,9 +128,13 @@ export const useProfileStore = create<ProfileState>((set) => ({
         ? JALALI_MONTHS[toJalali(nextBirthDate).jm - 1] ?? state.birthMonth
         : state.birthMonth
 
+      // TODO(owner): grant profile completion reward server-side
+      const completionBonus = !state.isProfileComplete && data.birthDate === undefined ? 30 : 0
+
       return {
         ...state,
         ...data,
+        gemsCount: state.gemsCount + completionBonus,
         birthDate: nextBirthDate,
         birthDateLocked: state.birthDateLocked || Boolean(nextBirthDate),
         age: computedAge,

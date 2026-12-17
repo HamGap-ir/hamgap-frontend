@@ -10,8 +10,8 @@ import {
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
-import { BoyAvatarIcon, GirlAvatarIcon } from '@/components/icons/GenderIcons'
 import { AddressPicker, type AddressValue } from '@/components/ui/address-picker'
+import { ProfilePhotosSection } from '@/features/profile/ProfilePhotosSection'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Combobox } from '@/components/ui/combobox'
@@ -50,6 +50,7 @@ export function ProfileEditPage() {
       isProfileComplete: s.isProfileComplete,
       fullName: s.fullName,
       publicId: s.publicId,
+      photos: s.photos,
       province: s.province,
       city: s.city,
       coords: s.coords,
@@ -66,6 +67,7 @@ export function ProfileEditPage() {
   const [editingName, setEditingName] = useState(false)
   const [publicId, setPublicId] = useState(store.publicId)
   const [publicIdError, setPublicIdError] = useState<string | undefined>()
+  const [photos, setPhotos] = useState<string[]>(store.photos)
 
   const [address, setAddress] = useState<AddressValue>({
     province: store.province,
@@ -76,14 +78,20 @@ export function ProfileEditPage() {
     store.coords ? 'success' : 'idle',
   )
   const [bio, setBio] = useState(store.bio)
-  const [goal, setGoal] = useState(store.attributes.goal)
-  const [orientation, setOrientation] = useState(store.attributes.orientation)
-  const [height, setHeight] = useState(store.attributes.height)
-  const [weight, setWeight] = useState(store.attributes.weight)
-  const [religion, setReligion] = useState(store.attributes.religion)
-  const [diet, setDiet] = useState(store.attributes.diet)
-  const [education, setEducation] = useState(store.attributes.education)
-  const [job, setJob] = useState(store.attributes.job)
+  const [goal, setGoal] = useState(store.isProfileComplete ? store.attributes.goal : '')
+  const [orientation, setOrientation] = useState(
+    store.isProfileComplete ? store.attributes.orientation : '',
+  )
+  const [height, setHeight] = useState(store.isProfileComplete ? store.attributes.height : '')
+  const [weight, setWeight] = useState(store.isProfileComplete ? store.attributes.weight : '')
+  const [religion, setReligion] = useState(
+    store.isProfileComplete ? store.attributes.religion : '',
+  )
+  const [diet, setDiet] = useState(store.isProfileComplete ? store.attributes.diet : '')
+  const [education, setEducation] = useState(
+    store.isProfileComplete ? store.attributes.education : '',
+  )
+  const [job, setJob] = useState(store.isProfileComplete ? store.attributes.job : '')
 
   const handleGetLocation = () => {
     if (!navigator.geolocation) {
@@ -117,6 +125,7 @@ export function ProfileEditPage() {
     store.saveProfile({
       fullName: fullName.trim() || store.fullName,
       publicId: cleanedPublicId.toLowerCase(),
+      photos,
       province: address.province || store.province,
       city: address.city || store.city,
       coords,
@@ -158,11 +167,14 @@ export function ProfileEditPage() {
       {/* 1. Identity Banner (Name editable, gender & age fixed) */}
       <Card className="flex items-center justify-between gap-3 p-3.5 sm:p-4">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          {store.gender === 'male' ? (
-            <BoyAvatarIcon className="h-11 w-11 shrink-0" />
-          ) : (
-            <GirlAvatarIcon className="h-11 w-11 shrink-0" />
-          )}
+          <img
+            src={
+              photos[0] ??
+              (store.gender === 'male' ? '/avatar-male.jpg' : '/avatar-female.jpg')
+            }
+            alt={fullName.trim() || store.fullName}
+            className="h-12 w-12 shrink-0 rounded-full border border-border object-cover"
+          />
           <div className="min-w-0 flex-1">
             {editingName ? (
               <div className="flex items-center gap-1.5">
@@ -207,7 +219,10 @@ export function ProfileEditPage() {
         </div>
       </Card>
 
-      {/* 2. Optional Public ID */}
+      {/* 2. Profile Photos */}
+      <ProfilePhotosSection photos={photos} onChange={setPhotos} />
+
+      {/* 3. Optional Public ID */}
       <Card className="flex min-w-0 flex-col gap-2.5 p-3.5 sm:p-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -291,12 +306,12 @@ export function ProfileEditPage() {
         />
 
         {gpsStatus === 'success' && coords && (
-          <p className="text-[11px] font-medium text-success">
+          <p className="text-xs font-medium text-success">
             نزدیک‌ترین شهر از روی موقعیت شما انتخاب شد: {address.province}، {address.city}
           </p>
         )}
         {gpsStatus === 'error' && (
-          <p className="text-[11px] text-danger">
+          <p className="text-xs text-danger">
             دسترسی به GPS امکان‌پذیر نبود؛ استان و شهر را دستی انتخاب کنید.
           </p>
         )}
@@ -321,11 +336,11 @@ export function ProfileEditPage() {
         />
       </Card>
 
-      {/* 5. Optional Attributes with VibeFarsi Comboboxes */}
+      {/* 5. Optional Attributes with Comboboxes */}
       <Card className="flex min-w-0 flex-col gap-3.5 p-3.5 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-extrabold text-text-primary">ویژگی‌های فردی</h2>
-          <span className="text-[11px] text-text-muted">همه موارد اختیاری هستند</span>
+          <span className="text-xs text-text-muted">همه موارد اختیاری هستند</span>
         </div>
 
         <Field label="هدف از عضویت" htmlFor="attr-goal" className="min-w-0">
@@ -334,7 +349,9 @@ export function ProfileEditPage() {
             options={GOAL_OPTIONS}
             value={goal}
             onChange={setGoal}
-            placeholder="انتخاب هدف از عضویت..."
+            clearable
+            strict
+            placeholder="انتخاب نشده"
           />
         </Field>
 
@@ -344,7 +361,9 @@ export function ProfileEditPage() {
             options={ORIENTATION_OPTIONS}
             value={orientation}
             onChange={setOrientation}
-            placeholder="انتخاب گرایش جنسی..."
+            clearable
+            strict
+            placeholder="انتخاب نشده"
           />
         </Field>
 
@@ -379,7 +398,9 @@ export function ProfileEditPage() {
             options={DIET_OPTIONS}
             value={diet}
             onChange={setDiet}
-            placeholder="انتخاب رژیم غذایی..."
+            clearable
+            strict
+            placeholder="انتخاب نشده"
           />
         </Field>
 
@@ -388,7 +409,7 @@ export function ProfileEditPage() {
             id="attr-religion"
             value={religion}
             onChange={(e) => setReligion(e.target.value)}
-            placeholder="اختیاری"
+            placeholder="مثلاً اسلام"
           />
         </Field>
 

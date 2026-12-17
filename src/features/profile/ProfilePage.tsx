@@ -16,8 +16,11 @@ import {
   Leaf,
   MapPin,
   MoonStar,
+  Receipt,
   Ruler,
   Scale,
+  Settings,
+  ShieldAlert,
   ShieldCheck,
   Target,
   X,
@@ -30,6 +33,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { PhotoLightbox } from '@/components/ui/photo-lightbox'
 import { PremiumAvatarRing } from '@/components/ui/premium-avatar-ring'
 import { Progress } from '@/components/ui/progress'
 import { Textarea } from '@/components/ui/textarea'
@@ -47,9 +51,10 @@ interface ProfileAttribute {
 
 const MOCK_PROFILE = {
   completionPercent: 25,
+  completionRewardGems: 30, // TODO(owner): finalize profile completion reward on backend
   verificationRewardGems: 50,
   personalityRewardGems: 20,
-  likesCount: 0,
+  likesCount: 3,
 }
 
 export function ProfilePage() {
@@ -60,6 +65,7 @@ export function ProfilePage() {
   const [editingPublicId, setEditingPublicId] = useState(false)
   const [publicIdDraft, setPublicIdDraft] = useState('')
   const [publicIdError, setPublicIdError] = useState<string | undefined>()
+  const [galleryOpen, setGalleryOpen] = useState(false)
   const { toast, showToast } = useToast(2200)
   const {
     isProfileComplete,
@@ -68,6 +74,7 @@ export function ProfilePage() {
     personalityResult,
     fullName,
     publicId,
+    photos,
     gender,
     age,
     province,
@@ -76,6 +83,7 @@ export function ProfilePage() {
     attributes,
     saveProfile,
     toggleProfileComplete,
+    resetTermsGate,
   } = useProfileStore(
     useShallow((s) => ({
       isProfileComplete: s.isProfileComplete,
@@ -84,6 +92,7 @@ export function ProfilePage() {
       personalityResult: s.personalityResult,
       fullName: s.fullName,
       publicId: s.publicId,
+      photos: s.photos,
       gender: s.gender,
       age: s.age,
       province: s.province,
@@ -92,6 +101,7 @@ export function ProfilePage() {
       attributes: s.attributes,
       saveProfile: s.saveProfile,
       toggleProfileComplete: s.toggleProfileComplete,
+      resetTermsGate: s.resetTermsGate,
     })),
   )
 
@@ -125,33 +135,51 @@ export function ProfilePage() {
           <h1 className="text-lg font-extrabold text-text-primary">حساب کاربری</h1>
           <p className="text-xs text-text-secondary">مدیریت پروفایل و اطلاعات شما در هم‌گپ</p>
         </div>
-        {isProfileComplete && (
+        <div className="flex items-center gap-2">
           <Button
-            variant="primary"
-            size="md"
-            onClick={() => navigate('/profile/edit')}
-            className="group text-xs"
+            variant="soft"
+            size="icon"
+            onClick={() => navigate('/settings')}
+            aria-label="تنظیمات"
+            className="h-9 w-9 rounded-xl"
           >
-            <Edit3 className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-rotate-12" />
-            <span>ویرایش پروفایل</span>
+            <Settings className="h-4 w-4" />
           </Button>
-        )}
+          {isProfileComplete && (
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => navigate('/profile/edit')}
+              className="group text-xs"
+            >
+              <Edit3 className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-rotate-12" />
+              <span>ویرایش پروفایل</span>
+            </Button>
+          )}
+        </div>
       </header>
 
       <Card className="relative p-3.5 sm:p-4">
         <div className="flex items-start justify-between gap-2.5 sm:gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-3.5">
-            <PremiumAvatarRing isPremium={isPremium} isVerified={previewVerified}>
-              <img
-                src={gender === 'male' ? '/avatar-male.jpg' : '/avatar-female.jpg'}
-                alt={fullName}
-                className={
-                  isPremium
-                    ? 'h-13 w-13 rounded-full object-cover sm:h-16 sm:w-16'
-                    : 'h-13 w-13 rounded-full border-2 border-primary object-cover sm:h-16 sm:w-16'
-                }
-              />
-            </PremiumAvatarRing>
+            <button
+              type="button"
+              onClick={() => setGalleryOpen(true)}
+              aria-label="مشاهده تصاویر پروفایل"
+              className="shrink-0 rounded-full transition-transform active:scale-95"
+            >
+              <PremiumAvatarRing isPremium={isPremium} isVerified={previewVerified}>
+                <img
+                  src={photos[0] ?? (gender === 'male' ? '/avatar-male.jpg' : '/avatar-female.jpg')}
+                  alt={fullName}
+                  className={
+                    isPremium
+                      ? 'h-13 w-13 rounded-full object-cover sm:h-16 sm:w-16'
+                      : 'h-13 w-13 rounded-full border-2 border-primary object-cover sm:h-16 sm:w-16'
+                  }
+                />
+              </PremiumAvatarRing>
+            </button>
 
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -159,7 +187,7 @@ export function ProfilePage() {
                   {fullName}
                 </h2>
                 {isPremium && (
-                  <span className="relative inline-flex items-center gap-1 overflow-hidden rounded-full bg-gradient-to-l from-[#FDE68A] via-[#F4B942] to-[#D97706] px-2 py-0.5 text-[10px] font-extrabold text-[#1C1917] shadow-[0_2px_10px_rgba(244,185,66,0.35)]">
+                  <span className="relative inline-flex items-center gap-1 overflow-hidden rounded-full bg-gradient-to-l from-[#FDE68A] via-[#F4B942] to-[#D97706] px-2 py-0.5 text-xs font-extrabold text-[#1C1917] shadow-[0_2px_10px_rgba(244,185,66,0.35)]">
                     <span
                       aria-hidden
                       className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent"
@@ -181,14 +209,14 @@ export function ProfilePage() {
                     </Badge>
                   )}
                   {locationLabel && (
-                    <div className="flex items-center gap-1 text-[11px] text-text-secondary sm:text-xs">
+                    <div className="flex items-center gap-1 text-xs text-text-secondary sm:text-xs">
                       <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
                       <span className="truncate">{locationLabel}</span>
                     </div>
                   )}
                 </div>
               ) : (
-                <p className="text-[11px] leading-relaxed text-text-muted sm:text-xs">
+                <p className="text-xs leading-relaxed text-text-muted sm:text-xs">
                   سن و سایر اطلاعات پس از تکمیل پروفایل نمایش داده می‌شود
                 </p>
               )}
@@ -214,13 +242,19 @@ export function ProfilePage() {
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-extrabold text-text-primary">تکمیل پروفایل</span>
-              <Badge variant="primary">{toPersianDigits(MOCK_PROFILE.completionPercent)}٪</Badge>
+              <div className="flex items-center gap-1.5">
+                <Badge variant="highlight" className="gap-1 px-2 py-0.5 text-xs">
+                  <span>{toPersianDigits(MOCK_PROFILE.completionRewardGems)}+</span>
+                  <GemIcon size={13} />
+                </Badge>
+                <Badge variant="primary">{toPersianDigits(MOCK_PROFILE.completionPercent)}٪</Badge>
+              </div>
             </div>
 
             <Progress value={MOCK_PROFILE.completionPercent} />
 
             <p className="text-xs leading-relaxed text-text-secondary">
-              برای باز شدن بخش کاوش، دریافت گوهرها و گفتگو با افراد هم‌فکر، ابتدا پروفایلت را تکمیل کن.
+              {`برای باز شدن بخش کاوش، گفتگو و دریافت ${toPersianDigits(MOCK_PROFILE.completionRewardGems)} گوهر هدیه، ابتدا پروفایلت را تکمیل کن.`}
             </p>
 
             <Button
@@ -236,44 +270,7 @@ export function ProfilePage() {
         </Card>
       ) : (
         <>
-          <Card>
-            <CardHeader className="mb-2 flex items-center justify-between gap-2">
-              <CardTitle>شناسه عمومی</CardTitle>
-              {!editingPublicId && (
-                <div className="flex items-center gap-1.5">
-                  {publicId && (
-                    <Button
-                      type="button"
-                      variant="soft"
-                      size="icon"
-                      aria-label="کپی شناسه عمومی"
-                      onClick={() => {
-                        void navigator.clipboard?.writeText(`@${publicId}`)
-                        showToast('شناسه عمومی کپی شد')
-                      }}
-                      className="h-7 w-7 rounded-lg"
-                    >
-                      <Copy className="h-3.5 w-3.5" />
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    variant="soft"
-                    size="icon"
-                    aria-label="ویرایش سریع شناسه عمومی"
-                    onClick={() => {
-                      setPublicIdDraft(publicId)
-                      setPublicIdError(undefined)
-                      setEditingPublicId(true)
-                    }}
-                    className="h-7 w-7 rounded-lg"
-                  >
-                    <Edit3 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              )}
-            </CardHeader>
-
+          <Card className="p-3.5 sm:p-4">
             {editingPublicId ? (
               <div className="flex flex-col gap-2.5">
                 <div className="relative flex items-center">
@@ -339,24 +336,72 @@ export function ProfilePage() {
                   </Button>
                 </div>
               </div>
-            ) : publicId ? (
-              <div className="flex items-center justify-between gap-2">
+            ) : (
+              <div className="flex items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={() => {
-                    void navigator.clipboard?.writeText(`@${publicId}`)
-                    showToast('شناسه عمومی کپی شد')
+                    if (publicId) {
+                      void navigator.clipboard?.writeText(`@${publicId}`)
+                      showToast('شناسه عمومی کپی شد')
+                    } else {
+                      setPublicIdDraft('')
+                      setPublicIdError(undefined)
+                      setEditingPublicId(true)
+                    }
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-surface-elevated/70 px-2.5 py-1 font-mono text-xs font-bold text-primary transition-colors hover:bg-primary-soft"
+                  className="min-w-0 flex-1 text-start"
                 >
-                  <span dir="ltr">@{publicId}</span>
+                  <p
+                    className={
+                      publicId
+                        ? 'truncate text-start text-sm font-extrabold text-text-primary'
+                        : 'truncate text-start text-sm font-bold text-text-muted'
+                    }
+                  >
+                    {publicId ? (
+                      <span dir="ltr" className="inline-block">
+                        @{publicId}
+                      </span>
+                    ) : (
+                      'تنظیم نشده'
+                    )}
+                  </p>
+                  <p className="mt-0.5 text-start text-xs text-text-muted">شناسه عمومی</p>
                 </button>
-                <span className="text-xs text-text-muted">برای هدیه و گفتگوی مستقیم</span>
+
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {publicId && (
+                    <Button
+                      type="button"
+                      variant="soft"
+                      size="icon"
+                      aria-label="کپی شناسه عمومی"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(`@${publicId}`)
+                        showToast('شناسه عمومی کپی شد')
+                      }}
+                      className="h-9 w-9 rounded-xl"
+                    >
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="soft"
+                    size="icon"
+                    aria-label="ویرایش شناسه عمومی"
+                    onClick={() => {
+                      setPublicIdDraft(publicId)
+                      setPublicIdError(undefined)
+                      setEditingPublicId(true)
+                    }}
+                    className="h-9 w-9 rounded-xl"
+                  >
+                    <Edit3 className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
-            ) : (
-              <p className="text-xs text-text-muted">
-                هنوز شناسه عمومی تنظیم نشده است؛ برای دریافت هدیه یا گفتگوی مستقیم می‌توانید اضافه کنید.
-              </p>
             )}
           </Card>
 
@@ -380,7 +425,7 @@ export function ProfilePage() {
                       <div className="flex items-center gap-1.5">
                         <p className="text-xs font-bold text-text-primary sm:text-sm">احراز هویت</p>
                       </div>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-text-secondary sm:text-xs">
+                      <p className="mt-0.5 text-xs leading-relaxed text-text-secondary sm:text-xs">
                         {`با تایید عکس یا ویدیوی واقعی خود، تیک آبی تایید هویت بگیرید و ${toPersianDigits(MOCK_PROFILE.verificationRewardGems)} گوهر جایزه دریافت کنید!`}
                       </p>
                     </div>
@@ -418,11 +463,11 @@ export function ProfilePage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <p className="text-xs font-bold text-text-primary sm:text-sm">آزمون تیپ شخصیتی</p>
-                          <Badge variant="primary" className="text-[10px]">
+                          <Badge variant="primary" className="text-[11px]">
                             {toPersianDigits(15)} سوال
                           </Badge>
                         </div>
-                        <p className="mt-0.5 text-[11px] leading-relaxed text-text-secondary sm:text-xs">
+                        <p className="mt-0.5 text-xs leading-relaxed text-text-secondary sm:text-xs">
                           {`هم‌فکرهایت را دقیق‌تر پیدا کن و ${toPersianDigits(MOCK_PROFILE.personalityRewardGems)} گوهر جایزه بگیر!`}
                         </p>
                       </div>
@@ -446,11 +491,11 @@ export function ProfilePage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <p className="text-xs font-bold text-text-primary sm:text-sm">آزمون تیپ شخصیتی</p>
-                        <Badge variant="primary" className="text-[10px]">
+                        <Badge variant="primary" className="text-[11px]">
                           {toPersianDigits(15)} سوال
                         </Badge>
                       </div>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-text-secondary sm:text-xs">
+                      <p className="mt-0.5 text-xs leading-relaxed text-text-secondary sm:text-xs">
                         {`هم‌فکرهایت را دقیق‌تر پیدا کن و ${toPersianDigits(MOCK_PROFILE.personalityRewardGems)} گوهر جایزه بگیر!`}
                       </p>
                     </div>
@@ -502,24 +547,31 @@ export function ProfilePage() {
                 <GemIcon size={22} />
               </span>
               <div className="min-w-0">
-                <p className="text-[11px] text-text-muted sm:text-xs">گوهرها</p>
+                <p className="text-xs text-text-muted sm:text-xs">گوهرها</p>
                 <p className="text-sm font-extrabold text-text-primary sm:text-base">
                   {toPersianDigits(gemsCount)}
                 </p>
               </div>
             </Card>
 
-            <Card className="flex min-w-0 items-center gap-2.5 p-3 sm:gap-3 sm:p-3.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent sm:h-10 sm:w-10">
-                <Heart className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[11px] text-text-muted sm:text-xs">پسندها</p>
-                <p className="text-sm font-extrabold text-text-primary sm:text-base">
-                  {toPersianDigits(MOCK_PROFILE.likesCount)}
-                </p>
+            <button
+              type="button"
+              onClick={() => navigate('/likes')}
+              className="flex min-w-0 items-center justify-between gap-2 rounded-2xl border border-border bg-surface p-3 text-start shadow-xs transition-colors hover:border-accent/40 hover:bg-surface-elevated/50 active:scale-[0.98] sm:p-3.5"
+            >
+              <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent sm:h-10 sm:w-10">
+                  <Heart className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs text-text-muted sm:text-xs">پسندها</p>
+                  <p className="text-sm font-extrabold text-text-primary sm:text-base">
+                    {toPersianDigits(MOCK_PROFILE.likesCount)}
+                  </p>
+                </div>
               </div>
-            </Card>
+              <ChevronLeft className="h-4 w-4 shrink-0 text-text-muted" />
+            </button>
           </section>
 
           <Card>
@@ -548,6 +600,7 @@ export function ProfilePage() {
                   value={bioDraft}
                   onChange={(e) => setBioDraft(e.target.value)}
                   maxLength={250}
+                  showCount
                   rows={3}
                   autoFocus
                   placeholder="درباره خودت بنویس..."
@@ -600,10 +653,10 @@ export function ProfilePage() {
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0 text-primary sm:h-4 sm:w-4" />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[10px] text-text-muted sm:text-[11px]">
+                        <p className="truncate text-xs text-text-muted">
                           {attr.label}
                         </p>
-                        <p className="truncate text-[11px] font-semibold text-text-primary sm:text-xs">
+                        <p className="truncate text-xs font-semibold text-text-primary sm:text-xs">
                           {attr.value}
                         </p>
                       </div>
@@ -620,13 +673,30 @@ export function ProfilePage() {
         </>
       )}
 
+      {/* Mobile Settings Row */}
+      <button
+        type="button"
+        onClick={() => navigate('/settings')}
+        className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3 text-start shadow-xs transition-colors hover:bg-surface-elevated/70 active:scale-[0.99] md:hidden"
+      >
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-surface-elevated text-text-secondary">
+            <Settings className="h-4 w-4" />
+          </span>
+          <span className="text-xs font-bold text-text-primary sm:text-sm">
+            تنظیمات
+          </span>
+        </div>
+        <ChevronLeft className="h-4 w-4 shrink-0 text-text-muted" />
+      </button>
+
       {import.meta.env.DEV && (
         <div className="flex flex-wrap justify-center gap-2 pt-1">
           <Button
             variant="ghost"
             size="sm"
             onClick={toggleProfileComplete}
-            className="text-[11px] text-text-muted"
+            className="text-xs text-text-muted"
           >
             <Eye className="h-3.5 w-3.5" />
             <span>
@@ -640,7 +710,7 @@ export function ProfilePage() {
             variant="ghost"
             size="sm"
             onClick={() => setPreviewVerified((v) => !v)}
-            className="text-[11px] text-text-muted"
+            className="text-xs text-text-muted"
           >
             <BadgeCheck className="h-3.5 w-3.5 text-sky-500" />
             <span>
@@ -652,14 +722,50 @@ export function ProfilePage() {
             variant="ghost"
             size="sm"
             onClick={() => navigate('/onboarding/birthday')}
-            className="text-[11px] text-text-muted"
+            className="text-xs text-text-muted"
           >
             <Cake className="h-3.5 w-3.5" />
             <span>پیش‌نمایش گیت تاریخ تولد</span>
           </Button>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate('/payment/result?status=success&kind=subscription')}
+            className="text-xs text-text-muted"
+          >
+            <Receipt className="h-3.5 w-3.5" />
+            <span>پیش‌نمایش نتیجه پرداخت</span>
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate('/account/restricted')}
+            className="text-xs text-text-muted"
+          >
+            <ShieldAlert className="h-3.5 w-3.5" />
+            <span>پیش‌نمایش مسدودیت حساب</span>
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => resetTermsGate()}
+            className="text-xs text-text-muted"
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            <span>پیش‌نمایش قوانین ورود (تست)</span>
+          </Button>
         </div>
       )}
       <Toast message={toast} />
+      <PhotoLightbox
+        open={galleryOpen}
+        photos={photos.length > 0 ? photos : [gender === 'male' ? '/avatar-male.jpg' : '/avatar-female.jpg']}
+        title={fullName}
+        onClose={() => setGalleryOpen(false)}
+      />
     </div>
   )
 }

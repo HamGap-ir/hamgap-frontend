@@ -21,6 +21,7 @@ import { RippleButton } from '@/components/animations/ripple-button'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
+import { PhotoLightbox } from '@/components/ui/photo-lightbox'
 import { PremiumAvatarRing } from '@/components/ui/premium-avatar-ring'
 import { Progress } from '@/components/ui/progress'
 import { Textarea } from '@/components/ui/textarea'
@@ -58,6 +59,12 @@ export function ExploreProfileView({
   const [reportOpen, setReportOpen] = useState(false)
   const [reportReason, setReportReason] = useState<string>(REPORT_REASONS[0])
   const [reportNote, setReportNote] = useState('')
+  const [galleryOpen, setGalleryOpen] = useState(false)
+
+  const candidatePhotos =
+    candidate.photos && candidate.photos.length > 0
+      ? candidate.photos
+      : [candidate.gender === 'boy' ? '/avatar-male.jpg' : '/avatar-female.jpg']
 
   const isBoy = candidate.gender === 'boy'
   const attrs = candidate.attributes
@@ -105,24 +112,31 @@ export function ExploreProfileView({
       {(() => {
         const identityInner = (
           <>
-            <PremiumAvatarRing
-              isPremium={candidate.isPremium}
-              isVerified={candidate.isVerified}
-              roundedClass="rounded-[26px]"
-              innerBgClass={candidate.isPremium ? 'bg-surface' : 'bg-bg'}
-              badgeClassName="h-6 w-6 -bottom-1.5 -left-1.5 ring-bg"
+            <button
+              type="button"
+              onClick={() => setGalleryOpen(true)}
+              aria-label={`مشاهده تصاویر ${candidate.name}`}
+              className="rounded-[26px] transition-transform active:scale-95"
             >
-              <div
-                className={cn(
-                  'flex h-24 w-24 items-center justify-center rounded-3xl text-2xl font-extrabold text-white shadow-md',
-                  isBoy
-                    ? 'bg-gradient-to-br from-primary to-primary-hover'
-                    : 'bg-gradient-to-br from-accent to-accent-hover',
-                )}
+              <PremiumAvatarRing
+                isPremium={candidate.isPremium}
+                isVerified={candidate.isVerified}
+                roundedClass="rounded-[26px]"
+                innerBgClass={candidate.isPremium ? 'bg-surface' : 'bg-bg'}
+                badgeClassName="h-6 w-6 -bottom-1.5 -left-1.5 ring-bg"
               >
-                {candidate.initials}
-              </div>
-            </PremiumAvatarRing>
+                <div
+                  className={cn(
+                    'flex h-24 w-24 items-center justify-center rounded-3xl text-2xl font-extrabold text-white shadow-md',
+                    isBoy
+                      ? 'bg-gradient-to-br from-primary to-primary-hover'
+                      : 'bg-gradient-to-br from-accent to-accent-hover',
+                  )}
+                >
+                  {candidate.initials}
+                </div>
+              </PremiumAvatarRing>
+            </button>
 
             <h2 className="text-base font-extrabold text-text-primary sm:text-lg">
               {candidate.name}
@@ -179,10 +193,10 @@ export function ExploreProfileView({
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0 text-primary sm:h-4 sm:w-4" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[10px] text-text-muted sm:text-[11px]">
+                    <p className="truncate text-xs text-text-muted">
                       {attr.label}
                     </p>
-                    <p className="truncate text-[11px] font-semibold text-text-primary sm:text-xs">
+                    <p className="truncate text-xs font-semibold text-text-primary sm:text-xs">
                       {attr.value}
                     </p>
                   </div>
@@ -209,7 +223,7 @@ export function ExploreProfileView({
             const score = candidate.personality[row.key]
             return (
               <div key={row.key} className="space-y-1">
-                <div className="flex items-center justify-between text-[11px] sm:text-xs">
+                <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-text-primary">{row.label}</span>
                   <span className="font-bold tabular-nums text-primary">
                     {toPersianDigits(score)}٪
@@ -322,12 +336,20 @@ export function ExploreProfileView({
           <Textarea
             rows={2}
             maxLength={240}
+            showCount
             value={reportNote}
             onChange={(e) => setReportNote(e.target.value)}
             placeholder="توضیحات بیشتر (اختیاری)..."
           />
         </div>
       </Dialog>
+
+      <PhotoLightbox
+        open={galleryOpen}
+        photos={candidatePhotos}
+        title={candidate.name}
+        onClose={() => setGalleryOpen(false)}
+      />
     </div>
   )
 }
