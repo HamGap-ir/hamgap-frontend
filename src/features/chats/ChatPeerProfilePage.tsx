@@ -12,11 +12,14 @@ import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
+import { PhotoLightbox } from '@/components/ui/photo-lightbox'
+import { Textarea } from '@/components/ui/textarea'
 import { Toast } from '@/components/ui/toast'
 import { MOCK_CHATS } from '@/features/chats/mockChats'
 import { cn } from '@/lib/cn'
 import { toPersianDigits } from '@/lib/persian'
 import { useToast } from '@/lib/useToast'
+import { useBlockedUsersStore } from '@/stores/useBlockedUsersStore'
 
 const REPORT_REASONS = ['رفتار نامناسب', 'نمایه نامناسب'] as const
 
@@ -29,21 +32,34 @@ export function ChatPeerProfilePage() {
     [chatId],
   )
 
-  const [isBlocked, setIsBlocked] = useState(false)
+  const isBlocked = useBlockedUsersStore((s) =>
+    s.blockedUsers.some((u) => u.id === thread.id),
+  )
+  const blockUser = useBlockedUsersStore((s) => s.blockUser)
+  const unblockUser = useBlockedUsersStore((s) => s.unblockUser)
+
   const [blockDialogOpen, setBlockDialogOpen] = useState(false)
   const [reportDialogOpen, setReportDialogOpen] = useState(false)
   const [reportReason, setReportReason] = useState<string>(REPORT_REASONS[0])
   const [reportNote, setReportNote] = useState('')
+  const [galleryOpen, setGalleryOpen] = useState(false)
   const { toast, showToast } = useToast(2400)
 
+  const peerPhotos =
+    thread.photos && thread.photos.length > 0 ? thread.photos : ['/avatar-male.jpg']
+
   const handleConfirmBlock = () => {
-    setIsBlocked((prev) => {
-      const next = !prev
-      showToast(
-        next ? `${thread.name} مسدود شد` : `مسدودیت ${thread.name} برداشته شد`,
-      )
-      return next
+    if (isBlocked) {
+      unblockUser(thread.id)
+      showToast(`مسدودیت ${thread.name} برداشته شد`)
+      return
+    }
+    blockUser({
+      id: thread.id,
+      name: thread.name,
+      publicId: thread.publicId,
     })
+    showToast(`${thread.name} مسدود شد`)
   }
 
   const handleSubmitReport = (e: React.FormEvent) => {
@@ -73,12 +89,18 @@ export function ChatPeerProfilePage() {
 
       {/* Centered Identity Block */}
       <section className="flex flex-col items-center text-center">
-        <div className="relative">
+        <button
+          type="button"
+          onClick={() => setGalleryOpen(true)}
+          aria-label={`مشاهده تصاویر ${thread.name}`}
+          className="rounded-full transition-transform active:scale-95"
+        >
           <Avatar
             name={thread.name}
+            src={thread.photos?.[0]}
             className="h-24 w-24 rounded-full bg-gradient-to-br from-primary to-primary-hover text-3xl font-extrabold text-text-on-brand ring-0 shadow-[0_10px_28px_rgba(15,157,154,0.32)]"
           />
-        </div>
+        </button>
 
         <h1 className="mt-3 text-lg font-extrabold text-text-primary">
           {thread.name}
@@ -196,12 +218,13 @@ export function ChatPeerProfilePage() {
             })}
           </div>
 
-          <textarea
+          <Textarea
             rows={2}
+            maxLength={240}
+            showCount
             value={reportNote}
             onChange={(e) => setReportNote(e.target.value)}
             placeholder="توضیح تکمیلی (اختیاری)..."
-            className="w-full resize-none rounded-xl border border-border bg-surface-elevated/50 px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:bg-surface focus:outline-none"
           />
 
           <div className="flex items-center justify-end gap-2">
@@ -218,6 +241,13 @@ export function ChatPeerProfilePage() {
           </div>
         </form>
       </Dialog>
+
+      <PhotoLightbox
+        open={galleryOpen}
+        photos={peerPhotos}
+        title={thread.name}
+        onClose={() => setGalleryOpen(false)}
+      />
     </div>
   )
 }

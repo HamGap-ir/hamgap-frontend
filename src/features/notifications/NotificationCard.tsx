@@ -147,10 +147,10 @@ export function NotificationCard({
       <div className="flex items-start gap-3">
         <NotificationLeadingVisual notification={notification} />
 
-        <div className="min-w-0 flex-1 pl-7">
+        <div className="min-w-0 flex-1 pe-7">
           <NotificationMessage notification={notification} />
           <div className="mt-1 flex items-center gap-2">
-            <span className="text-[11px] text-text-muted">{notification.createdAt}</span>
+            <span className="text-xs text-text-muted">{notification.createdAt}</span>
           </div>
         </div>
 
@@ -159,14 +159,14 @@ export function NotificationCard({
           size="icon"
           aria-label="بستن اعلان"
           onClick={() => onDismiss(notification.id)}
-          className="absolute top-2.5 left-2.5 h-7 w-7 rounded-full text-text-muted hover:bg-surface-elevated hover:text-text-primary"
+          className="absolute top-2.5 end-2.5 h-7 w-7 rounded-full text-text-muted before:absolute before:-inset-2 before:content-[''] hover:bg-surface-elevated hover:text-text-primary"
         >
           <X className="h-3.5 w-3.5" />
         </Button>
       </div>
 
       {notification.isBlocked ? (
-        <div className="flex items-center justify-between gap-2 pr-0 sm:pr-14">
+        <div className="flex items-center justify-between gap-2 ps-0 sm:ps-14">
           <Badge variant="muted" className="gap-1">
             <Ban className="h-3 w-3" />
             <span>مسدود شده</span>
@@ -175,7 +175,7 @@ export function NotificationCard({
           <Button
             variant="outline"
             size="sm"
-            className="h-7 px-2.5 text-[11px]"
+            className="h-7 px-2.5 text-xs"
             onClick={() => onToggleBlock(notification.id)}
           >
             <Unlock className="h-3 w-3 text-primary" />
@@ -216,7 +216,7 @@ function NotificationActions({
           <Button
             variant="soft"
             size="sm"
-            className="h-7 px-2.5 text-[11px]"
+            className="h-7 px-2.5 text-xs"
             onClick={() => onResolveAction(notification.id, 'نمایه مشاهده شد')}
           >
             <User className="h-3 w-3" />
@@ -225,7 +225,7 @@ function NotificationActions({
           <Button
             variant="primary"
             size="sm"
-            className="h-7 px-2.5 text-[11px]"
+            className="h-7 px-2.5 text-xs"
             onClick={() => {
               onResolveAction(notification.id, 'گفتگو شروع شد')
               onOpenChat()
@@ -237,7 +237,7 @@ function NotificationActions({
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 px-2 text-[11px] text-danger hover:bg-accent-soft hover:text-danger"
+            className="h-7 px-2 text-xs text-danger hover:bg-accent-soft hover:text-danger"
             onClick={() => onToggleBlock(notification.id)}
           >
             <Ban className="h-3 w-3" />
@@ -252,7 +252,7 @@ function NotificationActions({
           <Button
             variant="primary"
             size="sm"
-            className="h-7 px-3 text-[11px]"
+            className="h-7 px-3 text-xs"
             onClick={() => onResolveAction(notification.id, 'اشتراک فعال شد')}
           >
             <Crown className="h-3 w-3" />
@@ -261,7 +261,7 @@ function NotificationActions({
           <Button
             variant="outline"
             size="sm"
-            className="h-7 px-3 text-[11px]"
+            className="h-7 px-3 text-xs"
             onClick={() => onResolveAction(notification.id, 'هدیه رد شد')}
           >
             <span>رد کردن</span>
@@ -275,7 +275,7 @@ function NotificationActions({
           <Button
             variant="primary"
             size="sm"
-            className="h-7 px-2.5 text-[11px]"
+            className="h-7 px-2.5 text-xs"
             onClick={() => onResolveAction(notification.id, 'برای خودتان فعال شد')}
           >
             <span>فعالسازی برای خودم</span>
@@ -283,7 +283,7 @@ function NotificationActions({
           <Button
             variant="soft"
             size="sm"
-            className="h-7 px-2.5 text-[11px]"
+            className="h-7 px-2.5 text-xs"
             onClick={() => onResolveAction(notification.id, 'آماده اهدا به دیگری')}
           >
             <span>اهدا به دیگری</span>
@@ -291,7 +291,7 @@ function NotificationActions({
           <Button
             variant="outline"
             size="sm"
-            className="h-7 px-2.5 text-[11px]"
+            className="h-7 px-2.5 text-xs"
             onClick={() => onResolveAction(notification.id, 'درخواست بازپرداخت ثبت شد')}
           >
             <RotateCcw className="h-3 w-3" />
@@ -306,7 +306,7 @@ function NotificationActions({
           <Button
             variant="primary"
             size="sm"
-            className="h-7 px-3 text-[11px]"
+            className="h-7 px-3 text-xs"
             onClick={() => {
               onResolveAction(notification.id, 'وارد گفتگو شدید')
               onOpenChat()
@@ -318,7 +318,7 @@ function NotificationActions({
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 px-2 text-[11px] text-danger hover:bg-accent-soft hover:text-danger"
+            className="h-7 px-2 text-xs text-danger hover:bg-accent-soft hover:text-danger"
             onClick={() => onToggleBlock(notification.id)}
           >
             <Ban className="h-3 w-3" />
