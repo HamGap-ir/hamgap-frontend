@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { CheckCircle2, Copy, Crown, RotateCcw, XCircle } from 'lucide-react'
+import { Copy, Crown, RotateCcw } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { ErrorCross } from '@/components/animations/error-cross'
+import { SuccessCheck } from '@/components/animations/success-check'
 import { GemIcon } from '@/components/icons/GemIcon'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -12,6 +14,7 @@ import { useToast } from '@/lib/useToast'
 type PreviewState = {
   status: 'success' | 'failed'
   kind: 'subscription' | 'gems'
+  method: 'card' | 'stars'
 }
 
 export function PaymentResultPage() {
@@ -22,16 +25,18 @@ export function PaymentResultPage() {
 
   const initialStatus = searchParams.get('status') === 'failed' ? 'failed' : 'success'
   const initialKind = searchParams.get('kind') === 'gems' ? 'gems' : 'subscription'
+  const initialMethod = searchParams.get('method') === 'stars' ? 'stars' : 'card'
 
   const [devPreview, setDevPreview] = useState<PreviewState | null>(null)
 
   const status = devPreview?.status ?? initialStatus
   const kind = devPreview?.kind ?? initialKind
+  const method = devPreview?.method ?? initialMethod
   const refCode = searchParams.get('ref') ?? 'HG-849201'
 
   const defaultTitle =
     kind === 'gems' ? 'بسته ۱۰۰ گوهر' : 'اشتراک ویژه ۳ ماهه'
-  const defaultAmount = kind === 'gems' ? 145000 : 290000
+  const defaultAmount = kind === 'gems' ? 55000 : 213000
 
   const title = searchParams.get('title') ?? defaultTitle
   const parsedAmount = Number(searchParams.get('amount'))
@@ -39,34 +44,43 @@ export function PaymentResultPage() {
   const formattedAmount = formatToman(amount)
 
   const isSuccess = status === 'success'
+  const isCardRequest = isSuccess && method === 'card'
 
   return (
     <div className="flex min-h-[calc(100dvh-10rem)] flex-col items-center justify-center gap-4 py-6">
       <Card className="w-full max-w-sm space-y-5 p-6 text-center">
-        <div
-          className={
-            isSuccess
-              ? 'mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-success/15 text-success'
-              : 'mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-danger/15 text-danger'
-          }
-        >
-          {isSuccess ? (
-            <CheckCircle2 className="h-9 w-9" />
-          ) : (
-            <XCircle className="h-9 w-9" />
-          )}
-        </div>
+        {isSuccess ? (
+          <SuccessCheck
+            key={`${status}-${method}-${kind}`}
+            size="lg"
+            className="mx-auto"
+          />
+        ) : (
+          <ErrorCross
+            key={`${status}-${method}-${kind}`}
+            size="lg"
+            className="mx-auto"
+          />
+        )}
 
         <div className="space-y-1.5">
           <h1 className="text-base font-extrabold text-text-primary">
-            {isSuccess ? 'پرداخت با موفقیت انجام شد' : 'پرداخت ناموفق بود'}
+            {isCardRequest
+              ? 'درخواست پرداخت با موفقیت ثبت شد'
+              : isSuccess
+                ? 'پرداخت با موفقیت انجام شد'
+                : 'پرداخت ناموفق بود'}
           </h1>
           <p className="text-xs leading-relaxed text-text-secondary">
-            {isSuccess
+            {isCardRequest
               ? kind === 'gems'
-                ? 'گوهرهای خریداری‌شده به موجودی کیف پول شما اضافه شد.'
-                : 'اشتراک ویژه شما هم‌اکنون فعال است.'
-              : 'در صورت کسر وجه از حساب بانکی، مبلغ حداکثر تا ۷۲ ساعت به‌صورت خودکار بازگردانده می‌شود.'}
+                ? 'اطلاعات واریز شما ثبت شد. پس از بررسی و تایید، گوهرهای خریداری‌شده به کیف پول شما اضافه شده و نتیجه اطلاع داده می‌شود.'
+                : 'اطلاعات واریز شما ثبت شد. پس از بررسی و تایید، اشتراک ویژه شما فعال شده و نتیجه از طریق اعلان اطلاع داده می‌شود.'
+              : isSuccess
+                ? kind === 'gems'
+                  ? 'گوهرهای خریداری‌شده به موجودی کیف پول شما اضافه شد.'
+                  : 'اشتراک ویژه شما هم‌اکنون فعال است.'
+                : 'در صورت کسر وجه از حساب بانکی، مبلغ حداکثر تا ۷۲ ساعت به‌صورت خودکار بازگردانده می‌شود.'}
           </p>
         </div>
 
@@ -151,27 +165,44 @@ export function PaymentResultPage() {
         <div className="flex flex-wrap justify-center gap-1.5">
           <Button
             type="button"
-            variant={isSuccess && kind === 'subscription' ? 'primary' : 'ghost'}
+            variant={isCardRequest ? 'primary' : 'ghost'}
             size="sm"
-            onClick={() => setDevPreview({ status: 'success', kind: 'subscription' })}
+            onClick={() =>
+              setDevPreview({ status: 'success', kind: 'subscription', method: 'card' })
+            }
             className="text-xs"
           >
-            موفق (اشتراک)
+            درخواست کارت‌به‌کارت
           </Button>
           <Button
             type="button"
-            variant={isSuccess && kind === 'gems' ? 'primary' : 'ghost'}
+            variant={isSuccess && method === 'stars' && kind === 'subscription' ? 'primary' : 'ghost'}
             size="sm"
-            onClick={() => setDevPreview({ status: 'success', kind: 'gems' })}
+            onClick={() =>
+              setDevPreview({ status: 'success', kind: 'subscription', method: 'stars' })
+            }
             className="text-xs"
           >
-            موفق (گوهر)
+            موفق آنی (اشتراک)
+          </Button>
+          <Button
+            type="button"
+            variant={isSuccess && method === 'stars' && kind === 'gems' ? 'primary' : 'ghost'}
+            size="sm"
+            onClick={() =>
+              setDevPreview({ status: 'success', kind: 'gems', method: 'stars' })
+            }
+            className="text-xs"
+          >
+            موفق آنی (گوهر)
           </Button>
           <Button
             type="button"
             variant={!isSuccess ? 'destructive' : 'ghost'}
             size="sm"
-            onClick={() => setDevPreview({ status: 'failed', kind: 'subscription' })}
+            onClick={() =>
+              setDevPreview({ status: 'failed', kind: 'subscription', method: 'card' })
+            }
             className="text-xs"
           >
             ناموفق

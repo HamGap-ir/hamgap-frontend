@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   AlertTriangle,
   ArrowRight,
+  Check,
   CheckCircle2,
   Clock,
   Copy,
@@ -51,15 +52,15 @@ export function PaymentCheckoutPage() {
     Number.isFinite(parsedAmount) && parsedAmount > 0
       ? parsedAmount
       : kind === 'gems'
-        ? 175000
-        : 690000
+        ? 55000
+        : 213000
   const parsedStars = Number(searchParams.get('stars'))
   const starsAmount =
     Number.isFinite(parsedStars) && parsedStars > 0
       ? parsedStars
       : kind === 'gems'
-        ? 135
-        : 520
+        ? 45
+        : 165
   const discountLabel = searchParams.get('discount') ?? ''
   const parsedOriginal = Number(searchParams.get('originalAmount'))
   const originalAmount =
@@ -74,9 +75,11 @@ export function PaymentCheckoutPage() {
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null)
   const [receiptName, setReceiptName] = useState<string>('')
   const [isChecking, setIsChecking] = useState(false)
+  const [amountCopied, setAmountCopied] = useState(false)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const submitTimerRef = useRef<number | null>(null)
+  const amountCopyTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
     if (method !== 'card') return
@@ -89,6 +92,7 @@ export function PaymentCheckoutPage() {
   useEffect(() => {
     return () => {
       if (submitTimerRef.current) window.clearTimeout(submitTimerRef.current)
+      if (amountCopyTimerRef.current) window.clearTimeout(amountCopyTimerRef.current)
     }
   }, [])
 
@@ -99,6 +103,7 @@ export function PaymentCheckoutPage() {
     const params = new URLSearchParams({
       status,
       kind,
+      method,
       ref: refCode,
       title,
       amount: String(method === 'card' ? exactPayableAmount : baseAmount),
@@ -210,7 +215,7 @@ export function PaymentCheckoutPage() {
           <Card className="flex flex-col gap-3 p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-text-secondary">
-                مبلغ دقیق قابل واریز
+                مبلغ دقیق برای واریز
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-surface-elevated px-2.5 py-1 text-xs font-bold tabular-nums text-text-primary">
                 <Clock className="h-3.5 w-3.5 text-primary" />
@@ -234,19 +239,40 @@ export function PaymentCheckoutPage() {
                 size="sm"
                 onClick={() => {
                   void navigator.clipboard?.writeText(String(exactPayableAmount))
+                  setAmountCopied(true)
+                  if (amountCopyTimerRef.current) {
+                    window.clearTimeout(amountCopyTimerRef.current)
+                  }
+                  amountCopyTimerRef.current = window.setTimeout(
+                    () => setAmountCopied(false),
+                    1800,
+                  )
                   showToast('مبلغ دقیق کپی شد')
                 }}
-                className="h-9 shrink-0 rounded-full px-3 text-xs"
+                className={cn(
+                  'h-9 shrink-0 rounded-full px-3 text-xs',
+                  amountCopied &&
+                    'bg-primary-soft text-primary ring-1 ring-primary/35 hover:bg-primary-soft',
+                )}
               >
-                <Copy className="h-3.5 w-3.5" />
-                <span>کپی مبلغ</span>
+                {amountCopied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    <span>کپی شد</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>کپی مبلغ</span>
+                  </>
+                )}
               </Button>
             </div>
 
             <div className="flex items-start gap-2 rounded-xl border border-warning/35 bg-warning/10 px-3 py-2.5 text-xs leading-relaxed text-text-primary">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
               <span>
-                برای تایید خودکار و آنی، لطفاً <strong>دقیقاً همین مبلغ</strong> را بدون کم و زیاد واریز کنید.
+               <strong>لطفا دقیقا همین مبلغ</strong> را عیناَ واریز کنید.
               </span>
             </div>
           </Card>
@@ -315,7 +341,7 @@ export function PaymentCheckoutPage() {
                 className="flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border bg-surface-elevated/40 px-4 py-4 text-xs font-bold text-text-secondary transition-colors hover:border-primary/50 hover:bg-primary-soft/20 hover:text-primary"
               >
                 <ImagePlus className="h-4 w-4" />
-                <span>انتخاب تصویر فیش واریزی (اختیاری)</span>
+                <span>انتخاب تصویر فیش واریزی</span>
               </button>
             )}
           </Card>
@@ -336,7 +362,7 @@ export function PaymentCheckoutPage() {
             ) : (
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4" />
-                <span>واریز کردم، بررسی و تایید</span>
+                <span>واریز کردم</span>
               </span>
             )}
           </Button>
