@@ -7,6 +7,7 @@ const INITIAL_NOTIFICATIONS: AppNotification[] = [
     type: 'like',
     actorName: 'سارا محمدی',
     actorInitial: 'س',
+    chatId: 'sara-mohammadi',
     createdAt: '۵ دقیقه پیش',
     isRead: false,
   },
@@ -24,6 +25,7 @@ const INITIAL_NOTIFICATIONS: AppNotification[] = [
     type: 'chat_started',
     actorName: 'مهسا رضایی',
     actorInitial: 'م',
+    chatId: 'ali-bayat',
     createdAt: '۲ ساعت پیش',
     isRead: false,
   },
@@ -50,6 +52,7 @@ interface NotificationsState {
   dismissNotification: (id: string) => void
   clearAll: () => void
   resolveAction: (id: string, statusLabel: string) => void
+  markChatStarted: (id: string) => void
   toggleBlock: (id: string) => void
   resetDemo: () => void
 }
@@ -65,6 +68,12 @@ export const useNotificationsStore = create<NotificationsState>((set) => ({
     set((state) => ({
       items: state.items.map((item) =>
         item.id === id ? { ...item, isRead: true, actionTaken: statusLabel } : item,
+      ),
+    })),
+  markChatStarted: (id) =>
+    set((state) => ({
+      items: state.items.map((item) =>
+        item.id === id ? { ...item, isRead: true, chatStarted: true } : item,
       ),
     })),
   toggleBlock: (id) =>

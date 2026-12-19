@@ -22,6 +22,9 @@ interface NotificationCardProps {
   onDismiss: (id: string) => void
   onResolveAction: (id: string, statusLabel: string) => void
   onToggleBlock: (id: string) => void
+  onStartChat: (notification: AppNotification) => void
+  onRequestRefund: (notification: AppNotification) => void
+  onRequestRegift: (notification: AppNotification) => void
 }
 
 function NotificationLeadingVisual({ notification }: { notification: AppNotification }) {
@@ -132,6 +135,9 @@ export function NotificationCard({
   onDismiss,
   onResolveAction,
   onToggleBlock,
+  onStartChat,
+  onRequestRefund,
+  onRequestRegift,
 }: NotificationCardProps) {
   const navigate = useNavigate()
 
@@ -182,8 +188,20 @@ export function NotificationCard({
             <span>رفع مسدودیت</span>
           </Button>
         </div>
+      ) : notification.chatStarted ? (
+        <div className="flex items-center justify-start ps-0 sm:ps-14">
+          <Button
+            variant="soft"
+            size="sm"
+            className="h-8 px-3 text-xs font-bold"
+            onClick={() => navigate(`/chats/${notification.chatId ?? 'ali-bayat'}`)}
+          >
+            <MessageCircle className="h-3.5 w-3.5" />
+            <span>ادامه گفتگو</span>
+          </Button>
+        </div>
       ) : notification.actionTaken ? (
-        <div className="flex items-center justify-start pr-0 sm:pr-14">
+        <div className="flex items-center justify-start ps-0 sm:ps-14">
           <Badge variant="muted">{notification.actionTaken}</Badge>
         </div>
       ) : (
@@ -191,7 +209,9 @@ export function NotificationCard({
           notification={notification}
           onResolveAction={onResolveAction}
           onToggleBlock={onToggleBlock}
-          onOpenChat={() => navigate('/chats')}
+          onStartChat={() => onStartChat(notification)}
+          onRequestRefund={() => onRequestRefund(notification)}
+          onRequestRegift={() => onRequestRegift(notification)}
         />
       )}
     </Card>
@@ -202,17 +222,21 @@ function NotificationActions({
   notification,
   onResolveAction,
   onToggleBlock,
-  onOpenChat,
+  onStartChat,
+  onRequestRefund,
+  onRequestRegift,
 }: {
   notification: AppNotification
   onResolveAction: (id: string, statusLabel: string) => void
   onToggleBlock: (id: string) => void
-  onOpenChat: () => void
+  onStartChat: () => void
+  onRequestRefund: () => void
+  onRequestRegift: () => void
 }) {
   switch (notification.type) {
     case 'like':
       return (
-        <div className="flex flex-wrap items-center gap-1.5 pr-0 sm:pr-14">
+        <div className="flex flex-wrap items-center gap-1.5 ps-0 sm:ps-14">
           <Button
             variant="soft"
             size="sm"
@@ -226,10 +250,7 @@ function NotificationActions({
             variant="primary"
             size="sm"
             className="h-7 px-2.5 text-xs"
-            onClick={() => {
-              onResolveAction(notification.id, 'گفتگو شروع شد')
-              onOpenChat()
-            }}
+            onClick={onStartChat}
           >
             <MessageCircle className="h-3 w-3" />
             <span>شروع گفتگو</span>
@@ -248,7 +269,7 @@ function NotificationActions({
 
     case 'gift_received':
       return (
-        <div className="flex flex-wrap items-center gap-1.5 pr-0 sm:pr-14">
+        <div className="flex flex-wrap items-center gap-1.5 ps-0 sm:ps-14">
           <Button
             variant="primary"
             size="sm"
@@ -271,7 +292,7 @@ function NotificationActions({
 
     case 'gift_unclaimed':
       return (
-        <div className="flex flex-wrap items-center gap-1.5 pr-0 sm:pr-14">
+        <div className="flex flex-wrap items-center gap-1.5 ps-0 sm:ps-14">
           <Button
             variant="primary"
             size="sm"
@@ -284,7 +305,7 @@ function NotificationActions({
             variant="soft"
             size="sm"
             className="h-7 px-2.5 text-xs"
-            onClick={() => onResolveAction(notification.id, 'آماده اهدا به دیگری')}
+            onClick={onRequestRegift}
           >
             <span>اهدا به دیگری</span>
           </Button>
@@ -292,7 +313,7 @@ function NotificationActions({
             variant="outline"
             size="sm"
             className="h-7 px-2.5 text-xs"
-            onClick={() => onResolveAction(notification.id, 'درخواست بازپرداخت ثبت شد')}
+            onClick={onRequestRefund}
           >
             <RotateCcw className="h-3 w-3" />
             <span>بازپرداخت</span>
@@ -302,15 +323,12 @@ function NotificationActions({
 
     case 'chat_started':
       return (
-        <div className="flex flex-wrap items-center gap-1.5 pr-0 sm:pr-14">
+        <div className="flex flex-wrap items-center gap-1.5 ps-0 sm:ps-14">
           <Button
             variant="primary"
             size="sm"
             className="h-7 px-3 text-xs"
-            onClick={() => {
-              onResolveAction(notification.id, 'وارد گفتگو شدید')
-              onOpenChat()
-            }}
+            onClick={onStartChat}
           >
             <MessageCircle className="h-3 w-3" />
             <span>ورود به گفتگو</span>

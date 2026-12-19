@@ -12,6 +12,8 @@ interface NotificationBase {
   isRead: boolean
   isBlocked?: boolean
   actionTaken?: string
+  chatId?: string
+  chatStarted?: boolean
 }
 
 export interface LikeNotification extends NotificationBase {
