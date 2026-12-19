@@ -23,7 +23,7 @@ export const MOCK_CHATS: ChatThread[] = [
       {
         id: 'm-1',
         sender: 'peer',
-        text: 'سلام! خوشحالم که توی هم‌گپ هم‌صحبت شدیم. پروفایلت خیلی برام جالب بود.',
+        text: 'سلام! خوشحالم که توی هم‌گپ با هم آشنا شدیم. نمایه‌ات خیلی برام جالب بود.',
         time: '۱۹:۳۵',
         dateLabel: 'دیروز',
       },
@@ -77,6 +77,16 @@ export const MOCK_CHATS: ChatThread[] = [
           lat: 35.7012,
           lng: 51.3911,
           label: 'تهران، محدوده ولیعصر',
+        },
+      },
+      {
+        id: 'm-voice',
+        sender: 'peer',
+        text: 'پیام صوتی',
+        time: '۱۹:۴۲',
+        dateLabel: 'امروز',
+        voice: {
+          durationSec: 18,
         },
       },
       {

@@ -23,6 +23,11 @@ export interface ChatImage {
   caption?: string
 }
 
+export interface ChatVoice {
+  durationSec: number
+  waveform?: number[]
+}
+
 export interface ChatMessage {
   id: string
   sender: 'me' | 'peer'
@@ -34,6 +39,7 @@ export interface ChatMessage {
   gift?: ChatGift
   location?: ChatLocation
   image?: ChatImage
+  voice?: ChatVoice
   replyTo?: {
     id: string
     senderName: string

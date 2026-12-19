@@ -1,8 +1,9 @@
 import * as React from 'react'
 import { createPortal } from 'react-dom'
-import { AlertCircle, Check, Crown, ExternalLink, MapPin, MoreVertical, Reply, X } from 'lucide-react'
+import { AlertCircle, Check, Crown, ExternalLink, MoreVertical, Reply, X } from 'lucide-react'
 import { GemIcon } from '@/components/icons/GemIcon'
 import { MessageStatusIcon } from '@/features/chats/MessageStatusIcon'
+import { VoiceMessagePlayer } from '@/features/chats/VoiceMessagePlayer'
 import type { ChatMessage } from '@/features/chats/types'
 import { cn } from '@/lib/cn'
 import { toPersianDigits } from '@/lib/persian'
@@ -430,11 +431,26 @@ export const MessageBubble = React.memo(function MessageBubble({
                       />
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-full"
+                        className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
                       >
-                        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-text-on-brand shadow-md ring-2 ring-white/90">
-                          <MapPin className="h-4.5 w-4.5" />
+                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary/20">
+                          <span className="h-1.5 w-1.5 rounded-full bg-primary ring-2 ring-white shadow-xs" />
                         </span>
+                        <svg
+                          width="32"
+                          height="40"
+                          viewBox="0 0 40 48"
+                          fill="none"
+                          className="absolute bottom-[15px] left-1/2 -translate-x-1/2 drop-shadow-[0_5px_10px_rgba(0,0,0,0.32)]"
+                        >
+                          <path
+                            d="M20 2C10.611 2 3 9.611 3 19C3 31.25 18.1 44.3 19.35 45.35C19.73 45.67 20.27 45.67 20.65 45.35C21.9 44.3 37 31.25 37 19C37 9.611 29.389 2 20 2Z"
+                            fill="var(--color-primary)"
+                            stroke="#FFFFFF"
+                            strokeWidth="2.5"
+                          />
+                          <circle cx="20" cy="18.5" r="6" fill="#FFFFFF" />
+                        </svg>
                       </span>
                     </div>
                   )
@@ -519,6 +535,8 @@ export const MessageBubble = React.memo(function MessageBubble({
                     document.body,
                   )}
               </div>
+            ) : message.voice ? (
+              <VoiceMessagePlayer voice={message.voice} isMe={isMe} />
             ) : message.gift ? (
               <div className="relative flex flex-col gap-2.5">
                 {showConfetti &&

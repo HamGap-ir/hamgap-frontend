@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type L from 'leaflet'
-import { LocateFixed, MapPin, Minus, Plus, SendHorizontal, X } from 'lucide-react'
+import { LocateFixed, Minus, Plus, SendHorizontal, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { ChatLocation } from '@/features/chats/types'
 import { findNearestIranCity } from '@/lib/iran-coords'
@@ -173,17 +173,31 @@ export function LocationPickerModal({
           </div>
         )}
 
-        {/* Fixed Center Pin */}
+        {/* Fixed Center Pin with Clear Separation Above Target Coordinate */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 z-[450] -translate-x-1/2 -translate-y-full"
+          className="pointer-events-none absolute top-1/2 left-1/2 z-[450] -translate-x-1/2 -translate-y-1/2"
         >
-          <div className="flex flex-col items-center">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-text-on-brand shadow-overlay ring-4 ring-white/90">
-              <MapPin className="h-5 w-5" />
-            </span>
-            <span className="mt-1 h-2 w-2 rounded-full bg-black/40 blur-[1px]" />
-          </div>
+          {/* Exact target dot on map coordinate */}
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/20">
+            <span className="h-2 w-2 rounded-full bg-primary ring-2 ring-white shadow-xs" />
+          </span>
+          {/* Sharp teardrop pin lifted cleanly above the target dot */}
+          <svg
+            width="40"
+            height="48"
+            viewBox="0 0 40 48"
+            fill="none"
+            className="absolute bottom-[18px] left-1/2 -translate-x-1/2 drop-shadow-[0_6px_12px_rgba(0,0,0,0.32)]"
+          >
+            <path
+              d="M20 2C10.611 2 3 9.611 3 19C3 31.25 18.1 44.3 19.35 45.35C19.73 45.67 20.27 45.67 20.65 45.35C21.9 44.3 37 31.25 37 19C37 9.611 29.389 2 20 2Z"
+              fill="var(--color-primary)"
+              stroke="#FFFFFF"
+              strokeWidth="2.5"
+            />
+            <circle cx="20" cy="18.5" r="6" fill="#FFFFFF" />
+          </svg>
         </div>
 
         {/* Map Controls (Zoom & Auto-Locate) */}

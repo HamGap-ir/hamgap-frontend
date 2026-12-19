@@ -10,7 +10,15 @@ import {
   Smile,
   X,
 } from 'lucide-react'
-import type { ChatImage, ChatLocation, ChatMessage } from '@/features/chats/types'
+import { Button } from '@/components/ui/button'
+import { Dialog } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import type {
+  ChatImage,
+  ChatLocation,
+  ChatMessage,
+  ChatVoice,
+} from '@/features/chats/types'
 import { EmojiPicker } from '@/features/chats/EmojiPicker'
 import { LocationPickerModal } from '@/features/chats/LocationPickerModal'
 import { cn } from '@/lib/cn'
@@ -20,21 +28,39 @@ interface ChatComposerProps {
   peerName: string
   replyingTo: ChatMessage | null
   editingMessage: ChatMessage | null
+  sentPhotosCount?: number
+  maxPhotos?: number
+  maxVoiceSeconds?: number
   onCancelContext: () => void
   onSend: (text: string) => void
   onSendLocation?: (location: ChatLocation) => void
   onSendImage?: (image: ChatImage) => void
+  onSendVoice?: (voice: ChatVoice) => void
+  onPhotoLimitReached?: () => void
+  onVoiceAutoSent?: () => void
   onOpenGift: () => void
+}
+
+function formatTimer(secs: number) {
+  const mins = Math.floor(secs / 60)
+  const rem = secs % 60
+  return `${toPersianDigits(mins)}:${toPersianDigits(String(rem).padStart(2, '0'))}`
 }
 
 export function ChatComposer({
   peerName,
   replyingTo,
   editingMessage,
+  sentPhotosCount = 0,
+  maxPhotos = 5,
+  maxVoiceSeconds = 30 * 60,
   onCancelContext,
   onSend,
   onSendLocation,
   onSendImage,
+  onSendVoice,
+  onPhotoLimitReached,
+  onVoiceAutoSent,
   onOpenGift,
 }: ChatComposerProps) {
   const [text, setText] = useState('')
@@ -43,10 +69,21 @@ export function ChatComposer({
   const [isRecording, setIsRecording] = useState(false)
   const [recordSeconds, setRecordSeconds] = useState(0)
   const [locationPickerOpen, setLocationPickerOpen] = useState(false)
+  const [pendingImageUrl, setPendingImageUrl] = useState<string | null>(null)
+  const [imageCaption, setImageCaption] = useState('')
   const [prevEditingId, setPrevEditingId] = useState<string | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const composerRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const onSendRef = useRef(onSend)
+  const onSendVoiceRef = useRef(onSendVoice)
+  const onVoiceAutoSentRef = useRef(onVoiceAutoSent)
+
+  useEffect(() => {
+    onSendRef.current = onSend
+    onSendVoiceRef.current = onSendVoice
+    onVoiceAutoSentRef.current = onVoiceAutoSent
+  }, [onSend, onSendVoice, onVoiceAutoSent])
 
   const editingId = editingMessage?.id ?? null
   if (editingId !== prevEditingId) {
@@ -98,10 +135,24 @@ export function ChatComposer({
   useEffect(() => {
     if (!isRecording) return
     const id = window.setInterval(() => {
-      setRecordSeconds((s) => s + 1)
+      setRecordSeconds((prev) => {
+        const next = prev + 1
+        if (next >= maxVoiceSeconds) {
+          window.clearInterval(id)
+          setIsRecording(false)
+          if (onSendVoiceRef.current) {
+            onSendVoiceRef.current({ durationSec: maxVoiceSeconds })
+          } else {
+            onSendRef.current(`🎤 پیام صوتی (${formatTimer(maxVoiceSeconds)})`)
+          }
+          onVoiceAutoSentRef.current?.()
+          return 0
+        }
+        return next
+      })
     }, 1000)
     return () => window.clearInterval(id)
-  }, [isRecording])
+  }, [isRecording, maxVoiceSeconds])
 
   const handleSubmit = () => {
     const trimmed = text.trim()
@@ -121,13 +172,9 @@ export function ChatComposer({
     }
   }
 
-  const formatTimer = (secs: number) => {
-    const mins = Math.floor(secs / 60)
-    const rem = secs % 60
-    return `${toPersianDigits(mins)}:${toPersianDigits(String(rem).padStart(2, '0'))}`
-  }
-
   const hasText = text.trim().length > 0
+  const photoLimitReached = sentPhotosCount >= maxPhotos
+  const voiceNearLimit = maxVoiceSeconds - recordSeconds <= 15
 
   return (
     <div
@@ -147,7 +194,8 @@ export function ChatComposer({
           const reader = new FileReader()
           reader.onload = () => {
             if (typeof reader.result === 'string') {
-              onSendImage?.({ url: reader.result })
+              setPendingImageUrl(reader.result)
+              setImageCaption('')
             }
           }
           reader.readAsDataURL(file)
@@ -160,8 +208,14 @@ export function ChatComposer({
           <AttachOption
             icon={ImageIcon}
             label="ارسال عکس"
+            badge={`${toPersianDigits(sentPhotosCount)}/${toPersianDigits(maxPhotos)}`}
+            muted={photoLimitReached}
             onClick={() => {
               setShowAttach(false)
+              if (photoLimitReached) {
+                onPhotoLimitReached?.()
+                return
+              }
               fileInputRef.current?.click()
             }}
           />
@@ -240,20 +294,36 @@ export function ChatComposer({
                 <span className="h-2 w-0.5 animate-pulse rounded-full bg-accent/80 [animation-delay:480ms]" />
               </div>
               <span className="truncate text-xs font-bold text-accent">در حال ضبط...</span>
-              <span className="shrink-0 text-xs font-semibold tabular-nums text-text-primary">
-                {formatTimer(recordSeconds)}
+              <span
+                className={cn(
+                  'shrink-0 text-xs font-semibold tabular-nums',
+                  voiceNearLimit ? 'font-extrabold text-warning' : 'text-text-primary',
+                )}
+              >
+                {formatTimer(recordSeconds)} / {formatTimer(maxVoiceSeconds)}
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setIsRecording(false)
-                setRecordSeconds(0)
-              }}
-              className="shrink-0 text-xs font-semibold text-text-secondary transition-colors hover:text-accent"
-            >
-              لغو
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              {import.meta.env.DEV && maxVoiceSeconds - recordSeconds > 5 && (
+                <button
+                  type="button"
+                  onClick={() => setRecordSeconds(Math.max(0, maxVoiceSeconds - 3))}
+                  className="rounded-full bg-surface/80 px-2 py-0.5 text-[11px] font-bold text-text-muted hover:text-primary"
+                >
+                  تست سقف
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsRecording(false)
+                  setRecordSeconds(0)
+                }}
+                className="shrink-0 text-xs font-semibold text-text-secondary transition-colors hover:text-accent"
+              >
+                لغو
+              </button>
+            </div>
           </div>
 
           <div className="relative flex shrink-0 items-center justify-center">
@@ -264,9 +334,14 @@ export function ChatComposer({
             <button
               type="button"
               onClick={() => {
+                const dur = Math.max(1, recordSeconds)
                 setIsRecording(false)
                 setRecordSeconds(0)
-                onSend(`🎤 پیام صوتی (${formatTimer(recordSeconds)})`)
+                if (onSendVoice) {
+                  onSendVoice({ durationSec: dur })
+                } else {
+                  onSend(`🎤 پیام صوتی (${formatTimer(dur)})`)
+                }
               }}
               aria-label="ارسال پیام صوتی"
               className="relative flex h-11 w-11 items-center justify-center rounded-full bg-primary text-text-on-brand shadow-[0_0_18px_rgba(15,157,154,0.65)] transition-transform hover:scale-105 hover:bg-primary-hover active:scale-95 dark:shadow-[0_0_20px_rgba(45,212,191,0.55)]"
@@ -367,6 +442,70 @@ export function ChatComposer({
         onClose={() => setLocationPickerOpen(false)}
         onConfirm={(loc) => onSendLocation?.(loc)}
       />
+
+      {/* Image Preview & Optional Caption Dialog */}
+      <Dialog
+        open={Boolean(pendingImageUrl)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingImageUrl(null)
+            setImageCaption('')
+          }
+        }}
+        className="max-w-sm"
+        title="پیش‌نمایش و ارسال عکس"
+        description={`عکس ${toPersianDigits(Math.min(maxPhotos, sentPhotosCount + 1))} از ${toPersianDigits(maxPhotos)} در این گفتگو`}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => {
+                if (!pendingImageUrl) return
+                const caption = imageCaption.trim()
+                onSendImage?.({
+                  url: pendingImageUrl,
+                  caption: caption.length > 0 ? caption : undefined,
+                })
+                setPendingImageUrl(null)
+                setImageCaption('')
+              }}
+            >
+              <SendHorizontal className="h-4 w-4 rotate-180" />
+              <span>ارسال عکس</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setPendingImageUrl(null)
+                setImageCaption('')
+              }}
+            >
+              انصراف
+            </Button>
+          </>
+        }
+      >
+        {pendingImageUrl && (
+          <div className="flex flex-col gap-3">
+            <div className="overflow-hidden rounded-2xl border border-border bg-surface-elevated">
+              <img
+                src={pendingImageUrl}
+                alt="پیش‌نمایش عکس انتخاب‌شده"
+                className="max-h-64 w-full object-contain"
+              />
+            </div>
+
+            <Input
+              value={imageCaption}
+              onChange={(e) => setImageCaption(e.target.value)}
+              maxLength={200}
+              placeholder="توضیحی برای عکس بنویس... (اختیاری)"
+            />
+          </div>
+        )}
+      </Dialog>
     </div>
   )
 }
@@ -374,29 +513,52 @@ export function ChatComposer({
 function AttachOption({
   icon: Icon,
   label,
+  badge,
   highlight,
+  muted,
   onClick,
 }: {
   icon: React.ComponentType<{ className?: string }>
   label: string
+  badge?: string
   highlight?: boolean
+  muted?: boolean
   onClick: () => void
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-text-secondary transition-colors hover:bg-surface hover:text-primary"
+      className={cn(
+        'relative flex flex-col items-center gap-1 rounded-xl px-3 py-1.5 transition-colors hover:bg-surface',
+        muted
+          ? 'text-text-muted hover:text-warning'
+          : 'text-text-secondary hover:text-primary',
+      )}
     >
       <span
         className={cn(
-          'flex h-9 w-9 items-center justify-center rounded-full',
+          'relative flex h-9 w-9 items-center justify-center rounded-full',
           highlight
             ? 'bg-highlight-soft text-highlight'
-            : 'bg-primary-soft text-primary',
+            : muted
+              ? 'bg-surface-elevated text-text-muted'
+              : 'bg-primary-soft text-primary',
         )}
       >
         <Icon className="h-4 w-4" />
+        {badge && (
+          <span
+            className={cn(
+              'absolute -top-1 -end-1 rounded-full px-1 py-0 text-[11px] font-extrabold leading-4 tabular-nums',
+              muted
+                ? 'bg-warning text-white'
+                : 'border border-border bg-surface text-text-primary',
+            )}
+          >
+            {badge}
+          </span>
+        )}
       </span>
       <span className="text-xs font-medium">{label}</span>
     </button>

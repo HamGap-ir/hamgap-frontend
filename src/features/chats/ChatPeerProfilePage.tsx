@@ -3,25 +3,20 @@ import {
   ArrowRight,
   Ban,
   Cake,
-  Check,
   ShieldAlert,
 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { ReportDialog } from '@/components/ReportDialog'
 import { AlertDialog } from '@/components/ui/alert-dialog'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Dialog } from '@/components/ui/dialog'
 import { PhotoLightbox } from '@/components/ui/photo-lightbox'
-import { Textarea } from '@/components/ui/textarea'
 import { Toast } from '@/components/ui/toast'
 import { MOCK_CHATS } from '@/features/chats/mockChats'
-import { cn } from '@/lib/cn'
 import { toPersianDigits } from '@/lib/persian'
 import { useToast } from '@/lib/useToast'
 import { useBlockedUsersStore } from '@/stores/useBlockedUsersStore'
-
-const REPORT_REASONS = ['رفتار نامناسب', 'نمایه نامناسب'] as const
 
 export function ChatPeerProfilePage() {
   const { chatId } = useParams<{ chatId: string }>()
@@ -40,8 +35,6 @@ export function ChatPeerProfilePage() {
 
   const [blockDialogOpen, setBlockDialogOpen] = useState(false)
   const [reportDialogOpen, setReportDialogOpen] = useState(false)
-  const [reportReason, setReportReason] = useState<string>(REPORT_REASONS[0])
-  const [reportNote, setReportNote] = useState('')
   const [galleryOpen, setGalleryOpen] = useState(false)
   const { toast, showToast } = useToast(2400)
 
@@ -62,10 +55,7 @@ export function ChatPeerProfilePage() {
     showToast(`${thread.name} مسدود شد`)
   }
 
-  const handleSubmitReport = (e: React.FormEvent) => {
-    e.preventDefault()
-    setReportDialogOpen(false)
-    setReportNote('')
+  const handleSubmitReport = () => {
     showToast('گزارش شما با موفقیت ثبت شد')
   }
 
@@ -170,7 +160,7 @@ export function ChatPeerProfilePage() {
         description={
           isBlocked
             ? `پس از رفع مسدودیت، ${thread.name} می‌تواند دوباره به شما پیام بدهد.`
-            : `پس از مسدود کردن، ${thread.name} دیگر نمی‌تواند به شما پیام بدهد یا وضعیت شما را ببیند.`
+            : `پس از مسدود کردن، ${thread.name} دیگر نمی‌تواند به شما پیام بدهد.`
         }
         confirmText={isBlocked ? 'رفع مسدودیت' : 'مسدود کردن'}
         cancelText="انصراف"
@@ -179,68 +169,12 @@ export function ChatPeerProfilePage() {
       />
 
       {/* Report Reason Dialog */}
-      <Dialog
+      <ReportDialog
         open={reportDialogOpen}
         onOpenChange={setReportDialogOpen}
-        className="max-w-sm"
-        title={`گزارش ${thread.name}`}
-        description="دلیل گزارش این کاربر را انتخاب کن تا تیم پشتیبانی هم‌گپ بررسی کند."
-      >
-        <form onSubmit={handleSubmitReport} className="mt-3 flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            {REPORT_REASONS.map((reason) => {
-              const selected = reportReason === reason
-              return (
-                <button
-                  key={reason}
-                  type="button"
-                  onClick={() => setReportReason(reason)}
-                  className={cn(
-                    'flex items-center justify-between rounded-xl border px-3 py-2 text-right text-xs font-semibold transition-colors',
-                    selected
-                      ? 'border-accent bg-accent-soft/45 text-text-primary'
-                      : 'border-border bg-surface-elevated/40 text-text-secondary hover:bg-surface-elevated',
-                  )}
-                >
-                  <span>{reason}</span>
-                  <span
-                    className={cn(
-                      'flex h-4 w-4 items-center justify-center rounded-full border',
-                      selected
-                        ? 'border-accent bg-accent text-white'
-                        : 'border-border bg-surface',
-                    )}
-                  >
-                    {selected && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-
-          <Textarea
-            rows={2}
-            maxLength={240}
-            showCount
-            value={reportNote}
-            onChange={(e) => setReportNote(e.target.value)}
-            placeholder="توضیح تکمیلی (اختیاری)..."
-          />
-
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setReportDialogOpen(false)}
-            >
-              انصراف
-            </Button>
-            <Button type="submit" variant="accent">
-              ثبت گزارش
-            </Button>
-          </div>
-        </form>
-      </Dialog>
+        targetName={thread.name}
+        onSubmit={handleSubmitReport}
+      />
 
       <PhotoLightbox
         open={galleryOpen}

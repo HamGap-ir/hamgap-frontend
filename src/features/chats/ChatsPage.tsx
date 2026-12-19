@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   Compass,
   Eye,
+  Infinity as InfinityIcon,
   Lock,
   MessageCircle,
   Plus,
@@ -25,6 +26,7 @@ import { HamGapLoader } from '@/components/ui/HamGapLoader'
 import { MessageStatusIcon } from '@/features/chats/MessageStatusIcon'
 import { MOCK_CHATS } from '@/features/chats/mockChats'
 import { findPublicUserExact } from '@/features/gems/mockRecipients'
+import { DAILY_GEM_LIMIT, GEM_COSTS } from '@/lib/gemEconomy'
 import { toPersianDigits } from '@/lib/persian'
 import { useProfileStore } from '@/stores/useProfileStore'
 
@@ -40,7 +42,7 @@ const subscribeNetwork = (onStoreChange: () => void) => {
 const getNetworkSnapshot = () =>
   typeof navigator === 'undefined' ? true : navigator.onLine
 
-const DIRECT_CHAT_GEM_COST = 5
+const DIRECT_CHAT_GEM_COST = GEM_COSTS.directChatPublicId
 
 type QuickChatMode = 'random' | 'boy' | 'girl'
 
@@ -52,29 +54,34 @@ const QUICK_CHAT_OPTIONS: readonly {
 }[] = [
   {
     id: 'random',
-    title: 'تصادفی (دختر یا پسر)',
+    title: 'تصادفی (آقا یا خانم)',
     subtitle: 'اتصال سریع به یک کاربر تصادفی',
-    cost: 5,
+    cost: GEM_COSTS.quickChatRandom,
   },
   {
     id: 'boy',
-    title: 'گفتگو با پسر',
-    subtitle: 'اتصال تصادفی به یک کاربر آقا',
-    cost: 10,
+    title: 'گفتگو با آقا',
+    subtitle: 'اتصال به یک کاربر آقا',
+    cost: GEM_COSTS.quickChatGender,
   },
   {
     id: 'girl',
-    title: 'گفتگو با دختر',
-    subtitle: 'اتصال تصادفی به یک کاربر خانم',
-    cost: 10,
+    title: 'گفتگو با خانم',
+    subtitle: 'اتصال به یک کاربر خانم',
+    cost: GEM_COSTS.quickChatGender,
   },
 ] as const
 
 export function ChatsPage() {
   const navigate = useNavigate()
   const gemsCount = useProfileStore((s) => s.gemsCount)
-  const addGems = useProfileStore((s) => s.addGems)
+  const subscriptionDaysLeft = useProfileStore((s) => s.subscriptionDaysLeft)
+  const dailyGemsUsed = useProfileStore((s) => s.dailyGemsUsed)
+  const spendActionGems = useProfileStore((s) => s.spendActionGems)
   const setGemDrawerOpen = useProfileStore((s) => s.setGemDrawerOpen)
+
+  const isPremium = subscriptionDaysLeft > 0
+  const dailyRemaining = Math.max(0, DAILY_GEM_LIMIT - dailyGemsUsed)
 
   const isConnected = useSyncExternalStore(
     subscribeNetwork,
@@ -83,8 +90,13 @@ export function ChatsPage() {
   )
   const [newChatOpen, setNewChatOpen] = useState(false)
   const [publicIdInput, setPublicIdInput] = useState('')
+  const [directChatAlert, setDirectChatAlert] = useState<
+    null | { kind: 'daily_limit' } | { kind: 'insufficient'; shortfall: number }
+  >(null)
   const [quickDialogOpen, setQuickDialogOpen] = useState(false)
-  const [quickShortfall, setQuickShortfall] = useState<number | null>(null)
+  const [quickAlert, setQuickAlert] = useState<
+    null | { kind: 'daily_limit' } | { kind: 'insufficient'; shortfall: number }
+  >(null)
   const [quickSearching, setQuickSearching] = useState(false)
   const [previewEmpty, setPreviewEmpty] = useState(false)
   const quickTimerRef = useRef<number | null>(null)
@@ -102,6 +114,19 @@ export function ChatsPage() {
   const handleStartDirectChat = (e: React.FormEvent) => {
     e.preventDefault()
     if (!cleanedId) return
+    const result = spendActionGems(DIRECT_CHAT_GEM_COST)
+    if (result === 'daily_limit') {
+      setDirectChatAlert({ kind: 'daily_limit' })
+      return
+    }
+    if (result === 'insufficient_gems') {
+      setDirectChatAlert({
+        kind: 'insufficient',
+        shortfall: Math.max(0, DIRECT_CHAT_GEM_COST - gemsCount),
+      })
+      return
+    }
+    setDirectChatAlert(null)
     const matched = MOCK_CHATS.find(
       (c) =>
         c.id.toLowerCase() === cleanedId.toLowerCase() ||
@@ -114,18 +139,25 @@ export function ChatsPage() {
 
   const handleOpenQuickChat = () => {
     if (quickSearching) return
-    setQuickShortfall(null)
+    setQuickAlert(null)
     setQuickDialogOpen(true)
   }
 
   const handleSelectQuickOption = (opt: (typeof QUICK_CHAT_OPTIONS)[number]) => {
     if (MOCK_CHATS.length === 0 || quickSearching) return
-    if (gemsCount < opt.cost) {
-      setQuickShortfall(opt.cost - gemsCount)
+    const result = spendActionGems(opt.cost)
+    if (result === 'daily_limit') {
+      setQuickAlert({ kind: 'daily_limit' })
       return
     }
-    setQuickShortfall(null)
-    addGems(-opt.cost)
+    if (result === 'insufficient_gems') {
+      setQuickAlert({
+        kind: 'insufficient',
+        shortfall: Math.max(0, opt.cost - gemsCount),
+      })
+      return
+    }
+    setQuickAlert(null)
     setQuickDialogOpen(false)
     setQuickSearching(true)
     if (quickTimerRef.current) window.clearTimeout(quickTimerRef.current)
@@ -169,7 +201,7 @@ export function ChatsPage() {
           <div className="min-w-0">
             <p className="text-sm font-extrabold sm:text-[15px]">گفتگوی سریع</p>
             <p className="mt-0.5 line-clamp-1 text-xs text-white/85 sm:text-xs">
-              اتصال آنی و تصادفی به یک هم‌صحبت جدید برای شروع گفتگو
+              اتصال آنی و تصادفی به یک هم‌گپ جدید برای شروع گفتگو
             </p>
           </div>
         </div>
@@ -286,7 +318,7 @@ export function ChatsPage() {
               هنوز گفتگویی شروع نشده!
             </h2>
             <p className="max-w-xs text-xs leading-relaxed text-text-secondary">
-              از بخش کاوش افراد هم‌فکر را پیدا کن یا با گفتگوی سریع همین الان یک هم‌صحبت جدید بساز.
+              از بخش کاوش افراد مورد علاقه‌ات رو پیدا کن یا با گفتگوی سریع همین الان با یک هم‌گپ جدید گفتگو کن.
             </p>
           </div>
 
@@ -336,7 +368,10 @@ export function ChatsPage() {
       {createPortal(
         <button
           type="button"
-          onClick={() => setNewChatOpen(true)}
+          onClick={() => {
+            setDirectChatAlert(null)
+            setNewChatOpen(true)
+          }}
           aria-label="گفتگوی جدید با آیدی عمومی"
           title="گفتگوی جدید با آیدی عمومی"
           className="animate-btn-pop fixed bottom-22 left-4 z-30 flex h-13 w-13 items-center justify-center rounded-full bg-primary text-text-on-brand shadow-[0_8px_24px_rgba(15,157,154,0.42)] transition-transform hover:scale-105 hover:bg-primary-hover active:scale-95 md:bottom-8 md:left-8 dark:shadow-[0_8px_24px_rgba(45,212,191,0.35)]"
@@ -353,11 +388,20 @@ export function ChatsPage() {
         className="max-w-[340px] p-4"
         title={
           <span className="inline-flex flex-wrap items-center gap-2 text-xs font-extrabold text-text-primary">
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface-elevated/80 px-2 py-0.5 text-xs font-extrabold text-primary">
-              <span>{toPersianDigits(gemsCount)}</span>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface-elevated/80 px-2 py-0.5 text-xs font-extrabold tabular-nums text-primary">
+              {isPremium ? (
+                <>
+                  <InfinityIcon className="h-3.5 w-3.5 text-highlight" strokeWidth={2.5} />
+                  <span className="text-highlight">
+                    {toPersianDigits(dailyRemaining)}/{toPersianDigits(DAILY_GEM_LIMIT)}
+                  </span>
+                </>
+              ) : (
+                <span>{toPersianDigits(gemsCount)}</span>
+              )}
               <GemIcon size={12} />
             </span>
-            <span>روی هر گزینه بزنی، همون لحظه وصل می‌شی ⚡</span>
+            <span>روی هر گزینه بزنی، همون لحظه جستجو شروع میشه. ⚡</span>
           </span>
         }
       >
@@ -399,10 +443,16 @@ export function ChatsPage() {
             </button>
           ))}
 
-          {quickShortfall !== null && quickShortfall > 0 && (
+          {quickAlert?.kind === 'daily_limit' && (
+            <div className="animate-fade-up mt-1 rounded-xl border border-warning/35 bg-warning/10 px-3 py-2 text-xs font-medium text-text-primary">
+              سقف مصرف روزانه ({toPersianDigits(DAILY_GEM_LIMIT)} گوهر) تکمیل شده است؛ فردا دوباره شارژ می‌شود.
+            </div>
+          )}
+
+          {quickAlert?.kind === 'insufficient' && quickAlert.shortfall > 0 && (
             <div className="animate-fade-up mt-1 flex items-center justify-between gap-2 rounded-xl border border-warning/35 bg-warning/10 px-3 py-2 text-xs">
               <span className="font-medium text-text-primary">
-                موجودی شما {toPersianDigits(quickShortfall)} گوهر کم دارد
+                موجودی شما {toPersianDigits(quickAlert.shortfall)} گوهر کم دارد
               </span>
               <Button
                 type="button"
@@ -429,7 +479,7 @@ export function ChatsPage() {
             <Card className="animate-fade-up flex w-full max-w-xs flex-col items-center gap-4 border-primary/30 bg-surface p-6 text-center shadow-overlay">
               <HamGapLoader
                 variant="chat-orbit"
-                label="در حال پیدا کردن هم‌صحبت..."
+                label="در حال پیدا کردن هم‌گپ..."
               />
               <Button
                 type="button"
@@ -451,7 +501,7 @@ export function ChatsPage() {
         onOpenChange={setNewChatOpen}
         className="max-w-sm"
         title="شروع گفتگوی جدید با آیدی عمومی"
-        description="آیدی عمومی (Public ID) کاربر مورد نظرت را وارد کن تا با پرداخت گوهر مستقیم گفتگو را شروع کنی."
+        description="آیدی عمومی (Public ID) کاربر مورد نظرت را وارد کن تا با پرداخت گوهر درخواست گفتگو را ارسال کنی."
       >
         <form onSubmit={handleStartDirectChat} className="mt-3 flex flex-col gap-3">
           <PublicIdInput
@@ -474,24 +524,59 @@ export function ChatsPage() {
             </div>
 
             <div className="flex items-center gap-1 text-text-muted">
-              <span>موجودی:</span>
-              <span className="inline-flex items-center gap-1 font-bold text-text-primary">
-                {toPersianDigits(gemsCount)}
+              <span>{isPremium ? 'سهمیه امروز:' : 'موجودی:'}</span>
+              <span className="inline-flex items-center gap-1 font-bold tabular-nums text-text-primary">
+                {isPremium ? (
+                  <>
+                    <InfinityIcon className="h-3.5 w-3.5 text-highlight" strokeWidth={2.5} />
+                    <span className="text-highlight">
+                      {toPersianDigits(dailyRemaining)}/{toPersianDigits(DAILY_GEM_LIMIT)}
+                    </span>
+                  </>
+                ) : (
+                  toPersianDigits(gemsCount)
+                )}
                 <GemIcon className="h-3.5 w-3.5" />
               </span>
             </div>
           </div>
 
-          <div className="mt-1 flex items-center justify-end gap-2">
+          {directChatAlert?.kind === 'daily_limit' && (
+            <div className="animate-fade-up rounded-xl border border-warning/35 bg-warning/10 px-3 py-2 text-xs font-medium text-text-primary">
+              سقف مصرف روزانه ({toPersianDigits(DAILY_GEM_LIMIT)} گوهر) تکمیل شده است؛ فردا دوباره شارژ می‌شود.
+            </div>
+          )}
+
+          {directChatAlert?.kind === 'insufficient' && (
+            <div className="animate-fade-up flex items-center justify-between gap-2 rounded-xl border border-warning/35 bg-warning/10 px-3 py-2 text-xs">
+              <span className="font-medium text-text-primary">
+                موجودی شما {toPersianDigits(directChatAlert.shortfall)} گوهر کم دارد
+              </span>
+              <Button
+                type="button"
+                variant="soft"
+                size="sm"
+                onClick={() => {
+                  setNewChatOpen(false)
+                  setGemDrawerOpen(true)
+                }}
+                className="h-7 shrink-0 rounded-lg bg-highlight-soft px-2.5 text-xs font-extrabold text-highlight"
+              >
+                افزایش موجودی
+              </Button>
+            </div>
+          )}
+
+          <div className="mt-1 flex items-center justify-start gap-2">
+            <Button type="submit" disabled={!cleanedId}>
+              شروع گفتگو
+            </Button>
             <Button
               type="button"
               variant="outline"
               onClick={() => setNewChatOpen(false)}
             >
               انصراف
-            </Button>
-            <Button type="submit" disabled={!cleanedId}>
-              شروع گفتگو
             </Button>
           </div>
         </form>

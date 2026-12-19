@@ -17,10 +17,13 @@ import type {
   ChatLocation,
   ChatMessage,
   ChatThread,
+  ChatVoice,
 } from '@/features/chats/types'
+import { PLAN_LIMITS } from '@/lib/gemEconomy'
 import { toPersianDigits } from '@/lib/persian'
 import { useToast } from '@/lib/useToast'
 import { useChatsMetaStore } from '@/stores/useChatsMetaStore'
+import { useProfileStore } from '@/stores/useProfileStore'
 
 function currentPersianTime() {
   const now = new Date()
@@ -59,6 +62,7 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
   const [activeMatchIndex, setActiveMatchIndex] = useState(-1)
   const [closeDialogOpen, setCloseDialogOpen] = useState(false)
   const [giftDialogOpen, setGiftDialogOpen] = useState(false)
+  const [photoLimitDialogOpen, setPhotoLimitDialogOpen] = useState(false)
   const [deleteTargetIds, setDeleteTargetIds] = useState<string[] | null>(null)
   const [recentSentId, setRecentSentId] = useState<string | null>(null)
   const [deletingIds, setDeletingIds] = useState<string[]>([])
@@ -67,6 +71,19 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
   const [previewEmpty, setPreviewEmpty] = useState(false)
   const { toast, showToast } = useToast(2200)
   const markChatRead = useChatsMetaStore((s) => s.markChatRead)
+  const subscriptionDaysLeft = useProfileStore((s) => s.subscriptionDaysLeft)
+
+  const isPremium = subscriptionDaysLeft > 0
+  const maxChatPhotos = isPremium
+    ? PLAN_LIMITS.paid.chatPhotosPerThread
+    : PLAN_LIMITS.free.chatPhotosPerThread
+  const maxVoiceSeconds = isPremium
+    ? PLAN_LIMITS.paid.voiceMaxSeconds
+    : PLAN_LIMITS.free.voiceMaxSeconds
+  const sentPhotosCount = useMemo(
+    () => messages.filter((m) => m.sender === 'me' && Boolean(m.image)).length,
+    [messages],
+  )
 
   const visibleMessages = import.meta.env.DEV && previewEmpty ? [] : messages
 
@@ -323,6 +340,10 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
 
   const handleSendImage = useCallback(
     (image: ChatImage) => {
+      if (sentPhotosCount >= maxChatPhotos) {
+        setPhotoLimitDialogOpen(true)
+        return
+      }
       const newMsg: ChatMessage = {
         id: `img-${Date.now()}`,
         sender: 'me',
@@ -339,7 +360,27 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
       scrollToBottom()
       showToast('تصویر ارسال شد')
     },
-    [scrollToBottom, showToast],
+    [maxChatPhotos, scrollToBottom, sentPhotosCount, showToast],
+  )
+
+  const handleSendVoice = useCallback(
+    (voice: ChatVoice) => {
+      const newMsg: ChatMessage = {
+        id: `voice-${Date.now()}`,
+        sender: 'me',
+        text: 'پیام صوتی',
+        time: currentPersianTime(),
+        dateLabel: 'امروز',
+        status: 'sent',
+        voice,
+      }
+      setMessages((prev) => [...prev, newMsg])
+      setRecentSentId(newMsg.id)
+      if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
+      sentTimerRef.current = window.setTimeout(() => setRecentSentId(null), 350)
+      scrollToBottom()
+    },
+    [scrollToBottom],
   )
 
   const handleRespondGift = useCallback(
@@ -446,7 +487,7 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
         isAnonymous={isAnonymous}
         onRevealIdentity={() => {
           setIsAnonymous(false)
-          showToast('اطلاعات پروفایل نمایش داده شد')
+          showToast('اطلاعات نمایه نمایش داده شد')
         }}
         onBack={() => navigate('/chats')}
         onOpenProfile={() => navigate(`/chats/${thread.id}/profile`)}
@@ -618,6 +659,9 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
         peerName={isAnonymous ? 'کاربر ناشناس' : thread.name}
         replyingTo={replyingTo}
         editingMessage={editingMessage}
+        sentPhotosCount={sentPhotosCount}
+        maxPhotos={maxChatPhotos}
+        maxVoiceSeconds={maxVoiceSeconds}
         onCancelContext={() => {
           setReplyingTo(null)
           setEditingMessage(null)
@@ -625,8 +669,67 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
         onSend={handleSend}
         onSendLocation={handleSendLocation}
         onSendImage={handleSendImage}
+        onSendVoice={handleSendVoice}
+        onPhotoLimitReached={() => setPhotoLimitDialogOpen(true)}
+        onVoiceAutoSent={() =>
+          showToast(
+            `حداکثر زمان پیام صوتی (${toPersianDigits(Math.round(maxVoiceSeconds / 60))} دقیقه) رسید و خودکار ارسال شد`,
+          )
+        }
         onOpenGift={() => setGiftDialogOpen(true)}
       />
+
+      {/* Chat Photo Limit Reached Dialog */}
+      <Dialog
+        open={photoLimitDialogOpen}
+        onOpenChange={setPhotoLimitDialogOpen}
+        className="max-w-sm"
+        title="سقف ارسال عکس در این گفتگو"
+        description={
+          isPremium
+            ? `شما به سقف ارسال عکس در این گفتگو (${toPersianDigits(maxChatPhotos)} عکس) رسیده‌اید.`
+            : `در طرح رایگان می‌توانید حداکثر ${toPersianDigits(maxChatPhotos)} عکس در هر گفتگو ارسال کنید. با اشتراک ویژه این سقف به ${toPersianDigits(PLAN_LIMITS.paid.chatPhotosPerThread)} عکس افزایش می‌یابد.`
+        }
+        footer={
+          isPremium ? (
+            <Button
+              type="button"
+              variant="primary"
+              className="w-full"
+              onClick={() => setPhotoLimitDialogOpen(false)}
+            >
+              متوجه شدم
+            </Button>
+          ) : (
+            <>
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => {
+                  setPhotoLimitDialogOpen(false)
+                  navigate('/subscription')
+                }}
+              >
+                مشاهده اشتراک ویژه
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setPhotoLimitDialogOpen(false)}
+              >
+                متوجه شدم
+              </Button>
+            </>
+          )
+        }
+      >
+        <div className="rounded-xl border border-border bg-surface-elevated/55 px-3 py-2.5 text-xs text-text-secondary">
+          عکس‌های ارسال‌شده در این گفتگو:{' '}
+          <span className="font-extrabold tabular-nums text-text-primary">
+            {toPersianDigits(sentPhotosCount)} از {toPersianDigits(maxChatPhotos)}
+          </span>
+        </div>
+      </Dialog>
 
       <ChatGiftDialog
         open={giftDialogOpen}
