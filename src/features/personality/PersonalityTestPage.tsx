@@ -92,7 +92,7 @@ export function PersonalityTestPage() {
           className="px-2 text-xs text-text-secondary"
         >
           <ArrowRight className="h-4 w-4" />
-          <span>بازگشت به پروفایل</span>
+          <span>بازگشت به نمایه</span>
         </Button> : ''}
 
         {!showResults && (
@@ -151,7 +151,7 @@ export function PersonalityTestPage() {
           </Card>
 
           <Button variant="primary" onClick={() => navigate('/profile')} className="w-full">
-            بازگشت به پروفایل
+            بازگشت به نمایه
           </Button>
         </>
       ) : (

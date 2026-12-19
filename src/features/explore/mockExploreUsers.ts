@@ -89,7 +89,7 @@ export const MOCK_EXPLORE_CANDIDATES: readonly ExploreCandidate[] = [
     daysUntilBirthday: 142,
     province: 'فارس',
     city: 'شیراز',
-    bio: 'عاشق عکاسی، کوهنوردی آخر هفته و کتاب‌های رمان. دنبال یک هم‌صحبت خوش‌انرژی و صادق.',
+    bio: 'عاشق عکاسی، کوهنوردی آخر هفته و کتاب‌های رمان. دنبال یک هم‌گپ خوش‌انرژی و صادق.',
     isVerified: true,
     isPremium: false,
     traits: [

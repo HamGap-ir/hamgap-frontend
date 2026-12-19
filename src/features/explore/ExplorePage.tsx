@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Briefcase,
   ChevronLeft,
-  Compass,
   Eye,
   GraduationCap,
   Heart,
@@ -13,6 +12,7 @@ import {
   MapPin,
   SlidersHorizontal,
   Target,
+  UserSearch,
   X,
 } from 'lucide-react'
 import { RippleButton } from '@/components/animations/ripple-button'
@@ -33,6 +33,7 @@ import {
   type ExploreTrait,
 } from '@/features/explore/mockExploreUsers'
 import { cn } from '@/lib/cn'
+import { DAILY_GEM_LIMIT, GEM_COSTS } from '@/lib/gemEconomy'
 import { IRAN_PROVINCES } from '@/lib/iran-coords'
 import { toPersianDigits } from '@/lib/persian'
 import { useToast } from '@/lib/useToast'
@@ -41,7 +42,7 @@ import { useProfileStore } from '@/stores/useProfileStore'
 type SearchTarget = 'boy' | 'girl'
 type Phase = 'pick' | 'loading' | 'results'
 
-const LIKE_GEM_COST = 5
+const LIKE_GEM_COST = GEM_COSTS.exploreLike
 
 function TraitIcon({ kind }: { kind: ExploreTrait['icon'] }) {
   switch (kind) {
@@ -116,8 +117,9 @@ function getPersonalityBackdrop(personality: ExploreCandidate['personality']) {
 }
 
 export function ExplorePage() {
-  const gemsCount = useProfileStore((s) => s.gemsCount)
-  const addGems = useProfileStore((s) => s.addGems)
+  const subscriptionDaysLeft = useProfileStore((s) => s.subscriptionDaysLeft)
+  const spendActionGems = useProfileStore((s) => s.spendActionGems)
+  const refundActionGems = useProfileStore((s) => s.refundActionGems)
   const setGemDrawerOpen = useProfileStore((s) => s.setGemDrawerOpen)
 
   const [phase, setPhase] = useState<Phase>('pick')
@@ -260,19 +262,27 @@ export function ExplorePage() {
   const handleToggleLike = () => {
     if (!candidate || loadingNext) return
     if (isLiked) {
-      addGems(LIKE_GEM_COST)
+      refundActionGems(LIKE_GEM_COST)
       setLikedIds((prev) => ({ ...prev, [candidate.id]: false }))
-      showToast('پسند لغو شد و گوهرها بازگشت')
+      showToast(
+        subscriptionDaysLeft > 0
+          ? 'پسند لغو شد و سهمیه روزانه بازگشت'
+          : 'پسند لغو شد و گوهرها بازگشت',
+      )
       return
     }
-    if (gemsCount < LIKE_GEM_COST) {
+    const result = spendActionGems(LIKE_GEM_COST)
+    if (result === 'daily_limit') {
+      showToast(`سقف مصرف روزانه (${toPersianDigits(DAILY_GEM_LIMIT)} گوهر) تکمیل شده است`)
+      return
+    }
+    if (result === 'insufficient_gems') {
       showToast('موجودی گوهر کافی نیست')
       setGemDrawerOpen(true)
       return
     }
-    addGems(-LIKE_GEM_COST)
     setLikedIds((prev) => ({ ...prev, [candidate.id]: true }))
-    showToast('پسند شد ❤️')
+    showToast('پسند شد')
   }
 
   return (
@@ -280,7 +290,7 @@ export function ExplorePage() {
       <header className="hidden md:block">
         <h1 className="text-lg font-extrabold text-text-primary">کاوش</h1>
         <p className="text-xs text-text-secondary">
-          مشاهده و انتخاب پروفایل کاربران
+          با هم‌گپ‌های جدید آشنا شو.
         </p>
       </header>
 
@@ -290,21 +300,21 @@ export function ExplorePage() {
       {phase === 'pick' && (
         <div className="my-auto flex flex-col items-center text-center">
           <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary shadow-2xs">
-            <Compass className="h-7 w-7" />
+            <UserSearch className="h-7 w-7" />
           </div>
 
           <h2 className="text-base font-extrabold text-text-primary sm:text-lg">
-            انتخاب مخاطب
+            انتخاب جنسیت
           </h2>
           <p className="mt-1 max-w-xs text-xs leading-relaxed text-text-secondary">
-            جنسیت مورد نظر خود را برای مشاهده پروفایل‌ها انتخاب کنید.
+            جنسیت مورد نظر خود را برای مشاهده نمایه‌ها انتخاب کنید.
           </p>
 
           <div className="mt-6 flex w-full max-w-xs flex-col gap-3">
             <button
               type="button"
               onClick={() => startSearch('boy')}
-              className="group flex w-full items-center justify-between rounded-2xl border border-primary/30 bg-surface px-4 py-3.5 text-right shadow-2xs transition-all hover:border-primary hover:bg-primary-soft/45 active:scale-[0.98]"
+              className="group flex w-full items-center justify-between rounded-2xl border border-primary/30 bg-surface px-4 py-3.5 text-start shadow-2xs transition-all hover:border-primary hover:bg-primary-soft/45 active:scale-[0.98]"
             >
               <div className="flex items-center gap-3">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-2xs transition-transform group-hover:scale-105">
@@ -312,10 +322,10 @@ export function ExplorePage() {
                 </span>
                 <div className="flex flex-col">
                   <span className="text-sm font-extrabold text-text-primary">
-                    پروفایل آقایان
+                    هم‌گپ آقا
                   </span>
                   <span className="text-xs text-text-muted">
-                    مشاهده کاربران آقا
+                    آشنایی با کاربران آقا
                   </span>
                 </div>
               </div>
@@ -325,7 +335,7 @@ export function ExplorePage() {
             <button
               type="button"
               onClick={() => startSearch('girl')}
-              className="group flex w-full items-center justify-between rounded-2xl border border-accent/30 bg-surface px-4 py-3.5 text-right shadow-2xs transition-all hover:border-accent hover:bg-accent-soft/45 active:scale-[0.98]"
+              className="group flex w-full items-center justify-between rounded-2xl border border-accent/30 bg-surface px-4 py-3.5 text-start shadow-2xs transition-all hover:border-accent hover:bg-accent-soft/45 active:scale-[0.98]"
             >
               <div className="flex items-center gap-3">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-2xs transition-transform group-hover:scale-105">
@@ -333,10 +343,10 @@ export function ExplorePage() {
                 </span>
                 <div className="flex flex-col">
                   <span className="text-sm font-extrabold text-text-primary">
-                    پروفایل خانم‌ها
+                    هم‌گپ خانم
                   </span>
                   <span className="text-xs text-text-muted">
-                    مشاهده کاربران خانم
+                    آشنایی با کاربران خانم
                   </span>
                 </div>
               </div>
@@ -353,8 +363,8 @@ export function ExplorePage() {
               variant="cards"
               label={
                 target === 'boy'
-                  ? 'در حال یافتن پروفایل آقایان...'
-                  : 'در حال یافتن پروفایل خانم‌ها...'
+                  ? 'در حال یافتن نمایه آقایان...'
+                  : 'در حال یافتن نمایه خانم‌ها...'
               }
             />
             <Button
@@ -446,7 +456,7 @@ export function ExplorePage() {
           ) : !candidate ? (
             <Card className="flex min-h-[300px] flex-col items-center justify-center gap-3 border-border p-6 text-center shadow-sm">
               <p className="text-sm font-extrabold text-text-primary">
-                پروفایلی با این فیلتر پیدا نشد
+                نمایه‌ای با این فیلتر پیدا نشد
               </p>
               <p className="max-w-xs text-xs text-text-secondary">
                 فیلتر استان یا بازه سنی را تغییر بده تا کاربران بیشتری نمایش داده شوند.

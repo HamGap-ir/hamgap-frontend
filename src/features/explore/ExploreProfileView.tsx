@@ -17,14 +17,13 @@ import {
   ShieldAlert,
   Target,
 } from 'lucide-react'
+import { ReportDialog } from '@/components/ReportDialog'
 import { RippleButton } from '@/components/animations/ripple-button'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
-import { Dialog } from '@/components/ui/dialog'
 import { PhotoLightbox } from '@/components/ui/photo-lightbox'
 import { PremiumAvatarRing } from '@/components/ui/premium-avatar-ring'
 import { Progress } from '@/components/ui/progress'
-import { Textarea } from '@/components/ui/textarea'
 import type { ExploreCandidate } from '@/features/explore/mockExploreUsers'
 import { cn } from '@/lib/cn'
 import { toPersianDigits } from '@/lib/persian'
@@ -46,8 +45,6 @@ const PERSONALITY_ROWS = [
   { key: 'emotionality', label: 'واکنش‌پذیری هیجانی' },
 ] as const
 
-const REPORT_REASONS = ['رفتار نامناسب', 'نمایه نامناسب'] as const
-
 export function ExploreProfileView({
   candidate,
   isLiked,
@@ -57,8 +54,6 @@ export function ExploreProfileView({
   onNotify,
 }: ExploreProfileViewProps) {
   const [reportOpen, setReportOpen] = useState(false)
-  const [reportReason, setReportReason] = useState<string>(REPORT_REASONS[0])
-  const [reportNote, setReportNote] = useState('')
   const [galleryOpen, setGalleryOpen] = useState(false)
 
   const candidatePhotos =
@@ -89,8 +84,6 @@ export function ExploreProfileView({
   ].filter((item) => item.value.trim().length > 0)
 
   const handleReportSubmit = () => {
-    setReportOpen(false)
-    setReportNote('')
     onNotify('گزارش شما با موفقیت ثبت شد')
   }
 
@@ -296,53 +289,12 @@ export function ExploreProfileView({
       </div>
 
       {/* Report Dialog */}
-      <Dialog
+      <ReportDialog
         open={reportOpen}
         onOpenChange={setReportOpen}
-        className="max-w-sm"
-        title="گزارش کاربر"
-        description={`دلیل گزارش ${candidate.name} را انتخاب کنید:`}
-        footer={
-          <>
-            <Button type="button" variant="ghost" onClick={() => setReportOpen(false)}>
-              انصراف
-            </Button>
-            <Button type="button" variant="accent" onClick={handleReportSubmit}>
-              ثبت گزارش
-            </Button>
-          </>
-        }
-      >
-        <div className="flex flex-col gap-2.5">
-          {REPORT_REASONS.map((reason) => {
-            const active = reportReason === reason
-            return (
-              <button
-                key={reason}
-                type="button"
-                onClick={() => setReportReason(reason)}
-                className={cn(
-                  'rounded-xl border px-3 py-2.5 text-right text-xs font-semibold transition-colors',
-                  active
-                    ? 'border-accent bg-accent-soft text-accent'
-                    : 'border-border bg-surface-elevated/40 text-text-secondary hover:bg-surface-elevated',
-                )}
-              >
-                {reason}
-              </button>
-            )
-          })}
-
-          <Textarea
-            rows={2}
-            maxLength={240}
-            showCount
-            value={reportNote}
-            onChange={(e) => setReportNote(e.target.value)}
-            placeholder="توضیحات بیشتر (اختیاری)..."
-          />
-        </div>
-      </Dialog>
+        targetName={candidate.name}
+        onSubmit={handleReportSubmit}
+      />
 
       <PhotoLightbox
         open={galleryOpen}

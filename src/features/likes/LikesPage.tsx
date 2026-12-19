@@ -164,7 +164,7 @@ export function LikesPage() {
               هنوز پسندی دریافت نشده
             </h2>
             <p className="max-w-xs text-xs leading-relaxed text-text-secondary">
-              با تکمیل پروفایل و حضور در بخش کاوش، افراد بیشتری تو را می‌بینند و می‌پسندند.
+              با تکمیل نمایه و حضور در بخش کاوش، افراد بیشتری تو را می‌بینند و می‌پسندند.
             </p>
           </div>
 

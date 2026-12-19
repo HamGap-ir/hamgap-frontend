@@ -27,15 +27,20 @@
 ### Product areas (features)
 | Feature | Route(s) | Notes |
 |---|---|---|
-| Onboarding / age gate | `/onboarding/birthday` | 18+ check with wheel date picker. Under 18 → locked screen. |
-| Profile | `/profile`, `/profile/edit` | Bio, attributes (goal, height, religion, diet, education, job…), province/city, GPS, completion %, VIP ring/badges. |
+| First-entry Terms gate | Root (`TermsGateScreen` via `AppRoot`) | Shown once on first entry; acceptance stored in `localStorage`. |
+| Onboarding / age gate | `/onboarding/birthday` | 18+ check with wheel date picker (18–99 range). Under 18 → locked screen. |
+| Profile | `/profile`, `/profile/edit` | Bio, clearable optional attributes, up to 6 canvas-compressed photos, optional Public ID, Telegram-style `PhotoLightbox`, VIP ring/badges. |
 | Verification | `/profile/verify` | Selfie-style challenge for identity verification. |
 | Personality test | `/profile/personality-test` | BFI-2-XS (Big Five). First completion gives +20 gems (must move server-side). |
-| Explore (کاوش) | `/explore` | Card-based discovery, one candidate at a time, filters (target gender, province, age range), like, view full profile. |
-| Chats (گفتگوها) | `/chats`, `/chats/:chatId`, `/chats/:chatId/profile` | Chat list with seen status, chat by Public ID, quick anonymous chat (costs gems), Signal-style chat room: reply, edit, delete, reactions, emoji picker, in-chat search, gifts with confetti. |
+| Explore (کاوش) | `/explore` | Card-based discovery, one candidate at a time, filters (target gender, province, 18–99 age range), like, full profile + `PhotoLightbox`. |
+| Likes (پسندها) | `/likes` | Received likes list with persistent accept («قبول و گفتگو» → «ادامه گفتگو») and reject actions. |
+| Chats (گفتگوها) | `/chats`, `/chats/:chatId`, `/chats/:chatId/profile` | Chat list with dynamic unread badge, chat by Public ID, quick anonymous chat, Signal-style room: reply, edit, delete, reactions, emoji picker, in-chat search, lazy Leaflet OSM location picker + tile preview in bubbles, image upload/preview, failed-message retry menu, gifts with confetti, peer `PhotoLightbox`. |
 | Notifications (اعلان‌ها) | `/notifications` | like, gift_received, gift_unclaimed, chat_started, restriction. |
 | Subscription (اشتراک) | `/subscription` | Plan boxes + gem store. |
-| Gems wallet | Bottom sheet (`GemDrawer`) | Opened from the header gem pill. Balance, 3 packs, payment method, gift to a recipient. |
+| Payment | `/payment/checkout`, `/payment/result` | Card-to-card (10-min countdown + unique verification offset + receipt upload) & Telegram Stars flow. |
+| Gems wallet | Bottom sheet (`GemDrawer`) | Opened from header gem pill / desktop sidebar. Balance, packs, payment method, gift to a recipient. |
+| Settings & Blocked | `/settings`, `/settings/blocked` | Synced blocked users list with unblock confirmation, account deletion confirmation. |
+| Account Restricted | `/account/restricted` | Progressive temporary tiers (24h / 7d / 30d). |
 
 Bottom navigation (mobile) / sidebar (desktop) tabs, in order: حساب کاربری · اعلان‌ها ·
 اشتراک (featured) · گفتگوها · کاوش. Defined in `src/lib/navigation.ts`.
@@ -53,7 +58,8 @@ Bottom navigation (mobile) / sidebar (desktop) tabs, in order: حساب کارب
 | Routing | **react-router-dom v7** (`createBrowserRouter` in `src/app/router.tsx`) |
 | Client/UI state | **Zustand v5** (`src/stores`) |
 | Server state | **TanStack Query v5** (provider set up in `src/app/providers.tsx`, not used yet) |
-| Telegram | `@telegram-apps/sdk-react` (installed, not integrated yet) |
+| Telegram | `src/lib/telegram.ts` (`ready`, `expand`, `disableVerticalSwipes`, haptics); `@telegram-apps/sdk-react` installed for full `initData`/BackButton integration |
+| Maps | `leaflet` (**must stay lazy-loaded** via dynamic `import()` inside `LocationPickerModal`) |
 | Icons | `lucide-react` + custom icons in `src/components/icons` |
 | Font | Vazirmatn Variable (`@fontsource-variable/vazirmatn`) |
 | Emoji data | `emojibase-data` (**must stay lazy-loaded** via dynamic `import()`) |
@@ -75,17 +81,18 @@ No test runner is set up yet (see §9).
 
 ```
 src/
-  app/            router.tsx, providers.tsx           (app wiring only)
+  app/            AppRoot.tsx, router.tsx, lazyPages.tsx, providers.tsx, NotFoundPage.tsx, RouteErrorPage.tsx
   components/
     ui/           design-system primitives (button, badge, card, dialog, sheet, input,
-                  select, combobox, wheel-date-picker, range-slider, toast, empty-state…)
+                  select, combobox, wheel-date-picker, range-slider, photo-lightbox,
+                  offline-banner, spinner, toast, empty-state…)
     layout/       AppShell, MobileHeader, BottomNav, DesktopSidebar
     animations/   border-beam, ripple-button, shine-button
     brand/        HamGapLogo
     icons/        GemIcon, GenderIcons
   features/<name>/  pages + feature-specific components, types.ts, mock data
-  lib/            pure helpers: cn, persian (digits), jalali, navigation, iran-divisions, iran-coords
-  stores/         Zustand stores (profile, notifications, theme)
+  lib/            pure helpers: cn, persian (digits, formatToman), jalali, navigation, iran-divisions, iran-coords, telegram, useToast
+  stores/         Zustand stores (profile, notifications, blockedUsers, likes, chatsMeta, theme)
   styles/theme.css  design tokens (light + dark)
   index.css       Tailwind import, @theme mapping, keyframes, base styles
 ```
@@ -96,8 +103,6 @@ src/
 - `lib` must be **pure TS** (no React, no JSX) unless it is clearly a hook file.
 - A feature may import another feature's **types/api** only, never its internal components.
   If two features need the same component, move it to `components/`.
-- **Known violation to fix:** `useProfileStore` imports `jalaliAge` from
-  `components/ui/birthday-picker`. Date math belongs in `lib/jalali.ts`.
 
 ### Target structure for a feature (apply when you touch data)
 ```
@@ -162,15 +167,14 @@ Components must **never** import `mock*` files directly. Data always flows throu
 
 ---
 
-## 6. Telegram Mini App rules (to integrate)
+## 6. Telegram Mini App rules (to complete)
 
-- Initialize the SDK once in `app/providers.tsx`. Call `viewport.expand()`, read `themeParams`, and respect safe areas
-  (`--safe-top`, `--safe-bottom` already exist in `theme.css`).
-- Use Telegram's **BackButton** on nested routes (hide the custom «بازگشت» button inside Telegram, keep it on the web).
-- Use **HapticFeedback** for key actions (like, send, purchase success).
-- Enable **closing confirmation** while a chat message is being typed.
-- **Payments:** follow the backend's payment flow (Iranian gateway or Telegram Stars). Never mark a purchase as successful on the client.
-- The app must still work in a normal browser (feature-detect Telegram).
+- Basic lifecycle (`ready()`, `expand()`, `disableVerticalSwipes()`) and safe haptic helpers live in `src/lib/telegram.ts` and are initialized once in `app/providers.tsx` (with safe browser fallback).
+- Still pending with `@telegram-apps/sdk-react` + backend:
+  - Send raw `initData` for server HMAC validation.
+  - Read `themeParams` and sync Telegram's native **BackButton** on nested routes (hide the custom «بازگشت» button inside Telegram, keep it on the web).
+  - Enable **closing confirmation** while a chat message is being typed.
+  - **Payments:** follow the backend's payment flow (Iranian gateway or Telegram Stars `openInvoice`). Never mark a purchase as successful on the client.
 
 ---
 
@@ -198,8 +202,7 @@ Use **only** these Tailwind classes:
 ### 7.2 Typography
 - Font: Vazirmatn (already global). Use Tailwind's scale: `text-xs` (12px) is the **minimum
   for readable text**; `text-sm`/`text-base` for body.
-- Use `text-[11px]` **only** for tiny badges/counters. **Never go below 11px.** Persian dots and teeth
-  become unreadable on cheap screens. (The codebase currently overuses 9–11px; reduce it whenever you touch a file.)
+- Use `text-[11px]` **only** for tiny badges/counters/bottom-nav labels. **Never go below 11px.** Persian dots and teeth become unreadable on cheap screens.
 - **No arbitrary sizes** like `text-[14.5px]`.
 - Use `tabular-nums` for changing numbers (balances, timers, counters).
 
@@ -228,7 +231,7 @@ Use **only** these Tailwind classes:
   `Button` (variants: primary, accent, destructive, secondary, soft, outline, ghost; sizes: sm, md, icon),
   `Badge` (primary, accent, highlight, muted, outline), `Card`, `Dialog`, `AlertDialog`, `Sheet` (bottom/side, swipeable),
   `Input`, `Textarea`, `Select`, `Combobox`, `AddressPicker`, `WheelDatePicker`, `BirthdayPicker`, `RangeSlider`,
-  `Progress`, `Avatar`, `PremiumAvatarRing`, `EmptyState`, `Toast`, `HamGapLoader`, `ThemeToggleButton`, `DropdownMenu`.
+  `Progress`, `Avatar`, `PremiumAvatarRing`, `PhotoLightbox`, `OfflineBanner`, `EmptyState`, `Toast`, `Spinner`, `HamGapLoader`, `ThemeToggleButton`, `DropdownMenu`, `PublicIdInput`.
 - New variants go **inside the primitive with `cva`**, not as one-off class strings in pages.
 - **Interaction pattern:** quick actions (buy gems, gift, message actions, filters) use a **bottom
   Sheet** so the user keeps context. Long or deep-linkable content gets its own **route**.
@@ -263,17 +266,14 @@ Use **only** these Tailwind classes:
   File names: `PascalCase.tsx` for features and components, `kebab-case.tsx` for `components/ui` primitives
   (keep the existing convention of each folder).
 - **Size limits:** a component file over **~300 lines** or with more than **~6 `useState`s** must be split:
-  extract sub-components and custom hooks (`useExploreFilters`, `useChatSearch`, `useToast`).
-  Current offenders: `ExplorePage` (~730 lines, 17 states), `ChatRoomPage` (~650), `MessageBubble` (~550), `ProfilePage` (~520).
-- **No duplication.** There must be exactly one `cn`, one Persian-digits helper, one toast mechanism.
-  (Known: `lib/utils.ts` duplicates `lib/cn.ts` and `lib/persian.ts`; it should be merged and removed.
-  Toast + timer logic is copy-pasted in 4 pages; replace it with a shared `useToast`.)
+  extract sub-components and custom hooks (`useExploreFilters`, `useChatSearch`).
+  Current offenders: `ProfilePage` (~760 lines), `MessageBubble` (~740), `ExplorePage` (~720, 17 states), `ChatRoomPage` (~720), `ChatsPage` (~500).
+- **No duplication.** There must be exactly one `cn`, one Persian-digits/money helper (`lib/persian.ts`), and one toast mechanism (`useToast` in `lib/useToast.ts`).
 - **Hooks:** follow the rules of hooks; clean up timers, listeners and observers; avoid stale closures.
-- **Dev-only UI** (demo toggles, "بازنشانی پیش‌نمایش (تست)", `resetDemo`, `toggleProfileComplete`) must be gated with `import.meta.env.DEV`.
-- **No leftovers** from other frameworks (e.g. the Next.js `eslint-disable` comment in `avatar.tsx`) or from other projects (names like "VibeFarsi / Farsify" in comments).
+- **Dev-only UI** (demo toggles, test preview buttons, `resetDemo`, `toggleProfileComplete`, `resetTermsGate`) must be gated with `import.meta.env.DEV`.
 - Comments explain **why**, not what. English or Farsi is fine, but keep it consistent within a file.
 - No `console.log` in committed code.
-- Routing: add new routes in `src/app/router.tsx`. Every route needs an `errorElement`, and there must be a `*` 404 route (both are missing today).
+- Routing: add new routes in `src/app/router.tsx` (lazy-loaded via `src/app/lazyPages.tsx`). Every route inherits `RouteErrorPage` and `*` falls back to `NotFoundPage`.
 
 ---
 
@@ -296,6 +296,7 @@ Small, focused commits. Do not commit `dist/`, `.env`, or `node_modules/`.
 - The owner writes business logic. For anything that is a business rule (pricing, costs, rewards, limits,
   matching, moderation, encryption), **ask; don't invent it**. Scaffold the shape and leave a clear `TODO(owner)`.
 - Keep changes scoped to the request. Don't refactor unrelated files without saying so.
+- Keep `AGENTS.md` current: after major milestones or batches of changes, update stale routes, component lists, and backlog items.
 - When you add mock behavior, label it clearly so it is easy to remove when the API lands.
 - Communicate with the owner in **Farsi**; code, identifiers and commits in **English**.
 
@@ -303,15 +304,12 @@ Small, focused commits. Do not commit `dist/`, `.env`, or `node_modules/`.
 
 ## 10. Known issues backlog (priority order)
 
-1. Build the data layer (`api.ts` / `queries.ts` / `mocks.ts` per feature) and stop direct mock imports.
-2. Fix data models: ISO dates and numeric money instead of display strings.
-3. Split `useProfileStore`: server state → React Query, UI state (`gemDrawerOpen`) → a ui store, business rules → server.
-4. Integrate the Telegram SDK (`initData` auth, BackButton, theme, haptics, viewport).
-5. Add `errorElement`, a 404 route, and route-level code splitting (main bundle is ~650 KB).
-6. Merge `lib/utils.ts` into `cn.ts`/`persian.ts`; move `jalaliAge` to `lib/jalali.ts`.
-7. Typography pass: raise most 9–11px text to ≥ 12px; define a type scale.
-8. Replace the ~80 hard-coded hex colors (mostly in `MessageBubble`, `GemIcon`, `BottomNav`) with tokens.
-9. Touch targets ≥ 44px (header pills, icon buttons); remove the zoom lock in `index.html`.
-10. Fix the 18 oxlint warnings (`set-state-in-effect`, impure render in `BirthdayGatePage`, ref cleanup in `MessageBubble`).
-11. Extract `useToast` and split the oversized pages.
-12. Gate demo/test controls behind `import.meta.env.DEV`.
+1. Build the data layer (`api.ts` / `queries.ts` / `mocks.ts` per feature with TanStack Query) and stop direct `MOCK_*` imports in components.
+2. Fix data models: ISO dates and numeric money instead of display strings (`time`, `createdAt`, `blockedAtLabel`, `priceLabel`).
+3. Split `useProfileStore`: server state → React Query, UI state (`gemDrawerOpen`) → a UI store, business rules (`+30`/`+20` rewards) → server; remove URL query price/discount trust in `PaymentCheckoutPage`.
+4. Complete Telegram SDK integration (`initData` auth, native `BackButton` on nested routes, `themeParams`, closing confirmation, `openInvoice`).
+5. Add **Error + Retry** states and **list Skeletons** across data-driven screens.
+6. Fix remaining cross-layer imports (`AppShell` → `GemDrawer`, `theme-toggle` → `useThemeStore`, cross-feature imports between `chats`/`gems`/`subscription`).
+7. Replace remaining ~78 hard-coded hex colors in TSX (mostly `MessageBubble`, `GemIcon`, `BottomNav`) with theme tokens.
+8. Split oversized page components (`ProfilePage`, `MessageBubble`, `ExplorePage`, `ChatRoomPage`, `ChatsPage`).
+9. Add Vitest unit tests for `lib/` (`jalali`, `persian`), Prettier, CI (`lint` + `tsc` + `build`), and `.env.example` (`VITE_API_URL`).

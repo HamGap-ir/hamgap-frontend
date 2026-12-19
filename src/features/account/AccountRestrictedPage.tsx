@@ -1,24 +1,23 @@
 import { useState } from 'react'
-import { Clock, RotateCcw, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, Clock, RotateCcw, ShieldAlert } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { HamGapLogo } from '@/components/brand/HamGapLogo'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { cn } from '@/lib/cn'
 import { toPersianDigits } from '@/lib/persian'
 
-// TODO(owner): escalation durations come from backend
-const RESTRICTION_TIERS = [
-  { step: 1, label: 'مرحله ۱', duration: `${toPersianDigits(24)} ساعت` },
-  { step: 2, label: 'مرحله ۲', duration: `${toPersianDigits(7)} روز` },
-  { step: 3, label: 'مرحله ۳', duration: `${toPersianDigits(30)} روز` },
+// TODO(owner): restriction duration & reason come from backend
+const MOCK_DURATIONS = [
+  `${toPersianDigits(24)} ساعت`,
+  `${toPersianDigits(7)} روز`,
+  `${toPersianDigits(30)} روز`,
 ] as const
 
 export function AccountRestrictedPage() {
   const navigate = useNavigate()
-  const [tierIndex, setTierIndex] = useState(0)
+  const [durationIdx, setDurationIdx] = useState(0)
 
-  const currentTier = RESTRICTION_TIERS[tierIndex] ?? RESTRICTION_TIERS[0]
+  const currentDuration = MOCK_DURATIONS[durationIdx] ?? MOCK_DURATIONS[0]
 
   return (
     <div className="flex min-h-[calc(100dvh-4rem)] flex-col items-center justify-center gap-5 py-6">
@@ -34,7 +33,7 @@ export function AccountRestrictedPage() {
             حساب کاربری شما موقتاً محدود شده است
           </h1>
           <p className="text-xs leading-relaxed text-text-secondary">
-            به‌خاطر تکرار تخلف یا گزارش رفتار نامناسب، دسترسی شما به‌صورت موقت محدود شده است. در صورت تکرار مجدد، مدت محدودیت در هر مرحله افزایش پیدا می‌کند.
+            به‌خاطر گزارش رفتار نامناسب یا نقض قوانین، دسترسی شما به‌صورت موقت محدود شده است.
           </p>
         </div>
 
@@ -43,13 +42,8 @@ export function AccountRestrictedPage() {
             <span className="text-text-muted">مدت محدودیت فعلی</span>
             <span className="inline-flex items-center gap-1 font-extrabold text-warning">
               <Clock className="h-3.5 w-3.5" />
-              <span>{currentTier.duration}</span>
+              <span>{currentDuration}</span>
             </span>
-          </div>
-
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-text-muted">سطح محدودیت</span>
-            <span className="font-bold text-text-primary">{currentTier.label}</span>
           </div>
 
           <div className="flex items-center justify-between gap-2">
@@ -58,25 +52,11 @@ export function AccountRestrictedPage() {
           </div>
         </div>
 
-        {/* Progressive Escalation Strip */}
-        <div className="grid grid-cols-3 gap-1.5">
-          {RESTRICTION_TIERS.map((tier, idx) => {
-            const active = idx === tierIndex
-            return (
-              <div
-                key={tier.step}
-                className={cn(
-                  'rounded-xl border px-2 py-2 text-center text-xs transition-colors',
-                  active
-                    ? 'border-warning/50 bg-warning/15 font-extrabold text-warning'
-                    : 'border-border bg-surface-elevated/40 text-text-muted',
-                )}
-              >
-                <p className="text-xs">{tier.label}</p>
-                <p className="mt-0.5 text-xs">{tier.duration}</p>
-              </div>
-            )
-          })}
+        <div className="flex items-start gap-2 rounded-2xl border border-warning/30 bg-warning/10 p-3 text-start text-xs leading-relaxed text-warning">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            در صورت تکرار تخلف پس از پایان این دوره، مدت محدودیت حساب شما بیشتر خواهد شد.
+          </span>
         </div>
       </Card>
 
@@ -86,13 +66,11 @@ export function AccountRestrictedPage() {
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() =>
-              setTierIndex((prev) => (prev + 1) % RESTRICTION_TIERS.length)
-            }
+            onClick={() => setDurationIdx((prev) => (prev + 1) % MOCK_DURATIONS.length)}
             className="text-xs text-text-muted"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span>پیش‌نمایش: تغییر مرحله ({currentTier.label})</span>
+            <span>پیش‌نمایش مدت ({currentDuration})</span>
           </Button>
           <Button
             type="button"
