@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
+  BadgeCheck,
+  Camera,
   Check,
   CreditCard,
   Crown,
   Gift,
-  Heart,
-  SlidersHorizontal,
-  Sparkles,
+  Image,
+  Infinity as InfinityIcon,
+  Mic,
   Star,
   User,
-  Zap,
 } from 'lucide-react'
 import { ShineButton } from '@/components/animations/shine-button'
 import { PublicIdInput } from '@/components/PublicIdInput'
@@ -24,6 +25,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
 import { cn } from '@/lib/cn'
+import { DAILY_GEM_LIMIT } from '@/lib/gemEconomy'
 import { toPersianDigits } from '@/lib/persian'
 import { useProfileStore } from '@/stores/useProfileStore'
 
@@ -31,16 +33,41 @@ type CheckoutItem =
   | { kind: 'plan'; plan: PlanBox }
   | { kind: 'gem'; pack: GemBox }
 
-const PERKS = [
-  { icon: Heart, text: 'مشاهده افرادی که شما را پسندیده‌اند قبل از مچ شدن' },
-  { icon: SlidersHorizontal, text: 'فیلترهای پیشرفته شهر، سن، تحصیلات و تیپ شخصیتی' },
-  { icon: Zap, text: 'پسندهای روزانه نامحدود و اولویت نمایش در کاوش' },
-  { icon: Sparkles, text: 'نشان طلایی اشتراک ویژه و هدیه به دوستان' },
+// TODO(owner): load plan limits & VIP benefits from backend
+const VIP_BENEFITS = [
+  {
+    icon: BadgeCheck,
+    text: 'دریافت تیک طلایی اختصاصی و ظاهر ویژه‌تر در نمایه و کاوش',
+  },
+  {
+    icon: Crown,
+    text: `گوهر نامحدود با مصرف منصفانه تا ${toPersianDigits(DAILY_GEM_LIMIT)} گوهر در روز`,
+  },
+] as const
+
+const PLAN_LIMITS_COMPARISON = [
+  {
+    icon: Image,
+    label: 'ارسال عکس در هر گفتگو',
+    free: `${toPersianDigits(1)} عکس`,
+    paid: `${toPersianDigits(5)} عکس`,
+  },
+  {
+    icon: Mic,
+    label: 'سقف هر پیام صوتی',
+    free: `${toPersianDigits(10)} دقیقه`,
+    paid: `${toPersianDigits(30)} دقیقه`,
+  },
+  {
+    icon: Camera,
+    label: 'تصاویر نمایه',
+    free: `${toPersianDigits(2)} تصویر`,
+    paid: `${toPersianDigits(6)} تصویر`,
+  },
 ] as const
 
 export function SubscriptionPage() {
   const navigate = useNavigate()
-  const gemsCount = useProfileStore((s) => s.gemsCount)
   const subscriptionDaysLeft = useProfileStore((s) => s.subscriptionDaysLeft)
 
   const [selectedPlanId, setSelectedPlanId] = useState('3m')
@@ -82,7 +109,7 @@ export function SubscriptionPage() {
       title:
         checkout.kind === 'plan'
           ? `اشتراک ویژه ${checkout.plan.duration}`
-          : `بسته ${toPersianDigits(checkout.pack.amount + (checkout.pack.bonus ?? 0))} گوهر`,
+          : `بسته ${toPersianDigits(checkout.pack.amount)} گوهر`,
       amount: String(
         checkout.kind === 'plan'
           ? checkout.plan.priceToman
@@ -113,36 +140,25 @@ export function SubscriptionPage() {
 
   return (
     <div className="relative flex flex-col gap-5">
-      {/* Status Pills */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Status Pill */}
+      <div className="flex items-center justify-start">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-highlight/30 bg-highlight-soft/60 px-2.5 py-1 text-xs font-bold text-text-primary">
           <Crown className="h-3.5 w-3.5 text-highlight" />
           <span>{toPersianDigits(subscriptionDaysLeft)} روز اشتراک مانده</span>
-        </span>
-
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-bold text-text-primary">
-          <GemIcon size={14} />
-          <span>موجودی: {toPersianDigits(gemsCount)} گوهر</span>
         </span>
       </div>
 
       {/* Emotional Hero Hook */}
       <Card className="relative overflow-hidden border-highlight/35 bg-gradient-to-b from-highlight-soft/75 via-surface to-surface p-4 text-center">
         <div className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FCD34D] via-[#F4B942] to-[#D97706] text-white shadow-[0_6px_20px_rgba(244,185,66,0.5)]">
-          <Crown className="h-6 w-6" />
+          <InfinityIcon className="h-7 w-7" strokeWidth={2.5} />
         </div>
         <h2 className="text-base font-extrabold text-text-primary sm:text-lg">
-          با اشتراک ویژه، هیچ محدودیتی نداری!
+          فراتر از محدودیت‌های عادی برو!
         </h2>
-        <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-text-secondary">
-          با اشتراک ویژه هم‌گپ، بدون محدودیت کاوش کن و زودتر به مچ‌های واقعی برس.
+        <p className="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-text-secondary">
+          تا ۳ برابر فضای بیشتر برای عکس و پیام صوتی، تیک طلایی اختصاصی و شارژ روزانه گوهر برای تجربه‌ای روان و حرفه‌ای در هم‌گپ.
         </p>
-
-        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-highlight/35 bg-surface px-3 py-1 text-xs font-bold text-highlight shadow-2xs">
-          <Gift className="h-3.5 w-3.5" />
-          <span>هدیه اولین خرید: {toPersianDigits(25)}+ گوهر رایگان</span>
-          <GemIcon size={13} />
-        </div>
       </Card>
 
       {/* 4 Selectable Boxy Plan Cards (2x2 Grid) + Single Unified CTA */}
@@ -209,26 +225,59 @@ export function SubscriptionPage() {
         </p>
       </section>
 
-      {/* Benefits */}
-      <Card className="flex flex-col gap-2.5 p-3.5 sm:p-4">
-        <h3 className="text-xs font-extrabold text-text-primary sm:text-sm">
-          امکانات اشتراک ویژه هم‌گپ
-        </h3>
-        <ul className="space-y-2">
-          {PERKS.map((perk) => {
-            const Icon = perk.icon
-            return (
-              <li key={perk.text} className="flex items-start gap-2.5">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
-                  <Icon className="h-3 w-3" />
-                </span>
-                <span className="text-xs leading-relaxed text-text-secondary sm:text-xs">
-                  {perk.text}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
+      {/* VIP Benefits & Free vs Paid Comparison */}
+      <Card className="flex flex-col gap-3.5 p-3.5 sm:p-4">
+        <div className="flex flex-col gap-2">
+          <h3 className="text-xs font-extrabold text-text-primary sm:text-sm">
+            مزایای اشتراک ویژه
+          </h3>
+          <ul className="space-y-2.5">
+            {VIP_BENEFITS.map((item) => {
+              const Icon = item.icon
+              return (
+                <li key={item.text} className="flex items-center gap-2.5">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-highlight-soft text-highlight">
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="text-xs leading-snug text-text-secondary">
+                    {item.text}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+
+        <div className="border-t border-border/70 pt-3">
+          <div className="mb-2 grid grid-cols-[1fr_auto_auto] items-center gap-3 px-2 text-xs font-bold text-text-muted">
+            <span>مقایسه امکانات</span>
+            <span className="w-16 text-center">رایگان</span>
+            <span className="w-16 text-center text-highlight">ویژه</span>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            {PLAN_LIMITS_COMPARISON.map((row) => {
+              const Icon = row.icon
+              return (
+                <div
+                  key={row.label}
+                  className="grid grid-cols-[1fr_auto_auto] items-center gap-3 rounded-xl bg-surface-elevated/55 px-2.5 py-2 text-xs"
+                >
+                  <span className="flex min-w-0 items-center gap-2 font-medium text-text-primary">
+                    <Icon className="h-3.5 w-3.5 shrink-0 text-primary" />
+                    <span className="truncate">{row.label}</span>
+                  </span>
+                  <span className="w-16 text-center font-semibold text-text-muted tabular-nums">
+                    {row.free}
+                  </span>
+                  <span className="w-16 rounded-full bg-highlight-soft px-2 py-0.5 text-center font-extrabold text-highlight tabular-nums">
+                    {row.paid}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
       </Card>
 
       {/* Divider + Boxy Gem Store */}
@@ -253,7 +302,7 @@ export function SubscriptionPage() {
           onClick={() => openCheckout({ kind: 'gem', pack: selectedGem })}
           className="h-11 w-full rounded-2xl text-xs font-extrabold sm:text-sm"
         >
-          {`خرید ${toPersianDigits(selectedGem.amount)} گوهر — ${selectedGem.priceLabel}`}
+          {`خرید ${toPersianDigits(selectedGem.amount)} گوهر${selectedGem.bonus ? ` (+${toPersianDigits(selectedGem.bonus)} هدیه)` : ''} — ${selectedGem.priceLabel}`}
         </Button>
       </section>
 
@@ -268,7 +317,7 @@ export function SubscriptionPage() {
           checkout?.kind === 'plan'
             ? `خرید اشتراک ویژه ${checkout.plan.duration}`
             : checkout?.kind === 'gem'
-              ? `خرید بسته ${toPersianDigits(checkout.pack.amount)} گوهری`
+              ? `خرید بسته ${toPersianDigits(checkout.pack.amount)} گوهری${checkout.pack.bonus ? ` (+${toPersianDigits(checkout.pack.bonus)} هدیه)` : ''}`
               : undefined
         }
         description="انتخاب گیرنده و روش پرداخت"

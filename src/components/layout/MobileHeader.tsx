@@ -1,8 +1,11 @@
-import { Plus } from 'lucide-react'
+import { Infinity as InfinityIcon, Plus } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { HamGapLogo } from '@/components/brand/HamGapLogo'
 import { GemIcon } from '@/components/icons/GemIcon'
+import { DailyGemBar } from '@/components/ui/daily-gem-bar'
 import { ThemeToggleButton } from '@/components/ui/theme-toggle'
+import { cn } from '@/lib/cn'
+import { DAILY_GEM_LIMIT } from '@/lib/gemEconomy'
 import { NAV_ITEMS } from '@/lib/navigation'
 import { toPersianDigits } from '@/lib/persian'
 import { useProfileStore } from '@/stores/useProfileStore'
@@ -14,7 +17,12 @@ import { useProfileStore } from '@/stores/useProfileStore'
 export function MobileHeader() {
   const { pathname } = useLocation()
   const gemsCount = useProfileStore((s) => s.gemsCount)
+  const subscriptionDaysLeft = useProfileStore((s) => s.subscriptionDaysLeft)
+  const dailyGemsUsed = useProfileStore((s) => s.dailyGemsUsed)
   const setGemDrawerOpen = useProfileStore((s) => s.setGemDrawerOpen)
+
+  const isPremium = subscriptionDaysLeft > 0
+  const dailyRemaining = Math.max(0, DAILY_GEM_LIMIT - dailyGemsUsed)
 
   const activeTab = NAV_ITEMS.find((item) => pathname.startsWith(item.path))
   const title = activeTab?.label ?? 'هم‌گپ'
@@ -39,15 +47,44 @@ export function MobileHeader() {
           <button
             type="button"
             onClick={() => setGemDrawerOpen(true)}
-            aria-label="کیف پول گوهر"
-            className="relative inline-flex h-8 items-center gap-3 rounded-full border border-border bg-surface ps-1.5 pe-3 text-xs font-extrabold leading-none tabular-nums text-text-primary shadow-2xs transition-colors before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] hover:border-primary/40 active:scale-95"
+            aria-label={
+              isPremium
+                ? `گوهر نامحدود ویژه، ${toPersianDigits(dailyRemaining)} از ${toPersianDigits(DAILY_GEM_LIMIT)} سهمیه روزانه باقی‌مانده`
+                : `موجودی ${toPersianDigits(gemsCount)} گوهر، ${toPersianDigits(dailyRemaining)} از ${toPersianDigits(DAILY_GEM_LIMIT)} سهمیه روزانه باقی‌مانده`
+            }
+            className={cn(
+              'relative inline-flex h-9 items-center overflow-hidden rounded-xl border bg-surface pb-1 text-xs font-extrabold leading-none tabular-nums text-text-primary shadow-2xs transition-colors active:scale-95',
+              isPremium
+                ? 'gap-2.5 border-highlight/45 ps-1.5 pe-2.5 hover:border-highlight'
+                : 'gap-2.5 border-border ps-1.5 pe-2.5 hover:border-primary/45',
+            )}
           >
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-text-on-brand">
+            <span
+              className={cn(
+                'flex h-5 w-5 shrink-0 items-center justify-center rounded-full',
+                isPremium
+                  ? 'bg-highlight text-text-on-brand'
+                  : 'bg-primary text-text-on-brand',
+              )}
+            >
               <Plus className="h-3 w-3" strokeWidth={2.8} />
             </span>
             <span className="inline-flex items-center gap-1 leading-none">
-              <span>{toPersianDigits(gemsCount)}</span>
+              {isPremium ? (
+                <InfinityIcon className="h-4 w-4 text-highlight" strokeWidth={2.6} />
+              ) : (
+                <span>{toPersianDigits(gemsCount)}</span>
+              )}
               <GemIcon size={15} className="shrink-0" />
+            </span>
+
+            <span className="pointer-events-none absolute inset-x-0 bottom-0">
+              <DailyGemBar
+                used={dailyGemsUsed}
+                limit={DAILY_GEM_LIMIT}
+                variant="border"
+                size="sm"
+              />
             </span>
           </button>
 

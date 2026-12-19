@@ -4,6 +4,9 @@ import {
   ChevronDown,
   CreditCard,
   Crown,
+  Flame,
+  Infinity as InfinityIcon,
+  RotateCcw,
   Send,
   Sparkles,
   Star,
@@ -12,11 +15,13 @@ import { PublicIdInput } from '@/components/PublicIdInput'
 import { GemIcon } from '@/components/icons/GemIcon'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { DailyGemBar } from '@/components/ui/daily-gem-bar'
 import { Field, Input } from '@/components/ui/input'
 import { GEM_BOXES } from '@/features/gems/gemPacks'
 import { GemPackCarousel } from '@/features/gems/GemPackCarousel'
 import { findPublicUserExact } from '@/features/gems/mockRecipients'
 import { cn } from '@/lib/cn'
+import { DAILY_GEM_LIMIT } from '@/lib/gemEconomy'
 import { toLatinDigits, toPersianDigits } from '@/lib/persian'
 import { useProfileStore } from '@/stores/useProfileStore'
 
@@ -37,8 +42,15 @@ export function GemWalletContent({
   onNotify,
 }: GemWalletContentProps) {
   const gemsCount = useProfileStore((s) => s.gemsCount)
+  const subscriptionDaysLeft = useProfileStore((s) => s.subscriptionDaysLeft)
+  const dailyGemsUsed = useProfileStore((s) => s.dailyGemsUsed)
   const addGems = useProfileStore((s) => s.addGems)
+  const toggleMockSubscription = useProfileStore((s) => s.toggleMockSubscription)
+  const setDailyGemsUsed = useProfileStore((s) => s.setDailyGemsUsed)
   const buySectionRef = useRef<HTMLFormElement | null>(null)
+
+  const isPremium = subscriptionDaysLeft > 0
+  const dailyRemaining = Math.max(0, DAILY_GEM_LIMIT - dailyGemsUsed)
 
   // Buy state
   const [selectedGemId, setSelectedGemId] = useState<string>('g100')
@@ -81,11 +93,10 @@ export function GemWalletContent({
   const handleBuy = (e: React.FormEvent) => {
     e.preventDefault()
     if (onStartCheckout) {
-      const totalGems = selectedGem.amount + (selectedGem.bonus ?? 0)
       const params = new URLSearchParams({
         method: paymentMethod,
         kind: 'gems',
-        title: `بسته ${toPersianDigits(totalGems)} گوهر`,
+        title: `بسته ${toPersianDigits(selectedGem.amount)} گوهر`,
         amount: String(selectedGem.priceToman),
         stars: String(selectedGem.starsPrice),
       })
@@ -174,7 +185,7 @@ export function GemWalletContent({
         className="h-11 w-full rounded-2xl text-xs font-extrabold sm:text-sm"
       >
         <span>
-          {`خرید ${toPersianDigits(selectedGem.amount)} گوهر — ${selectedGem.priceLabel}`}
+          {`خرید ${toPersianDigits(selectedGem.amount)} گوهر${selectedGem.bonus ? ` (+${toPersianDigits(selectedGem.bonus)} هدیه)` : ''} — ${selectedGem.priceLabel}`}
         </span>
       </Button>
     </form>
@@ -222,7 +233,9 @@ export function GemWalletContent({
               ارسال گوهر به کاربر دیگر
             </p>
             <p className="mt-0.5 text-xs text-text-secondary">
-              انتقال از موجودی فعلی با نام کاربری
+              {isPremium
+                ? `ارسال از گوهرهای شما (${toPersianDigits(gemsCount)} گوهر)`
+                : 'انتقال از موجودی فعلی با نام کاربری'}
             </p>
           </div>
         </div>
@@ -336,17 +349,79 @@ export function GemWalletContent({
     </div>
   )
 
-  return (
-    <div className="flex flex-col gap-4 pb-2">
-      {mode === 'drawer' && (
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-border bg-surface-elevated/60 px-3.5 py-2.5">
-          <span className="text-xs font-medium text-text-secondary">موجودی فعلی:</span>
-          <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-primary">
+  const balanceSummaryCard = (
+    <div className="flex flex-col gap-2.5 rounded-2xl border border-border bg-surface-elevated/55 p-3">
+      {isPremium ? (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-highlight sm:text-sm">
+              <InfinityIcon className="h-4.5 w-4.5" strokeWidth={2.5} />
+              <span>گوهر ویژه</span>
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-highlight-soft px-2 py-0.5 text-[11px] font-bold tabular-nums text-highlight">
+              <Crown className="h-3 w-3" />
+              <span>{toPersianDigits(subscriptionDaysLeft)} روز مانده</span>
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2">
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-text-primary">گوهرهای شما</p>
+              <p className="text-[11px] text-text-muted">
+                برای ارسال و هدیه به کاربران دیگر
+              </p>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1 text-sm font-extrabold tabular-nums text-primary">
+              {toPersianDigits(gemsCount)}
+              <GemIcon size={14} />
+            </span>
+          </div>
+        </>
+      ) : (
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-text-secondary">موجودی فعلی:</span>
+          <span className="inline-flex items-center gap-1.5 text-sm font-extrabold tabular-nums text-primary">
             {toPersianDigits(gemsCount)} گوهر
-            <GemIcon size={16} />
+            <GemIcon size={15} />
           </span>
         </div>
       )}
+
+      <div className="flex flex-col gap-2 border-t border-border/60 pt-2">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="inline-flex items-center gap-1 font-bold text-text-primary">
+            <Flame className="h-3.5 w-3.5 text-highlight" />
+            <span>مصرف روزانه</span>
+          </span>
+          <span
+            className={cn(
+              'text-xs font-extrabold tabular-nums',
+              dailyRemaining === 0 ? 'text-danger' : 'text-text-secondary',
+            )}
+          >
+            {dailyRemaining === 0
+              ? 'تکمیل شد'
+              : `${toPersianDigits(dailyGemsUsed)} از ${toPersianDigits(DAILY_GEM_LIMIT)}`}
+          </span>
+        </div>
+
+        <DailyGemBar
+          used={dailyGemsUsed}
+          limit={DAILY_GEM_LIMIT}
+          variant="bar"
+          size="md"
+        />
+
+        <p className="text-[11px] text-text-muted">
+          مصرف به‌صورت روزانه بازنشانی می‌شود.
+        </p>
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="flex flex-col gap-3 pb-2">
+      {balanceSummaryCard}
 
       {mode === 'drawer' && feedback && (
         <div className="animate-fade-up flex items-center gap-2 rounded-xl border border-success/30 bg-success/10 px-3 py-2 text-xs font-semibold text-success">
@@ -357,13 +432,50 @@ export function GemWalletContent({
 
       {mode === 'page' ? <Card className="p-4">{buyForm}</Card> : buyForm}
 
-      {promoBanner}
+      {!isPremium && promoBanner}
 
       {mode === 'page' ? (
         <Card className="p-4">{sendAccordion}</Card>
       ) : (
         <div className="rounded-2xl border border-border bg-surface-elevated/40 p-3">
           {sendAccordion}
+        </div>
+      )}
+
+      {import.meta.env.DEV && (
+        <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-dashed border-border bg-surface-elevated/40 p-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={toggleMockSubscription}
+            className="h-8 rounded-xl px-2.5 text-xs"
+          >
+            <Crown className="h-3.5 w-3.5 text-highlight" />
+            <span>{isPremium ? 'حالت رایگان (تست)' : 'حالت ویژه (تست)'}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setDailyGemsUsed(dailyGemsUsed + 10)}
+            disabled={dailyGemsUsed >= DAILY_GEM_LIMIT}
+            className="h-8 rounded-xl px-2.5 text-xs"
+          >
+            <Flame className="h-3.5 w-3.5 text-warning" />
+            <span>+۱۰ مصرف تستی</span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setDailyGemsUsed(0)}
+            disabled={dailyGemsUsed === 0}
+            className="h-8 rounded-xl px-2.5 text-xs text-text-muted"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>ریست مصرف</span>
+          </Button>
         </div>
       )}
     </div>

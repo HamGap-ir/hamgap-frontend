@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { BfiResult } from '@/features/personality/bfi2xs'
+import { DAILY_GEM_LIMIT } from '@/lib/gemEconomy'
 import { JALALI_MONTHS, jalaliAge, toJalali } from '@/lib/jalali'
 
 export interface ProfileAttributes {
@@ -39,12 +40,17 @@ function readInitialTermsAccepted(): boolean {
   }
 }
 
+export type SpendGemResult = 'ok' | 'daily_limit' | 'insufficient_gems'
+export type VerificationStatus = 'none' | 'pending' | 'verified'
+
 interface ProfileState extends UserProfileData {
   termsAccepted: boolean
   isProfileComplete: boolean
   isUnderageLocked: boolean
   gemDrawerOpen: boolean
   gemsCount: number
+  dailyGemsUsed: number
+  verificationStatus: VerificationStatus
   subscriptionDaysLeft: number
   personalityResult: BfiResult | null
   acceptTerms: () => void
@@ -57,15 +63,24 @@ interface ProfileState extends UserProfileData {
   saveProfile: (data: Partial<UserProfileData>) => void
   savePersonalityResult: (result: BfiResult) => void
   addGems: (amount: number) => void
+  spendActionGems: (cost: number) => SpendGemResult
+  refundActionGems: (cost: number) => void
+  toggleMockSubscription: () => void
+  setDailyGemsUsed: (used: number) => void
+  submitVerification: () => void
+  resetVerification: () => void
   extendSubscription: (days: number) => void
 }
 
-export const useProfileStore = create<ProfileState>((set) => ({
+export const useProfileStore = create<ProfileState>((set, get) => ({
   termsAccepted: readInitialTermsAccepted(),
   isProfileComplete: false,
   isUnderageLocked: false,
   gemDrawerOpen: false,
   gemsCount: 30,
+  // TODO(owner): load dailyGemsUsed & verificationStatus from backend
+  dailyGemsUsed: 18,
+  verificationStatus: 'none',
   subscriptionDaysLeft: 29,
   personalityResult: null,
 
@@ -149,6 +164,39 @@ export const useProfileStore = create<ProfileState>((set) => ({
     })),
   addGems: (amount) =>
     set((state) => ({ gemsCount: state.gemsCount + amount })),
+  spendActionGems: (cost) => {
+    const state = get()
+    if (state.dailyGemsUsed + cost > DAILY_GEM_LIMIT) {
+      return 'daily_limit'
+    }
+    const isPremium = state.subscriptionDaysLeft > 0
+    if (!isPremium && state.gemsCount < cost) {
+      return 'insufficient_gems'
+    }
+    set({
+      dailyGemsUsed: state.dailyGemsUsed + cost,
+      gemsCount: isPremium ? state.gemsCount : state.gemsCount - cost,
+    })
+    return 'ok'
+  },
+  refundActionGems: (cost) =>
+    set((state) => {
+      const isPremium = state.subscriptionDaysLeft > 0
+      return {
+        dailyGemsUsed: Math.max(0, state.dailyGemsUsed - cost),
+        gemsCount: isPremium ? state.gemsCount : state.gemsCount + cost,
+      }
+    }),
+  toggleMockSubscription: () =>
+    set((state) => ({
+      subscriptionDaysLeft: state.subscriptionDaysLeft > 0 ? 0 : 29,
+    })),
+  setDailyGemsUsed: (used) =>
+    set({
+      dailyGemsUsed: Math.max(0, Math.min(DAILY_GEM_LIMIT, Math.round(used))),
+    }),
+  submitVerification: () => set({ verificationStatus: 'pending' }),
+  resetVerification: () => set({ verificationStatus: 'none' }),
   extendSubscription: (days) =>
     set((state) => ({ subscriptionDaysLeft: state.subscriptionDaysLeft + days })),
 }))
