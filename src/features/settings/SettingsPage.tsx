@@ -43,7 +43,7 @@ export function SettingsPage() {
       </div>
 
       {/* Main Settings Rows */}
-      <Card className="flex flex-col divide-y divide-border/70 overflow-hidden p-0">
+      <Card className="overflow-hidden p-0">
         <button
           type="button"
           onClick={() => navigate('/settings/blocked')}
@@ -85,7 +85,7 @@ export function SettingsPage() {
             <div>
               <p className="text-xs font-bold text-danger sm:text-sm">حذف حساب کاربری</p>
               <p className="text-xs text-text-muted">
-                حذف دائمی پروفایل، گفتگوها و اطلاعات حساب
+                حذف دائمی تمام داده‌های حساب کاربری
               </p>
             </div>
           </div>
@@ -98,7 +98,7 @@ export function SettingsPage() {
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
         title="حذف دائمی حساب کاربری"
-        description="با حذف حساب، تمام تصاویر، اطلاعات پروفایل، گوهرها و گفتگوهای شما برای همیشه پاک می‌شوند و قابل بازگشت نیستند."
+        description="با حذف حساب، تمام داده‌های شما به‌صورت دائمی پاک می‌شوند و امکان بازگشت وجود ندارد."
         confirmText="حذف حساب"
         cancelText="انصراف"
         destructive

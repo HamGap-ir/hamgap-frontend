@@ -17,6 +17,7 @@ import { Card } from '@/components/ui/card'
 import { Combobox } from '@/components/ui/combobox'
 import { Field, Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { PLAN_LIMITS } from '@/lib/gemEconomy'
 import { findNearestIranCity } from '@/lib/iran-coords'
 import { toLatinDigits, toPersianDigits } from '@/lib/persian'
 import { useProfileStore } from '@/stores/useProfileStore'
@@ -48,6 +49,7 @@ export function ProfileEditPage() {
   const store = useProfileStore(
     useShallow((s) => ({
       isProfileComplete: s.isProfileComplete,
+      subscriptionDaysLeft: s.subscriptionDaysLeft,
       fullName: s.fullName,
       publicId: s.publicId,
       photos: s.photos,
@@ -158,7 +160,7 @@ export function ProfileEditPage() {
         </button>
 
         <h1 className="truncate text-sm font-extrabold text-text-primary">
-          {store.isProfileComplete ? 'ویرایش پروفایل' : 'تکمیل پروفایل'}
+          {store.isProfileComplete ? 'ویرایش نمایه' : 'تکمیل نمایه'}
         </h1>
 
         <span className="w-14 shrink-0" aria-hidden="true" />
@@ -220,7 +222,16 @@ export function ProfileEditPage() {
       </Card>
 
       {/* 2. Profile Photos */}
-      <ProfilePhotosSection photos={photos} onChange={setPhotos} />
+      <ProfilePhotosSection
+        photos={photos}
+        maxPhotos={
+          store.subscriptionDaysLeft > 0
+            ? PLAN_LIMITS.paid.profilePhotos
+            : PLAN_LIMITS.free.profilePhotos
+        }
+        isPremium={store.subscriptionDaysLeft > 0}
+        onChange={setPhotos}
+      />
 
       {/* 3. Optional Public ID */}
       <Card className="flex min-w-0 flex-col gap-2.5 p-3.5 sm:p-4">
@@ -440,7 +451,7 @@ export function ProfileEditPage() {
       >
         <Check className="h-4 w-4" strokeWidth={2.5} />
         <span>
-          {store.isProfileComplete ? 'ذخیره تغییرات پروفایل' : 'ذخیره و تکمیل پروفایل'}
+          {store.isProfileComplete ? 'ذخیره تغییرات نمایه' : 'ذخیره و تکمیل نمایه'}
         </span>
       </Button>
     </form>

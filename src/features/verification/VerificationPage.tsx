@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Camera, CheckCircle2, Clock, ShieldCheck, VideoOff } from 'lucide-react'
+import { ArrowRight, Camera, Clock, RotateCcw, ShieldCheck, VideoOff } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { ShineButton } from '@/components/animations/shine-button'
+import { SuccessCheck } from '@/components/animations/success-check'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { toPersianDigits } from '@/lib/persian'
+import { useProfileStore } from '@/stores/useProfileStore'
 
 const CHALLENGE_DURATION_SECONDS = 180
 
@@ -50,14 +52,18 @@ export function VerificationPage() {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
 
+  const verificationStatus = useProfileStore((s) => s.verificationStatus)
+  const submitVerification = useProfileStore((s) => s.submitVerification)
+  const resetVerification = useProfileStore((s) => s.resetVerification)
+
   const [challengeIndex, setChallengeIndex] = useState(() =>
     Math.floor(Math.random() * DEMO_CHALLENGES.length),
   )
   const [secondsLeft, setSecondsLeft] = useState(CHALLENGE_DURATION_SECONDS)
   const [cameraActive, setCameraActive] = useState(false)
   const [cameraError, setCameraError] = useState<string | null>(null)
-  const [submitted, setSubmitted] = useState(false)
 
+  const isPending = verificationStatus === 'pending'
   const challenge = DEMO_CHALLENGES[challengeIndex]
 
   const stopCamera = useCallback(() => {
@@ -108,7 +114,7 @@ export function VerificationPage() {
   }, [startCamera])
 
   useEffect(() => {
-    if (submitted) return
+    if (isPending) return
     const timer = window.setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
@@ -119,11 +125,11 @@ export function VerificationPage() {
       })
     }, 1000)
     return () => window.clearInterval(timer)
-  }, [submitted])
+  }, [isPending])
 
   const handleSubmit = () => {
     stopCamera()
-    setSubmitted(true)
+    submitVerification()
   }
 
   return (
@@ -136,26 +142,52 @@ export function VerificationPage() {
           className="px-2 text-xs text-text-secondary"
         >
           <ArrowRight className="h-4 w-4" />
-          <span>بازگشت به پروفایل</span>
+          <span>بازگشت به نمایه</span>
         </Button>
       </div>
 
-      {submitted ? (
-        <Card className="flex flex-col items-center gap-4 py-10 text-center">
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary-soft text-primary">
-            <CheckCircle2 className="h-9 w-9" />
+      {isPending ? (
+        <Card className="flex flex-col items-center gap-4 px-5 py-8 text-center">
+          <SuccessCheck size="lg" />
+
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary-soft/55 px-3 py-1 text-xs font-bold text-primary">
+            <Clock className="h-3.5 w-3.5" />
+            <span>در حال بررسی توسط پشتیبانی</span>
           </span>
+
           <div className="space-y-1.5">
             <h2 className="text-base font-extrabold text-text-primary">
-              تصویر احراز هویت ارسال شد
+              درخواست احراز هویت ثبت شد
             </h2>
             <p className="mx-auto max-w-xs text-xs leading-relaxed text-text-secondary">
-              تصویر شما جهت بررسی به تیم نظارت ارسال شد و پس از تایید، نشان اعتماد و جایزه گوهر به حسابتان اضافه می‌شود.
+              تصویر شما برای بررسی به تیم نظارت ارسال شد. پس از تایید، تیک آبی و جایزه گوهر به‌صورت خودکار به حسابتان اضافه می‌شود.
             </p>
           </div>
-          <Button variant="primary" onClick={() => navigate('/profile')} className="mt-2">
+
+          <p className="w-full max-w-xs rounded-xl bg-surface-elevated/70 px-3 py-2 text-xs leading-relaxed text-text-muted">
+            تصویر سلفی پس از بررسی بلافاصله حذف می‌شود.
+          </p>
+
+          <Button
+            variant="primary"
+            onClick={() => navigate('/profile')}
+            className="mt-1 w-full max-w-xs"
+          >
             بازگشت به حساب کاربری
           </Button>
+
+          {import.meta.env.DEV && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={resetVerification}
+              className="text-xs text-text-muted"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>بازنشانی وضعیت احراز هویت (تست)</span>
+            </Button>
+          )}
         </Card>
       ) : (
         <>
@@ -224,11 +256,11 @@ export function VerificationPage() {
 
             <ul className="space-y-1.5 text-xs text-text-secondary">
               <li>• در نور کافی و بدون عینک آفتابی یا ماسک عکس بگیرید.</li>
-              <li>• چهره شما باید با عکس‌های پروفایلتان هم‌خوانی داشته باشد.</li>
+              <li>• چهره شما باید با عکس‌های نمایه‌تان هم‌خوانی داشته باشد.</li>
             </ul>
 
             <p className="rounded-xl bg-surface-elevated/80 px-3 py-2 text-xs leading-relaxed text-text-muted">
-              این تصویر <span className="font-semibold text-text-primary">فقط برای تایید هویت</span> بررسی و بلافاصله حذف می‌شود و در پروفایل عمومی شما نمایش داده نخواهد شد.
+              این تصویر <span className="font-semibold text-text-primary">فقط برای تایید هویت</span> بررسی و بلافاصله حذف می‌شود و در نمایه عمومی شما نمایش داده نخواهد شد.
             </p>
           </Card>
 

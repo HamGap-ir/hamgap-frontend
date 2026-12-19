@@ -2,10 +2,11 @@ import { useRef } from 'react'
 import { Camera, Plus, Star, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
+import { PLAN_LIMITS } from '@/lib/gemEconomy'
 import { toPersianDigits } from '@/lib/persian'
 
 // TODO(owner): finalize max profile photos limit with backend
-export const MAX_PROFILE_PHOTOS = 6
+export const MAX_PROFILE_PHOTOS = PLAN_LIMITS.paid.profilePhotos
 
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve) => {
@@ -45,10 +46,17 @@ async function compressImageToDataUrl(file: File, maxDim = 720, quality = 0.82):
 
 interface ProfilePhotosSectionProps {
   photos: string[]
+  maxPhotos?: number
+  isPremium?: boolean
   onChange: (next: string[]) => void
 }
 
-export function ProfilePhotosSection({ photos, onChange }: ProfilePhotosSectionProps) {
+export function ProfilePhotosSection({
+  photos,
+  maxPhotos = MAX_PROFILE_PHOTOS,
+  isPremium = true,
+  onChange,
+}: ProfilePhotosSectionProps) {
   const inputRef = useRef<HTMLInputElement>(null)
 
   const handleSelectFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -56,14 +64,14 @@ export function ProfilePhotosSection({ photos, onChange }: ProfilePhotosSectionP
     e.target.value = ''
     if (files.length === 0) return
 
-    const remaining = MAX_PROFILE_PHOTOS - photos.length
+    const remaining = maxPhotos - photos.length
     const picked = files.filter((f) => f.type.startsWith('image/')).slice(0, remaining)
     if (picked.length === 0) return
 
     void Promise.all(picked.map((file) => compressImageToDataUrl(file))).then((urls) => {
       const valid = urls.filter(Boolean)
       if (valid.length > 0) {
-        onChange([...photos, ...valid].slice(0, MAX_PROFILE_PHOTOS))
+        onChange([...photos, ...valid].slice(0, maxPhotos))
       }
     })
   }
@@ -87,11 +95,11 @@ export function ProfilePhotosSection({ photos, onChange }: ProfilePhotosSectionP
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
             <Camera className="h-4 w-4" />
           </span>
-          <h2 className="text-sm font-extrabold text-text-primary">تصاویر پروفایل</h2>
+          <h2 className="text-sm font-extrabold text-text-primary">تصاویر نمایه</h2>
         </div>
 
         <Badge variant="muted" className="px-2 text-xs tabular-nums">
-          {toPersianDigits(photos.length)} از {toPersianDigits(MAX_PROFILE_PHOTOS)}
+          {toPersianDigits(photos.length)} از {toPersianDigits(maxPhotos)}
         </Badge>
       </div>
 
@@ -112,7 +120,7 @@ export function ProfilePhotosSection({ photos, onChange }: ProfilePhotosSectionP
           >
             <img
               src={src}
-              alt={`تصویر پروفایل ${toPersianDigits(idx + 1)}`}
+              alt={`تصویر نمایه ${toPersianDigits(idx + 1)}`}
               loading="lazy"
               className="h-full w-full object-cover"
             />
@@ -145,7 +153,7 @@ export function ProfilePhotosSection({ photos, onChange }: ProfilePhotosSectionP
           </div>
         ))}
 
-        {photos.length < MAX_PROFILE_PHOTOS && (
+        {photos.length < maxPhotos && (
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
@@ -160,7 +168,14 @@ export function ProfilePhotosSection({ photos, onChange }: ProfilePhotosSectionP
       </div>
 
       <p className="text-xs leading-relaxed text-text-muted">
-        اولین عکس به‌عنوان تصویر اصلی پروفایل شما نمایش داده می‌شود.
+        اولین عکس به‌عنوان تصویر اصلی نمایه شما نمایش داده می‌شود.
+        {!isPremium && photos.length >= maxPhotos && (
+          <>
+            {' '}
+            در طرح رایگان تا {toPersianDigits(maxPhotos)} تصویر مجاز است (با اشتراک ویژه تا{' '}
+            {toPersianDigits(PLAN_LIMITS.paid.profilePhotos)} تصویر).
+          </>
+        )}
       </p>
     </Card>
   )
