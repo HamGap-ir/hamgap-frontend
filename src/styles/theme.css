@@ -35,6 +35,18 @@
   --color-warning: #D97706;
   --color-danger: #DC2626;
 
+  /* Daily Gem Burning Bar (Gold -> Fire -> Charred Soot -> Speckled Ash) */
+  --color-ash-track: #9E9B97;
+  --color-ash-speck: rgba(28, 25, 23, 0.2);
+  --color-ash-soot: #292524;
+  --color-ember-red: #DC2626;
+  --color-ember-edge: #EA580C;
+  --color-ember-core: #FEF08A;
+  --color-ember-glow: #F97316;
+  --color-gold-start: #B45309;
+  --color-gold-mid: #EAB308;
+  --color-gold-end: #FDE047;
+
   /* Mobile / Telegram WebView Safe Area */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -72,4 +84,16 @@
   --color-success: #22C55E;
   --color-warning: #F59E0B;
   --color-danger: #F87171;
+
+  /* Daily Gem Burning Bar (Gold -> Fire -> Charred Soot -> Speckled Ash) */
+  --color-ash-track: #52555E;
+  --color-ash-speck: rgba(20, 22, 28, 0.38);
+  --color-ash-soot: #1C1917;
+  --color-ember-red: #EF4444;
+  --color-ember-edge: #F97316;
+  --color-ember-core: #FEF08A;
+  --color-ember-glow: #FB923C;
+  --color-gold-start: #CA8A04;
+  --color-gold-mid: #F4B942;
+  --color-gold-end: #FDE047;
 }

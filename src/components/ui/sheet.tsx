@@ -68,6 +68,8 @@ export function Sheet({
     } else {
       setShown(false);
     }
+  } else if (open && !present) {
+    setPresent(true);
   }
 
   React.useEffect(() => {

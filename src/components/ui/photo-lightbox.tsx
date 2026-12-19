@@ -183,7 +183,7 @@ export function PhotoLightbox({
             >
               <img
                 src={src}
-                alt={title ? `تصویر ${title}` : 'تصویر پروفایل'}
+                alt={title ? `تصویر ${title}` : 'تصویر نمایه'}
                 draggable={false}
                 className="max-h-[75dvh] max-w-full rounded-2xl object-contain shadow-2xl"
               />

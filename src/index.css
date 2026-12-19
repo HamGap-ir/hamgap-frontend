@@ -395,9 +395,298 @@
   .animate-card-turn-next,
   .animate-card-turn-prev,
   .animate-loader-card,
-  .animate-emoji-drift {
+  .animate-emoji-drift,
+  .daily-gem-ember,
+  .daily-gem-spark,
+  .daily-gem-spark-alt,
+  .daily-gem-border-spark,
+  .vf-check-ring,
+  .vf-check-circle,
+  .vf-check-mark,
+  .vf-check-pop,
+  .vf-cross-ring,
+  .vf-cross-circle,
+  .vf-cross-line-1,
+  .vf-cross-line-2,
+  .vf-cross-pop,
+  .vf-speed-pop {
     animation: none;
   }
+}
+
+/* --- Burning Golden-to-Ash Daily Gem Progress Bar --- */
+.daily-gem-track {
+  background-color: var(--color-ash-track);
+  background-image:
+    radial-gradient(var(--color-ash-speck) 1px, transparent 1px),
+    radial-gradient(var(--color-ash-speck) 0.75px, transparent 0.75px);
+  background-size: 6px 6px, 9px 9px;
+  background-position: 0 0, 3px 3px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.24);
+}
+
+.daily-gem-fill {
+  background-image: linear-gradient(
+    to left,
+    var(--color-gold-start) 0%,
+    var(--color-gold-mid) 60%,
+    var(--color-gold-end) 100%
+  );
+  box-shadow: 0 0 8px color-mix(in srgb, var(--color-gold-mid) 50%, transparent);
+}
+
+.daily-gem-fill-burning {
+  background-image: linear-gradient(
+    to left,
+    var(--color-gold-start) 0%,
+    var(--color-gold-mid) 62%,
+    var(--color-gold-end) 100%
+  );
+  box-shadow: 0 0 6px color-mix(in srgb, var(--color-gold-mid) 40%, transparent);
+}
+
+.daily-gem-char {
+  background-image: linear-gradient(
+    to left,
+    var(--color-ember-red) 0%,
+    var(--color-ash-soot) 42%,
+    transparent 100%
+  );
+}
+
+@keyframes ember-flicker {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.daily-gem-ember {
+  background-image: linear-gradient(
+    to left,
+    var(--color-ember-core),
+    var(--color-ember-edge),
+    var(--color-ember-red)
+  );
+  box-shadow:
+    0 0 5px var(--color-ember-glow),
+    0 0 9px color-mix(in srgb, var(--color-ember-red) 55%, transparent);
+  animation: ember-flicker 1.25s ease-in-out infinite;
+}
+
+@keyframes ember-rise {
+  0% {
+    opacity: 0.95;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-5px, -13px) scale(0.3);
+  }
+}
+
+@keyframes ember-rise-alt {
+  0% {
+    opacity: 0.9;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(3px, -14px) scale(0.25);
+  }
+}
+
+@keyframes border-spark-rise {
+  0% {
+    opacity: 0.9;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-3px, -7px) scale(0.3);
+  }
+}
+
+.daily-gem-spark {
+  background-color: var(--color-ember-glow);
+  box-shadow: 0 0 5px var(--color-ember-red);
+  animation: ember-rise 1.35s ease-out infinite;
+}
+
+.daily-gem-spark-alt {
+  background-color: var(--color-ember-core);
+  box-shadow: 0 0 5px var(--color-ember-glow);
+  animation: ember-rise-alt 1.55s ease-out infinite;
+}
+
+.daily-gem-border-spark {
+  background-color: var(--color-ember-glow);
+  box-shadow: 0 0 4px var(--color-ember-red);
+  animation: border-spark-rise 1.4s ease-out infinite;
+}
+
+/* --- vibefarsi:success-check --- */
+@keyframes vf-check-ring {
+  0% {
+    opacity: 0.5;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.38);
+  }
+}
+
+@keyframes vf-check-circle {
+  from {
+    stroke-dashoffset: 166;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes vf-check-mark {
+  from {
+    stroke-dashoffset: 52;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes vf-check-pop {
+  0% {
+    transform: scale(0.86);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.vf-check-ring {
+  animation: vf-check-ring 900ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+.vf-check-circle {
+  stroke-dasharray: 166;
+  stroke-dashoffset: 0;
+  animation: vf-check-circle 520ms cubic-bezier(0.65, 0, 0.45, 1) both;
+}
+
+.vf-check-mark {
+  stroke-dasharray: 52;
+  stroke-dashoffset: 0;
+  animation: vf-check-mark 340ms cubic-bezier(0.65, 0, 0.45, 1) 360ms both;
+}
+
+.vf-check-pop {
+  animation: vf-check-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 460ms both;
+}
+/* --- vibefarsi:success-check-end --- */
+
+/* --- vibefarsi:error-cross --- */
+@keyframes vf-cross-ring {
+  0% {
+    opacity: 0.5;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.38);
+  }
+}
+
+@keyframes vf-cross-circle {
+  from {
+    stroke-dashoffset: 166;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes vf-cross-line-1 {
+  from {
+    stroke-dashoffset: 34;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes vf-cross-line-2 {
+  from {
+    stroke-dashoffset: 34;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes vf-cross-pop {
+  0% {
+    transform: scale(0.86);
+  }
+  45% {
+    transform: scale(1.05) translateX(-2px);
+  }
+  72% {
+    transform: scale(1.02) translateX(2px);
+  }
+  100% {
+    transform: scale(1) translateX(0);
+  }
+}
+
+.vf-cross-ring {
+  animation: vf-cross-ring 900ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+.vf-cross-circle {
+  stroke-dasharray: 166;
+  stroke-dashoffset: 0;
+  animation: vf-cross-circle 500ms cubic-bezier(0.65, 0, 0.45, 1) both;
+}
+
+.vf-cross-line-1 {
+  stroke-dasharray: 34;
+  stroke-dashoffset: 0;
+  animation: vf-cross-line-1 260ms cubic-bezier(0.65, 0, 0.45, 1) 340ms both;
+}
+
+.vf-cross-line-2 {
+  stroke-dasharray: 34;
+  stroke-dashoffset: 0;
+  animation: vf-cross-line-2 260ms cubic-bezier(0.65, 0, 0.45, 1) 480ms both;
+}
+
+.vf-cross-pop {
+  animation: vf-cross-pop 460ms cubic-bezier(0.34, 1.56, 0.64, 1) 520ms both;
+}
+/* --- vibefarsi:error-cross-end --- */
+
+@keyframes vf-speed-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.vf-speed-pop {
+  animation: vf-speed-pop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes emoji-drift {
