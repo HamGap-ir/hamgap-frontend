@@ -1,12 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Camera, Clock, RotateCcw, ShieldCheck, VideoOff } from 'lucide-react'
+import {
+  ArrowRight,
+  BadgeCheck,
+  Camera,
+  Clock,
+  RotateCcw,
+  ShieldCheck,
+  VideoOff,
+} from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { ErrorCross } from '@/components/animations/error-cross'
 import { ShineButton } from '@/components/animations/shine-button'
 import { SuccessCheck } from '@/components/animations/success-check'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { toPersianDigits } from '@/lib/persian'
-import { useProfileStore } from '@/stores/useProfileStore'
+import { useProfileStore, type VerificationStatus } from '@/stores/useProfileStore'
 
 const CHALLENGE_DURATION_SECONDS = 180
 
@@ -39,6 +48,13 @@ const DEMO_CHALLENGES: readonly VerificationChallenge[] = [
   },
 ] as const
 
+const DEV_STATUS_OPTIONS: readonly { id: VerificationStatus; label: string }[] = [
+  { id: 'none', label: 'فرم ارسال' },
+  { id: 'pending', label: 'در حال بررسی' },
+  { id: 'verified', label: 'تاییدشده' },
+  { id: 'rejected', label: 'ردشده' },
+] as const
+
 function formatCountdown(totalSeconds: number): string {
   const mins = Math.floor(totalSeconds / 60)
   const secs = totalSeconds % 60
@@ -53,8 +69,10 @@ export function VerificationPage() {
   const streamRef = useRef<MediaStream | null>(null)
 
   const verificationStatus = useProfileStore((s) => s.verificationStatus)
+  const verificationRejectReason = useProfileStore((s) => s.verificationRejectReason)
   const submitVerification = useProfileStore((s) => s.submitVerification)
   const resetVerification = useProfileStore((s) => s.resetVerification)
+  const setVerificationStatus = useProfileStore((s) => s.setVerificationStatus)
 
   const [challengeIndex, setChallengeIndex] = useState(() =>
     Math.floor(Math.random() * DEMO_CHALLENGES.length),
@@ -63,7 +81,7 @@ export function VerificationPage() {
   const [cameraActive, setCameraActive] = useState(false)
   const [cameraError, setCameraError] = useState<string | null>(null)
 
-  const isPending = verificationStatus === 'pending'
+  const isFormActive = verificationStatus === 'none'
   const challenge = DEMO_CHALLENGES[challengeIndex]
 
   const stopCamera = useCallback(() => {
@@ -96,25 +114,27 @@ export function VerificationPage() {
   useEffect(() => {
     let cancelled = false
 
-    navigator.permissions
-      ?.query({ name: 'camera' as PermissionName })
-      .then((status) => {
-        if (!cancelled && status.state === 'granted') {
-          void startCamera()
-        }
-      })
-      .catch(() => {
-        // Fallback when Permissions API does not support 'camera'
-      })
+    if (isFormActive) {
+      navigator.permissions
+        ?.query({ name: 'camera' as PermissionName })
+        .then((status) => {
+          if (!cancelled && status.state === 'granted') {
+            void startCamera()
+          }
+        })
+        .catch(() => {
+          // Fallback when Permissions API does not support 'camera'
+        })
+    }
 
     return () => {
       cancelled = true
       streamRef.current?.getTracks().forEach((track) => track.stop())
     }
-  }, [startCamera])
+  }, [isFormActive, startCamera])
 
   useEffect(() => {
-    if (isPending) return
+    if (!isFormActive) return
     const timer = window.setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
@@ -125,7 +145,7 @@ export function VerificationPage() {
       })
     }, 1000)
     return () => window.clearInterval(timer)
-  }, [isPending])
+  }, [isFormActive])
 
   const handleSubmit = () => {
     stopCamera()
@@ -146,7 +166,7 @@ export function VerificationPage() {
         </Button>
       </div>
 
-      {isPending ? (
+      {verificationStatus === 'pending' ? (
         <Card className="flex flex-col items-center gap-4 px-5 py-8 text-center">
           <SuccessCheck size="lg" />
 
@@ -175,19 +195,65 @@ export function VerificationPage() {
           >
             بازگشت به حساب کاربری
           </Button>
+        </Card>
+      ) : verificationStatus === 'verified' ? (
+        <Card className="flex flex-col items-center gap-4 px-5 py-8 text-center">
+          <SuccessCheck size="lg" />
 
-          {import.meta.env.DEV && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={resetVerification}
-              className="text-xs text-text-muted"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>بازنشانی وضعیت احراز هویت (تست)</span>
-            </Button>
-          )}
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs font-bold text-sky-600 dark:text-sky-400">
+            <BadgeCheck className="h-4 w-4" />
+            <span>تیک آبی فعال</span>
+          </span>
+
+          <div className="space-y-1.5">
+            <h2 className="text-base font-extrabold text-text-primary">
+              هویت شما تایید شده است
+            </h2>
+            <p className="mx-auto max-w-xs text-xs leading-relaxed text-text-secondary">
+              نشان اعتماد (تیک آبی) روی نمایه شما فعال است و نیازی به ارسال مجدد تصویر ندارید.
+            </p>
+          </div>
+
+          <Button
+            variant="primary"
+            onClick={() => navigate('/profile')}
+            className="mt-1 w-full max-w-xs"
+          >
+            بازگشت به حساب کاربری
+          </Button>
+        </Card>
+      ) : verificationStatus === 'rejected' ? (
+        <Card className="flex flex-col items-center gap-4 px-5 py-8 text-center">
+          <ErrorCross size="lg" />
+
+          <div className="space-y-1.5">
+            <h2 className="text-base font-extrabold text-text-primary">
+              درخواست احراز هویت رد شد
+            </h2>
+            <p className="mx-auto max-w-xs text-xs leading-relaxed text-text-secondary">
+              متاسفانه تصویر ارسال‌شده تایید نشد. لطفاً با رعایت نکات زیر دوباره تلاش کنید.
+            </p>
+          </div>
+
+          <div className="w-full max-w-xs rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-start text-xs leading-relaxed text-text-primary">
+            <p className="font-bold text-danger">دلیل رد:</p>
+            <p className="mt-0.5 text-text-secondary">
+              {verificationRejectReason ??
+                'نور تصویر کافی نبود یا چهره با عکس‌های نمایه هم‌خوانی نداشت.'}
+            </p>
+          </div>
+
+          <Button
+            variant="primary"
+            onClick={() => {
+              resetVerification()
+              setSecondsLeft(CHALLENGE_DURATION_SECONDS)
+            }}
+            className="mt-1 w-full max-w-xs"
+          >
+            <RotateCcw className="h-4 w-4" />
+            <span>ارسال مجدد تصویر</span>
+          </Button>
         </Card>
       ) : (
         <>
@@ -236,7 +302,7 @@ export function VerificationPage() {
                 <h2 className="text-sm font-extrabold text-text-primary">احراز هویت</h2>
               </div>
 
-              <span className="inline-flex items-center gap-1 rounded-full bg-surface-elevated px-2.5 py-0.5 text-xs font-bold text-text-secondary">
+              <span className="inline-flex items-center gap-1 rounded-full bg-surface-elevated px-2.5 py-0.5 text-xs font-bold tabular-nums text-text-secondary">
                 <Clock className="h-3 w-3 text-primary" />
                 <span>{formatCountdown(secondsLeft)}</span>
               </span>
@@ -272,6 +338,31 @@ export function VerificationPage() {
             تایید و ارسال
           </ShineButton>
         </>
+      )}
+
+      {import.meta.env.DEV && (
+        <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-dashed border-border bg-surface-elevated/40 p-2">
+          {DEV_STATUS_OPTIONS.map((opt) => (
+            <Button
+              key={opt.id}
+              type="button"
+              variant={verificationStatus === opt.id ? 'primary' : 'ghost'}
+              size="sm"
+              onClick={() => {
+                if (opt.id !== 'none') stopCamera()
+                setVerificationStatus(
+                  opt.id,
+                  opt.id === 'rejected'
+                    ? 'نور تصویر کافی نبود و ژست دست به‌طور کامل مشخص نبود.'
+                    : null,
+                )
+              }}
+              className="h-8 rounded-xl px-2.5 text-xs"
+            >
+              {opt.label}
+            </Button>
+          ))}
+        </div>
       )}
     </div>
   )

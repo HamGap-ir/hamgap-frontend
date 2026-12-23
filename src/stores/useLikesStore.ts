@@ -30,7 +30,7 @@ const INITIAL_LIKES: LikeProfile[] = [
     id: 'rec-2',
     chatId: 'ali-bayat',
     name: 'علی بیات',
-    initials: 'AB',
+    initials: 'عب',
     age: 28,
     city: 'تهران',
     bio: 'طراحی مینیمال، قهوه دمی و موسیقی آرام.',

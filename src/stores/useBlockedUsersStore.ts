@@ -11,6 +11,7 @@ interface BlockedUsersState {
   blockedUsers: BlockedUser[]
   blockUser: (user: Omit<BlockedUser, 'blockedAtLabel'>) => void
   unblockUser: (id: string) => void
+  unblockByName: (name: string) => void
 }
 
 const INITIAL_BLOCKED_USERS: BlockedUser[] = [
@@ -32,7 +33,9 @@ export const useBlockedUsersStore = create<BlockedUsersState>((set) => ({
   blockedUsers: INITIAL_BLOCKED_USERS,
   blockUser: (user) =>
     set((state) => {
-      if (state.blockedUsers.some((u) => u.id === user.id)) return state
+      if (state.blockedUsers.some((u) => u.id === user.id || u.name === user.name)) {
+        return state
+      }
       return {
         blockedUsers: [
           { ...user, blockedAtLabel: 'امروز' },
@@ -43,5 +46,9 @@ export const useBlockedUsersStore = create<BlockedUsersState>((set) => ({
   unblockUser: (id) =>
     set((state) => ({
       blockedUsers: state.blockedUsers.filter((u) => u.id !== id),
+    })),
+  unblockByName: (name) =>
+    set((state) => ({
+      blockedUsers: state.blockedUsers.filter((u) => u.name !== name),
     })),
 }))

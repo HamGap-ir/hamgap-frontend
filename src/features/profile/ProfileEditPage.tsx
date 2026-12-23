@@ -31,7 +31,7 @@ const DIET_OPTIONS = [
 
 const GOAL_OPTIONS = [
   'آشنایی جدی',
-  'دوستی و هم‌صحبتی',
+  'دوستی و گفتگو',
   'گفتگو و تبادل نظر',
   'پیدا کردن هم‌فکر',
 ]
@@ -213,7 +213,7 @@ export function ProfileEditPage() {
               </div>
             )}
             <p className="mt-0.5 truncate text-xs text-text-secondary">
-              {store.gender === 'male' ? 'پسر' : 'دختر'}
+              {store.gender === 'male' ? 'آقا' : 'خانم'}
               {store.age !== null ? ` • ${toPersianDigits(store.age)} ساله` : ''}
               {store.birthMonth ? ` • متولد ${store.birthMonth}` : ''}
             </p>

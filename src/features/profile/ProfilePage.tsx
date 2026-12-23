@@ -44,6 +44,7 @@ import { DOMAIN_META, type BfiDomain } from '@/features/personality/bfi2xs'
 import { toLatinDigits, toPersianDigits } from '@/lib/persian'
 import { TERMS_SECTIONS } from '@/lib/terms'
 import { useToast } from '@/lib/useToast'
+import { useLikesStore } from '@/stores/useLikesStore'
 import { useProfileStore } from '@/stores/useProfileStore'
 
 interface ProfileAttribute {
@@ -57,11 +58,11 @@ const MOCK_PROFILE = {
   completionRewardGems: 30, // TODO(owner): finalize profile completion reward on backend
   verificationRewardGems: 50,
   personalityRewardGems: 20,
-  likesCount: 3,
 }
 
 export function ProfilePage() {
   const navigate = useNavigate()
+  const likesCount = useLikesStore((s) => s.likes.length)
   const [previewVerified, setPreviewVerified] = useState(true)
   const [editingBio, setEditingBio] = useState(false)
   const [bioDraft, setBioDraft] = useState('')
@@ -462,6 +463,34 @@ export function ProfilePage() {
                   </div>
                 </Card>
               </button>
+            ) : verificationStatus === 'rejected' ? (
+              <button
+                type="button"
+                onClick={() => navigate('/profile/verify')}
+                className="w-full text-right transition active:scale-[0.99]"
+              >
+                <Card className="flex items-center justify-between gap-2.5 border-danger/35 bg-danger/5 p-3 shadow-xs transition hover:bg-danger/10 sm:gap-3 sm:p-4">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-danger/12 text-danger sm:h-10 sm:w-10">
+                      <ShieldAlert className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-danger sm:text-sm">
+                        احراز هویت رد شد
+                      </p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-text-secondary">
+                        برای مشاهده دلیل و ارسال مجدد تصویر ضربه بزنید.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+                    <Badge variant="accent" className="px-2 py-0.5 text-[11px]">
+                      ارسال مجدد
+                    </Badge>
+                    <ChevronLeft className="h-4 w-4 text-danger/70" />
+                  </div>
+                </Card>
+              </button>
             ) : (
               <button
                 type="button"
@@ -629,8 +658,8 @@ export function ProfilePage() {
                 </span>
                 <div className="min-w-0">
                   <p className="text-xs text-text-muted sm:text-xs">پسندها</p>
-                  <p className="text-sm font-extrabold text-text-primary sm:text-base">
-                    {toPersianDigits(MOCK_PROFILE.likesCount)}
+                  <p className="text-sm font-extrabold tabular-nums text-text-primary sm:text-base">
+                    {toPersianDigits(likesCount)}
                   </p>
                 </div>
               </div>
@@ -762,7 +791,7 @@ export function ProfilePage() {
           className="inline-flex min-h-11 items-center gap-1.5 px-3 text-xs font-medium text-text-muted underline decoration-border underline-offset-4 transition-colors hover:text-primary hover:decoration-primary"
         >
           <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-          <span>قوانین استفاده و حریم خصوصی هم‌گپ</span>
+          <span>قوانین و شرایط استفاده</span>
         </button>
       </div>
 

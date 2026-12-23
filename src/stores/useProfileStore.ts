@@ -41,7 +41,7 @@ function readInitialTermsAccepted(): boolean {
 }
 
 export type SpendGemResult = 'ok' | 'daily_limit' | 'insufficient_gems'
-export type VerificationStatus = 'none' | 'pending' | 'verified'
+export type VerificationStatus = 'none' | 'pending' | 'verified' | 'rejected'
 
 interface ProfileState extends UserProfileData {
   termsAccepted: boolean
@@ -51,6 +51,7 @@ interface ProfileState extends UserProfileData {
   gemsCount: number
   dailyGemsUsed: number
   verificationStatus: VerificationStatus
+  verificationRejectReason: string | null
   subscriptionDaysLeft: number
   personalityResult: BfiResult | null
   acceptTerms: () => void
@@ -69,6 +70,7 @@ interface ProfileState extends UserProfileData {
   setDailyGemsUsed: (used: number) => void
   submitVerification: () => void
   resetVerification: () => void
+  setVerificationStatus: (status: VerificationStatus, reason?: string | null) => void
   extendSubscription: (days: number) => void
 }
 
@@ -81,6 +83,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
   // TODO(owner): load dailyGemsUsed & verificationStatus from backend
   dailyGemsUsed: 18,
   verificationStatus: 'none',
+  verificationRejectReason: null,
   subscriptionDaysLeft: 29,
   personalityResult: null,
 
@@ -195,8 +198,12 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     set({
       dailyGemsUsed: Math.max(0, Math.min(DAILY_GEM_LIMIT, Math.round(used))),
     }),
-  submitVerification: () => set({ verificationStatus: 'pending' }),
-  resetVerification: () => set({ verificationStatus: 'none' }),
+  submitVerification: () =>
+    set({ verificationStatus: 'pending', verificationRejectReason: null }),
+  resetVerification: () =>
+    set({ verificationStatus: 'none', verificationRejectReason: null }),
+  setVerificationStatus: (status, reason = null) =>
+    set({ verificationStatus: status, verificationRejectReason: reason }),
   extendSubscription: (days) =>
     set((state) => ({ subscriptionDaysLeft: state.subscriptionDaysLeft + days })),
 }))

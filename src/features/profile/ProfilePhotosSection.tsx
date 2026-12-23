@@ -3,46 +3,11 @@ import { Camera, Plus, Star, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { PLAN_LIMITS } from '@/lib/gemEconomy'
+import { compressImageToDataUrl } from '@/lib/imageCompress'
 import { toPersianDigits } from '@/lib/persian'
 
 // TODO(owner): finalize max profile photos limit with backend
 export const MAX_PROFILE_PHOTOS = PLAN_LIMITS.paid.profilePhotos
-
-function readAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '')
-    reader.onerror = () => resolve('')
-    reader.readAsDataURL(file)
-  })
-}
-
-/** Downscales uploaded photos on an offscreen canvas to save memory on low-end Android phones. */
-async function compressImageToDataUrl(file: File, maxDim = 720, quality = 0.82): Promise<string> {
-  const objectUrl = URL.createObjectURL(file)
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const image = new Image()
-      image.onload = () => resolve(image)
-      image.onerror = () => reject(new Error('Image load failed'))
-      image.src = objectUrl
-    })
-    const scale = Math.min(1, maxDim / Math.max(img.width, img.height))
-    const width = Math.max(1, Math.round(img.width * scale))
-    const height = Math.max(1, Math.round(img.height * scale))
-    const canvas = document.createElement('canvas')
-    canvas.width = width
-    canvas.height = height
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return readAsDataUrl(file)
-    ctx.drawImage(img, 0, 0, width, height)
-    return canvas.toDataURL('image/jpeg', quality)
-  } catch {
-    return readAsDataUrl(file)
-  } finally {
-    URL.revokeObjectURL(objectUrl)
-  }
-}
 
 interface ProfilePhotosSectionProps {
   photos: string[]
@@ -135,7 +100,7 @@ export function ProfilePhotosSection({
                 onClick={() => handleSetPrimary(idx)}
                 aria-label="تنظیم به‌عنوان عکس اصلی"
                 title="تنظیم به‌عنوان عکس اصلی"
-                className="relative absolute start-1.5 bottom-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-xs transition-colors before:absolute before:-inset-2 before:content-[''] hover:bg-primary"
+                className="absolute start-1.5 bottom-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-xs transition-colors before:absolute before:-inset-2 before:content-[''] hover:bg-primary"
               >
                 <Star className="h-3.5 w-3.5" />
               </button>
@@ -146,7 +111,7 @@ export function ProfilePhotosSection({
               onClick={() => handleRemove(idx)}
               aria-label="حذف عکس"
               title="حذف عکس"
-              className="relative absolute top-1.5 end-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-xs transition-colors before:absolute before:-inset-2 before:content-[''] hover:bg-danger"
+              className="absolute top-1.5 end-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-xs transition-colors before:absolute before:-inset-2 before:content-[''] hover:bg-danger"
             >
               <X className="h-3.5 w-3.5" />
             </button>
