@@ -144,6 +144,63 @@ export function Sheet({
     }
   };
 
+  const panelNode = (
+    <div
+      ref={panelRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={title ? titleId : undefined}
+      className={cn(
+        "flex flex-col bg-popover text-popover-foreground shadow-2xl outline-none will-change-transform",
+        "transition-[translate,transform,opacity]",
+        side === "start" && "absolute inset-y-0 start-0 w-full max-w-sm border-e border-border",
+        side === "end" && "absolute inset-y-0 end-0 w-full max-w-sm border-s border-border",
+        side === "bottom" &&
+          "pointer-events-auto relative max-h-[85vh] w-full rounded-t-2xl border-t border-border",
+        shown ? "translate-x-0 translate-y-0 opacity-100" : panelHidden(side),
+        className,
+      )}
+      style={{
+        transitionDuration: dragging ? "0ms" : `${PANEL_MS}ms`,
+        transitionTimingFunction: PANEL_EASE,
+        transform: isBottom && dragY > 0 && shown ? `translateY(${dragY}px)` : undefined,
+      }}
+    >
+      <div
+        onPointerDown={onDragStart}
+        onPointerMove={onDragMove}
+        onPointerUp={onDragEnd}
+        onPointerCancel={onDragEnd}
+        className={cn(
+          isBottom && "touch-none select-none cursor-grab active:cursor-grabbing",
+        )}
+      >
+        {isBottom && (
+          <div className="flex w-full justify-center pt-2.5 pb-1">
+            <div aria-hidden="true" className="h-1.5 w-11 shrink-0 rounded-full bg-border" />
+          </div>
+        )}
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+          {title && (
+            <h2 id={titleId} className="text-sm font-semibold">
+              {title}
+            </h2>
+          )}
+          <button
+            type="button"
+            aria-label="بستن"
+            onClick={() => onOpenChange(false)}
+            className="relative ms-auto flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground before:absolute before:-inset-1.5 before:content-[''] hover:bg-surface-elevated hover:text-foreground"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+      </div>
+      <div className="flex flex-1 flex-col overflow-auto p-4">{children}</div>
+    </div>
+  );
+
   return createPortal(
     <div className="fixed inset-0 z-50" role="presentation">
       <div
@@ -158,59 +215,13 @@ export function Sheet({
           opacity: dragging ? Math.max(0.15, 1 - dragY / 360) : undefined,
         }}
       />
-      <div
-        ref={panelRef}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={title ? titleId : undefined}
-        className={cn(
-          "absolute flex flex-col bg-popover text-popover-foreground shadow-2xl outline-none will-change-transform",
-          "transition-[translate,transform,opacity]",
-          side === "start" && "inset-y-0 start-0 w-full max-w-sm border-e border-border",
-          side === "end" && "inset-y-0 end-0 w-full max-w-sm border-s border-border",
-          side === "bottom" && "inset-x-0 bottom-0 max-h-[85vh] rounded-t-2xl border-t border-border",
-          shown ? "translate-x-0 translate-y-0 opacity-100" : panelHidden(side),
-          className,
-        )}
-        style={{
-          transitionDuration: dragging ? "0ms" : `${PANEL_MS}ms`,
-          transitionTimingFunction: PANEL_EASE,
-          transform: isBottom && dragY > 0 && shown ? `translateY(${dragY}px)` : undefined,
-        }}
-      >
-        <div
-          onPointerDown={onDragStart}
-          onPointerMove={onDragMove}
-          onPointerUp={onDragEnd}
-          onPointerCancel={onDragEnd}
-          className={cn(
-            isBottom && "touch-none select-none cursor-grab active:cursor-grabbing",
-          )}
-        >
-          {isBottom && (
-            <div className="flex w-full justify-center pt-2.5 pb-1">
-              <div aria-hidden="true" className="h-1.5 w-11 shrink-0 rounded-full bg-border" />
-            </div>
-          )}
-          <div className="flex items-center justify-between border-b border-border px-4 py-3">
-            {title && (
-              <h2 id={titleId} className="text-sm font-semibold">
-                {title}
-              </h2>
-            )}
-            <button
-              type="button"
-              aria-label="بستن"
-              onClick={() => onOpenChange(false)}
-              className="relative ms-auto flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground before:absolute before:-inset-1.5 before:content-[''] hover:bg-surface-elevated hover:text-foreground"
-            >
-              <X className="size-4" />
-            </button>
-          </div>
+      {isBottom ? (
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 flex justify-center md:ps-[var(--desktop-sidebar-offset)]">
+          {panelNode}
         </div>
-        <div className="flex flex-1 flex-col overflow-auto p-4">{children}</div>
-      </div>
+      ) : (
+        panelNode
+      )}
     </div>,
     document.body,
   );

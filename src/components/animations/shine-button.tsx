@@ -5,7 +5,10 @@ import { cn } from "@/lib/cn";
 export function ShineButton({ className, children, ...props }: ButtonProps) {
   return (
     <Button className={cn("relative overflow-hidden", className)} {...props}>
-      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-l from-transparent via-white/35 to-transparent" style={{ animation: "shine 2.4s ease-in-out infinite" }} />
+      <span
+        aria-hidden
+        className="vf-shine-sweep pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-l from-transparent via-white/35 to-transparent"
+      />
       {children}
     </Button>
   );

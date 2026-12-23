@@ -116,7 +116,7 @@ export function Toast({ message, variant, className }: ToastProps) {
   return createPortal(
     <div
       className={cn(
-        'pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center px-4 md:top-6 md:ps-64',
+        'pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center px-4 md:top-6 md:ps-[var(--desktop-sidebar-offset)]',
         className,
       )}
     >

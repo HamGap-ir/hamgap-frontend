@@ -234,7 +234,7 @@ export function ExploreProfileView({
         <h3 className="mb-2 text-center text-xs font-extrabold text-text-primary sm:text-sm">
           درباره من
         </h3>
-        <p className="text-xs leading-relaxed text-text-secondary sm:text-[13px]">
+        <p className="text-xs leading-relaxed text-text-secondary sm:text-sm">
           {candidate.bio}
         </p>
       </Card>
@@ -242,7 +242,7 @@ export function ExploreProfileView({
       {/* Fixed Bottom-Left Floating Like Button (portaled to body, aligned inside profile column on desktop) */}
       {typeof document !== 'undefined' &&
         createPortal(
-          <div className="pointer-events-none fixed inset-x-0 bottom-24 z-30 md:bottom-8 md:pr-64">
+          <div className="pointer-events-none fixed inset-x-0 bottom-24 z-30 md:bottom-8 md:ps-[var(--desktop-sidebar-offset)]">
             <div className="mx-auto flex w-full max-w-md justify-end px-4">
               <RippleButton
                 type="button"

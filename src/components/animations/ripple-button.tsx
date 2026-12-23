@@ -38,7 +38,11 @@ export const RippleButton = React.forwardRef<HTMLButtonElement, RippleButtonProp
     }, [])
 
     const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-      if (!disabled) {
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+      if (!disabled && !prefersReducedMotion) {
         const rect = e.currentTarget.getBoundingClientRect()
         const x = e.clientX ? e.clientX - rect.left : rect.width / 2
         const y = e.clientY ? e.clientY - rect.top : rect.height / 2

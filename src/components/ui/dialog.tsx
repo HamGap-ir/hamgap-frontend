@@ -56,7 +56,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center md:ps-[var(--desktop-sidebar-offset)]"
       onClick={() => role === "dialog" && onOpenChange(false)}
     >
       <div

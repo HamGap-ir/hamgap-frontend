@@ -51,6 +51,20 @@
 }
 
 @layer base {
+  :root {
+    --desktop-sidebar-offset: 0px;
+  }
+
+  @media (min-width: 768px) {
+    :root {
+      --desktop-sidebar-offset: 16rem;
+    }
+
+    :root[data-sidebar-collapsed="true"] {
+      --desktop-sidebar-offset: 4.75rem;
+    }
+  }
+
   html {
     font-family: var(--font-sans);
     background-color: var(--color-bg);
@@ -58,6 +72,12 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overscroll-behavior: none;
+  }
+
+  @media (min-width: 1024px) {
+    html {
+      font-size: 106.25%;
+    }
   }
 
   body {
@@ -379,6 +399,24 @@
   animation: card-turn-prev 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes float-gentle {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.vf-beam-spin {
+  animation: beam 4s linear infinite;
+}
+
+.vf-shine-sweep {
+  animation: shine 2.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-page-enter,
   .animate-fade-up,
@@ -409,8 +447,10 @@
   .vf-cross-line-1,
   .vf-cross-line-2,
   .vf-cross-pop,
-  .vf-speed-pop {
-    animation: none;
+  .vf-speed-pop,
+  .vf-beam-spin,
+  .vf-shine-sweep {
+    animation: none !important;
   }
 }
 
