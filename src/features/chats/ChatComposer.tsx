@@ -382,7 +382,7 @@ export function ChatComposer({
               }}
               onKeyDown={handleKeyDown}
               placeholder="ارسال پیام..."
-              className="max-h-24 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-[13px] leading-5 text-text-primary placeholder:text-text-muted focus:outline-none"
+              className="max-h-24 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-sm leading-5 text-text-primary placeholder:text-text-muted focus:outline-none"
             />
 
             {!hasText && (

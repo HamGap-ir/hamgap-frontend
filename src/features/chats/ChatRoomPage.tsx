@@ -333,9 +333,8 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
       if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
       sentTimerRef.current = window.setTimeout(() => setRecentSentId(null), 350)
       scrollToBottom()
-      showToast('موقعیت مکانی ارسال شد')
     },
-    [scrollToBottom, showToast],
+    [scrollToBottom],
   )
 
   const handleSendImage = useCallback(
@@ -358,9 +357,8 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
       if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
       sentTimerRef.current = window.setTimeout(() => setRecentSentId(null), 350)
       scrollToBottom()
-      showToast('تصویر ارسال شد')
     },
-    [maxChatPhotos, scrollToBottom, sentPhotosCount, showToast],
+    [maxChatPhotos, scrollToBottom, sentPhotosCount],
   )
 
   const handleSendVoice = useCallback(

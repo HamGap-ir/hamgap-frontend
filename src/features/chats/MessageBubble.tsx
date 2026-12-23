@@ -6,7 +6,6 @@ import { MessageStatusIcon } from '@/features/chats/MessageStatusIcon'
 import { VoiceMessagePlayer } from '@/features/chats/VoiceMessagePlayer'
 import type { ChatMessage } from '@/features/chats/types'
 import { cn } from '@/lib/cn'
-import { toPersianDigits } from '@/lib/persian'
 
 interface OsmTileItem {
   key: string
@@ -456,19 +455,7 @@ export const MessageBubble = React.memo(function MessageBubble({
                   )
                 })()}
 
-                <div className="flex flex-col gap-0.5">
-                  <p className="text-xs font-extrabold">{message.location.label}</p>
-                  <p
-                    dir="ltr"
-                    className={cn(
-                      'text-xs tabular-nums',
-                      isMe ? 'text-text-on-brand/80' : 'text-text-muted',
-                    )}
-                  >
-                    {toPersianDigits(message.location.lat.toFixed(4))},{' '}
-                    {toPersianDigits(message.location.lng.toFixed(4))}
-                  </p>
-                </div>
+                <p className="text-xs font-extrabold">{message.location.label}</p>
 
                 <a
                   href={`https://www.openstreetmap.org/?mlat=${message.location.lat}&mlon=${message.location.lng}#map=15/${message.location.lat}/${message.location.lng}`}
@@ -658,7 +645,7 @@ export const MessageBubble = React.memo(function MessageBubble({
                         : 'border-primary bg-surface-elevated/80 text-text-secondary',
                     )}
                   >
-                    <p className="text-[11.5px] font-bold">{message.replyTo.senderName}</p>
+                    <p className="text-xs font-bold">{message.replyTo.senderName}</p>
                     <p className="line-clamp-1 text-xs opacity-85">{message.replyTo.text}</p>
                   </button>
                 )}
@@ -667,7 +654,7 @@ export const MessageBubble = React.memo(function MessageBubble({
                   dir="auto"
                   className={cn(
                     'whitespace-pre-wrap break-words',
-                    emojiOnly ? 'text-4xl leading-snug' : 'text-[14.5px] leading-relaxed',
+                    emojiOnly ? 'text-4xl leading-snug' : 'text-sm leading-relaxed',
                   )}
                 >
                   {renderMessageContent(message.text, searchQuery, isActiveSearchMatch, isMe)}

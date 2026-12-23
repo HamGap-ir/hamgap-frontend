@@ -83,6 +83,7 @@ export function VoiceMessagePlayer({ voice, isMe }: VoiceMessagePlayerProps) {
 
   return (
     <div
+      dir="ltr"
       className="flex w-[228px] max-w-full items-center gap-3 py-0.5 sm:w-[252px]"
       onClick={(e) => e.stopPropagation()}
     >

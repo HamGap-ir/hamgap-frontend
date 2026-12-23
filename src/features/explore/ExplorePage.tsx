@@ -33,7 +33,12 @@ import {
   type ExploreTrait,
 } from '@/features/explore/mockExploreUsers'
 import { cn } from '@/lib/cn'
-import { DAILY_GEM_LIMIT, GEM_COSTS } from '@/lib/gemEconomy'
+import {
+  DAILY_GEM_LIMIT,
+  formatResetDurationShort,
+  GEM_COSTS,
+  getSecondsUntilMidnight,
+} from '@/lib/gemEconomy'
 import { IRAN_PROVINCES } from '@/lib/iran-coords'
 import { toPersianDigits } from '@/lib/persian'
 import { useToast } from '@/lib/useToast'
@@ -273,7 +278,9 @@ export function ExplorePage() {
     }
     const result = spendActionGems(LIKE_GEM_COST)
     if (result === 'daily_limit') {
-      showToast(`سقف مصرف روزانه (${toPersianDigits(DAILY_GEM_LIMIT)} گوهر) تکمیل شده است`)
+      showToast(
+        `سقف مصرف روزانه (${toPersianDigits(DAILY_GEM_LIMIT)} گوهر) تکمیل شده است — ${formatResetDurationShort(getSecondsUntilMidnight())} تا بازنشانی`,
+      )
       return
     }
     if (result === 'insufficient_gems') {
@@ -542,7 +549,7 @@ export function ExplorePage() {
               <div className="mt-3.5 flex flex-col gap-3 px-0.5">
                 <div>
                   <h3 className="text-sm font-extrabold text-text-primary">درباره</h3>
-                  <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-text-secondary sm:text-[13px]">
+                  <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-text-secondary sm:text-sm">
                     {candidate.bio}
                   </p>
                 </div>

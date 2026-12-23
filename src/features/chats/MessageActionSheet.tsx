@@ -145,7 +145,7 @@ export function MessageActionSheet({
                       : 'border-primary bg-surface-elevated/80 text-text-secondary',
                   )}
                 >
-                  <p className="text-[11.5px] font-bold">{message.replyTo.senderName}</p>
+                  <p className="text-xs font-bold">{message.replyTo.senderName}</p>
                   <p className="line-clamp-1 text-xs opacity-85">
                     {message.replyTo.text}
                   </p>
@@ -154,7 +154,7 @@ export function MessageActionSheet({
 
               <p
                 dir="auto"
-                className="whitespace-pre-wrap break-words text-[14.5px] leading-relaxed"
+                className="whitespace-pre-wrap break-words text-sm leading-relaxed"
               >
                 {message.text}
               </p>

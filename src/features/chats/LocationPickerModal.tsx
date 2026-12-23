@@ -5,7 +5,6 @@ import { LocateFixed, Minus, Plus, SendHorizontal, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { ChatLocation } from '@/features/chats/types'
 import { findNearestIranCity } from '@/lib/iran-coords'
-import { toPersianDigits } from '@/lib/persian'
 
 interface LocationPickerModalProps {
   open: boolean
@@ -245,9 +244,6 @@ export function LocationPickerModal({
           <div className="min-w-0">
             <p className="truncate text-sm font-extrabold text-text-primary">
               {locationLabel}
-            </p>
-            <p dir="ltr" className="mt-0.5 text-xs tabular-nums text-text-muted">
-              {toPersianDigits(lat.toFixed(4))}, {toPersianDigits(lng.toFixed(4))}
             </p>
           </div>
           <Button

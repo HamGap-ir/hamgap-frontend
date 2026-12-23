@@ -28,6 +28,7 @@ import { MOCK_CHATS } from '@/features/chats/mockChats'
 import { findPublicUserExact } from '@/features/gems/mockRecipients'
 import { DAILY_GEM_LIMIT, GEM_COSTS } from '@/lib/gemEconomy'
 import { toPersianDigits } from '@/lib/persian'
+import { useMidnightCountdown } from '@/lib/useMidnightCountdown'
 import { useProfileStore } from '@/stores/useProfileStore'
 
 const subscribeNetwork = (onStoreChange: () => void) => {
@@ -100,6 +101,9 @@ export function ChatsPage() {
   const [quickSearching, setQuickSearching] = useState(false)
   const [previewEmpty, setPreviewEmpty] = useState(false)
   const quickTimerRef = useRef<number | null>(null)
+  const { clockLabel: resetCountdown } = useMidnightCountdown(
+    quickAlert?.kind === 'daily_limit' || directChatAlert?.kind === 'daily_limit',
+  )
 
   const visibleChats = import.meta.env.DEV && previewEmpty ? [] : MOCK_CHATS
 
@@ -199,7 +203,7 @@ export function ChatsPage() {
           </span>
 
           <div className="min-w-0">
-            <p className="text-sm font-extrabold sm:text-[15px]">گفتگوی سریع</p>
+            <p className="text-sm font-extrabold sm:text-base">گفتگوی سریع</p>
             <p className="mt-0.5 line-clamp-1 text-xs text-white/85 sm:text-xs">
               اتصال آنی و تصادفی به یک هم‌گپ جدید برای شروع گفتگو
             </p>
@@ -366,18 +370,22 @@ export function ChatsPage() {
 
       {/* Floating + FAB (Direct Public ID Chat) — portaled to body to avoid page-enter transform jump */}
       {createPortal(
-        <button
-          type="button"
-          onClick={() => {
-            setDirectChatAlert(null)
-            setNewChatOpen(true)
-          }}
-          aria-label="گفتگوی جدید با آیدی عمومی"
-          title="گفتگوی جدید با آیدی عمومی"
-          className="animate-btn-pop fixed bottom-22 left-4 z-30 flex h-13 w-13 items-center justify-center rounded-full bg-primary text-text-on-brand shadow-[0_8px_24px_rgba(15,157,154,0.42)] transition-transform hover:scale-105 hover:bg-primary-hover active:scale-95 md:bottom-8 md:left-8 dark:shadow-[0_8px_24px_rgba(45,212,191,0.35)]"
-        >
-          <Plus className="h-6 w-6" strokeWidth={2.5} />
-        </button>,
+        <div className="pointer-events-none fixed inset-x-0 bottom-22 z-30 md:bottom-8 md:ps-[var(--desktop-sidebar-offset)]">
+          <div className="mx-auto flex w-full max-w-lg justify-end px-4 md:max-w-2xl">
+            <button
+              type="button"
+              onClick={() => {
+                setDirectChatAlert(null)
+                setNewChatOpen(true)
+              }}
+              aria-label="گفتگوی جدید با آیدی عمومی"
+              title="گفتگوی جدید با آیدی عمومی"
+              className="animate-btn-pop pointer-events-auto flex h-13 w-13 items-center justify-center rounded-full bg-primary text-text-on-brand shadow-[0_8px_24px_rgba(15,157,154,0.42)] transition-transform hover:scale-105 hover:bg-primary-hover active:scale-95 dark:shadow-[0_8px_24px_rgba(45,212,191,0.35)]"
+            >
+              <Plus className="h-6 w-6" strokeWidth={2.5} />
+            </button>
+          </div>
+        </div>,
         document.body,
       )}
 
@@ -445,7 +453,11 @@ export function ChatsPage() {
 
           {quickAlert?.kind === 'daily_limit' && (
             <div className="animate-fade-up mt-1 rounded-xl border border-warning/35 bg-warning/10 px-3 py-2 text-xs font-medium text-text-primary">
-              سقف مصرف روزانه ({toPersianDigits(DAILY_GEM_LIMIT)} گوهر) تکمیل شده است؛ فردا دوباره شارژ می‌شود.
+              سقف مصرف روزانه ({toPersianDigits(DAILY_GEM_LIMIT)} گوهر) تکمیل شده است؛{' '}
+              <span dir="ltr" className="inline-block font-extrabold tabular-nums">
+                {resetCountdown}
+              </span>{' '}
+              تا بازنشانی.
             </div>
           )}
 
@@ -475,7 +487,7 @@ export function ChatsPage() {
       {quickSearching &&
         typeof document !== 'undefined' &&
         createPortal(
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 backdrop-blur-xs">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 backdrop-blur-xs md:ps-[var(--desktop-sidebar-offset)]">
             <Card className="animate-fade-up flex w-full max-w-xs flex-col items-center gap-4 border-primary/30 bg-surface p-6 text-center shadow-overlay">
               <HamGapLoader
                 variant="chat-orbit"
@@ -524,15 +536,12 @@ export function ChatsPage() {
             </div>
 
             <div className="flex items-center gap-1 text-text-muted">
-              <span>{isPremium ? 'سهمیه امروز:' : 'موجودی:'}</span>
+              <span>موجودی:</span>
               <span className="inline-flex items-center gap-1 font-bold tabular-nums text-text-primary">
                 {isPremium ? (
-                  <>
-                    <InfinityIcon className="h-3.5 w-3.5 text-highlight" strokeWidth={2.5} />
-                    <span className="text-highlight">
-                      {toPersianDigits(dailyRemaining)}/{toPersianDigits(DAILY_GEM_LIMIT)}
-                    </span>
-                  </>
+                  <span className="text-highlight">
+                    {toPersianDigits(dailyRemaining)}/{toPersianDigits(DAILY_GEM_LIMIT)}
+                  </span>
                 ) : (
                   toPersianDigits(gemsCount)
                 )}
@@ -543,7 +552,11 @@ export function ChatsPage() {
 
           {directChatAlert?.kind === 'daily_limit' && (
             <div className="animate-fade-up rounded-xl border border-warning/35 bg-warning/10 px-3 py-2 text-xs font-medium text-text-primary">
-              سقف مصرف روزانه ({toPersianDigits(DAILY_GEM_LIMIT)} گوهر) تکمیل شده است؛ فردا دوباره شارژ می‌شود.
+              سقف مصرف روزانه ({toPersianDigits(DAILY_GEM_LIMIT)} گوهر) تکمیل شده است؛{' '}
+              <span dir="ltr" className="inline-block font-extrabold tabular-nums">
+                {resetCountdown}
+              </span>{' '}
+              تا بازنشانی.
             </div>
           )}
 

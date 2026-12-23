@@ -94,11 +94,11 @@ export const MOCK_EXPLORE_CANDIDATES: readonly ExploreCandidate[] = [
     isPremium: false,
     traits: [
       { label: 'همه‌چیزخوار', icon: 'leaf' },
-      { label: 'دوستی و هم‌صحبتی', icon: 'target' },
+      { label: 'دوستی و گفتگو', icon: 'target' },
       { label: 'کارشناسی معماری', icon: 'graduation' },
     ],
     attributes: {
-      goal: 'دوستی و هم‌صحبتی',
+      goal: 'دوستی و گفتگو',
       orientation: 'دگرجنس‌گرا',
       height: '۱۸۲',
       weight: '۷۸',
@@ -201,11 +201,11 @@ export const MOCK_EXPLORE_CANDIDATES: readonly ExploreCandidate[] = [
     isPremium: false,
     traits: [
       { label: 'همه‌چیزخوار', icon: 'leaf' },
-      { label: 'دوستی و هم‌صحبتی', icon: 'target' },
+      { label: 'دوستی و گفتگو', icon: 'target' },
       { label: 'کارشناسی ارشد', icon: 'graduation' },
     ],
     attributes: {
-      goal: 'دوستی و هم‌صحبتی',
+      goal: 'دوستی و گفتگو',
       orientation: 'دگرجنس‌گرا',
       height: '۱۶۸',
       weight: '۵۸',
