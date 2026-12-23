@@ -34,7 +34,6 @@ export const SUBSCRIPTION_PLANS: readonly PlanBox[] = [
     originalPriceToman: 267000,
     starsPrice: 165,
     perMonth: 'ماهی ۷۱ هزار',
-    tag: 'محبوب‌ترین',
     discount: '۲۰٪ تخفیف',
   },
   {

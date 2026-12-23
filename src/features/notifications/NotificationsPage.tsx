@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BellOff, CheckCheck, Clock, RotateCcw, Trash2 } from 'lucide-react'
+import { BellOff, CheckCheck, RotateCcw, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
 import { SuccessCheck } from '@/components/animations/success-check'
@@ -68,16 +68,16 @@ export function NotificationsPage() {
     })),
   )
   const blockUser = useBlockedUsersStore((s) => s.blockUser)
-  const unblockUser = useBlockedUsersStore((s) => s.unblockUser)
+  const unblockByName = useBlockedUsersStore((s) => s.unblockByName)
 
   const handleToggleBlock = (id: string) => {
     const target = items.find((item) => item.id === id)
     if (target && 'actorName' in target) {
       if (target.isBlocked) {
-        unblockUser(`notif-${target.id}`)
+        unblockByName(target.actorName)
       } else {
         blockUser({
-          id: `notif-${target.id}`,
+          id: target.id,
           name: target.actorName,
         })
       }
@@ -97,7 +97,7 @@ export function NotificationsPage() {
       setRefundError('لطفاً شماره کارت ۱۶ رقمی معتبر وارد کنید.')
       return
     }
-    resolveAction(refundTarget.id, 'درخواست بازپرداخت ثبت شد — واریز طی ۲۴ تا ۷۲ ساعت')
+    resolveAction(refundTarget.id, 'درخواست بازپرداخت ثبت شد — پس از بررسی و تایید واریز می‌شود')
     setRefundTarget(null)
     setRefundCard('')
     setRefundError(undefined)
@@ -292,11 +292,6 @@ export function NotificationsPage() {
           </Field>
 
           {refundError && <p className="text-xs font-semibold text-danger">{refundError}</p>}
-
-          <div className="flex items-start gap-2 rounded-xl border border-border bg-surface-elevated/55 px-3 py-2 text-xs leading-relaxed text-text-secondary">
-            <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-            <span>مبلغ پس از بررسی طی ۲۴ تا ۷۲ ساعت کاری به کارت شما واریز می‌شود.</span>
-          </div>
         </div>
       </Dialog>
 
@@ -321,7 +316,7 @@ export function NotificationsPage() {
                 درخواست بازپرداخت با موفقیت ثبت شد
               </h2>
               <p className="text-xs leading-relaxed text-text-secondary">
-                درخواست شما ارسال شد. پس از بررسی و تایید، مبلغ طی ۲۴ تا ۷۲ ساعت کاری به شماره کارت منتهی به{' '}
+                درخواست شما ارسال شد. پس از بررسی و تایید، مبلغ به شماره کارت منتهی به{' '}
                 <span className="font-bold text-text-primary tabular-nums">
                   {refundSuccess.cardLast4}
                 </span>{' '}

@@ -28,6 +28,13 @@ import { useProfileStore } from '@/stores/useProfileStore'
 const SEND_PRESETS = [10, 25, 50] as const
 const MIN_SEND_GEMS = 10
 
+function getHoursUntilMidnight(): number {
+  const now = new Date()
+  const midnight = new Date(now)
+  midnight.setHours(24, 0, 0, 0)
+  return Math.max(1, Math.ceil((midnight.getTime() - now.getTime()) / 3_600_000))
+}
+
 interface GemWalletContentProps {
   mode: 'drawer' | 'page'
   onNavigateSubscription: () => void
@@ -44,6 +51,7 @@ export function GemWalletContent({
   const gemsCount = useProfileStore((s) => s.gemsCount)
   const subscriptionDaysLeft = useProfileStore((s) => s.subscriptionDaysLeft)
   const dailyGemsUsed = useProfileStore((s) => s.dailyGemsUsed)
+  const [hoursUntilMidnight] = useState(getHoursUntilMidnight)
   const addGems = useProfileStore((s) => s.addGems)
   const toggleMockSubscription = useProfileStore((s) => s.toggleMockSubscription)
   const setDailyGemsUsed = useProfileStore((s) => s.setDailyGemsUsed)
@@ -401,7 +409,7 @@ export function GemWalletContent({
           >
             {dailyRemaining === 0
               ? 'تکمیل شد'
-              : `${toPersianDigits(dailyGemsUsed)} از ${toPersianDigits(DAILY_GEM_LIMIT)}`}
+              : `${toPersianDigits(dailyRemaining)} از ${toPersianDigits(DAILY_GEM_LIMIT)} باقی‌مانده`}
           </span>
         </div>
 
@@ -412,9 +420,14 @@ export function GemWalletContent({
           size="md"
         />
 
-        <p className="text-[11px] text-text-muted">
-          مصرف به‌صورت روزانه بازنشانی می‌شود.
-        </p>
+        <div className="flex items-center justify-between gap-2 text-xs text-text-muted">
+          <span>بازنشانی تا {toPersianDigits(hoursUntilMidnight)} ساعت دیگر</span>
+          {dailyGemsUsed > 0 && (
+            <span className="shrink-0 tabular-nums">
+              {toPersianDigits(dailyGemsUsed)} گوهر مصرف شده
+            </span>
+          )}
+        </div>
       </div>
     </div>
   )

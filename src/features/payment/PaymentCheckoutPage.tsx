@@ -9,6 +9,7 @@ import {
   Crown,
   Gift,
   ImagePlus,
+  RefreshCw,
   Star,
   X,
 } from 'lucide-react'
@@ -21,6 +22,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { Toast } from '@/components/ui/toast'
 import { BankCardPreview } from '@/features/payment/BankCardPreview'
 import { cn } from '@/lib/cn'
+import { compressImageToDataUrl } from '@/lib/imageCompress'
 import { formatToman, toPersianDigits } from '@/lib/persian'
 import { useToast } from '@/lib/useToast'
 
@@ -70,12 +72,20 @@ export function PaymentCheckoutPage() {
   const giftTo = searchParams.get('giftTo') ?? ''
 
   // TODO(owner): unique payable offset comes from backend payment intent
-  const [uniqueOffset] = useState(() => 101 + Math.floor(Math.random() * 888))
+  const [uniqueOffset, setUniqueOffset] = useState(() => 101 + Math.floor(Math.random() * 888))
   const [secondsLeft, setSecondsLeft] = useState(10 * 60)
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null)
   const [receiptName, setReceiptName] = useState<string>('')
   const [isChecking, setIsChecking] = useState(false)
   const [amountCopied, setAmountCopied] = useState(false)
+
+  const isExpired = method === 'card' && secondsLeft === 0
+
+  const handleRenewOrder = () => {
+    setUniqueOffset(101 + Math.floor(Math.random() * 888))
+    setSecondsLeft(10 * 60)
+    showToast('مهلت و مبلغ تایید جدید صادر شد')
+  }
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const submitTimerRef = useRef<number | null>(null)
@@ -217,13 +227,29 @@ export function PaymentCheckoutPage() {
               <span className="text-xs font-bold text-text-secondary">
                 مبلغ دقیق برای واریز
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-surface-elevated px-2.5 py-1 text-xs font-bold tabular-nums text-text-primary">
-                <Clock className="h-3.5 w-3.5 text-primary" />
-                <span>مهلت: {formatCountdown(secondsLeft)}</span>
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums',
+                  isExpired
+                    ? 'bg-danger/10 text-danger'
+                    : 'bg-surface-elevated text-text-primary',
+                )}
+              >
+                <Clock
+                  className={cn('h-3.5 w-3.5', isExpired ? 'text-danger' : 'text-primary')}
+                />
+                <span>{isExpired ? 'مهلت تمام شد' : `مهلت: ${formatCountdown(secondsLeft)}`}</span>
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/25 bg-primary-soft/25 px-3.5 py-3">
+            <div
+              className={cn(
+                'flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3.5 py-3 transition-opacity',
+                isExpired
+                  ? 'border-border bg-surface-elevated/40 opacity-55'
+                  : 'border-primary/25 bg-primary-soft/25',
+              )}
+            >
               <div>
                 <p className="text-base font-black tabular-nums text-primary sm:text-lg">
                   {formatToman(exactPayableAmount)}
@@ -269,12 +295,36 @@ export function PaymentCheckoutPage() {
               </Button>
             </div>
 
-            <div className="flex items-start gap-2 rounded-xl border border-warning/35 bg-warning/10 px-3 py-2.5 text-xs leading-relaxed text-text-primary">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-              <span>
-               <strong>لطفا دقیقا همین مبلغ</strong> را عیناَ واریز کنید.
-              </span>
-            </div>
+            {isExpired ? (
+              <div className="flex flex-col items-center gap-3 rounded-2xl border border-danger/45 bg-danger/10 p-3.5 text-center">
+                <div className="flex items-center gap-2 text-danger">
+                  <AlertTriangle className="h-4.5 w-4.5 shrink-0" />
+                  <p className="text-xs font-extrabold sm:text-sm">
+                    مهلت پرداخت این مبلغ به پایان رسید
+                  </p>
+                </div>
+                <p className="text-xs leading-relaxed text-text-secondary">
+                  برای تایید خودکار واریز، مهلت را تمدید کنید و مبلغ جدید را واریز نمایید.
+                </p>
+                <Button
+                  type="button"
+                  variant="accent"
+                  size="sm"
+                  onClick={handleRenewOrder}
+                  className="h-10 w-full rounded-xl text-xs font-extrabold"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  <span>تمدید مهلت و دریافت مبلغ جدید</span>
+                </Button>
+              </div>
+            ) : (
+              <div className="flex items-start gap-2 rounded-xl border border-warning/35 bg-warning/10 px-3 py-2.5 text-xs leading-relaxed text-text-primary">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+                <span>
+                  <strong>لطفاً دقیقاً همین مبلغ</strong> را عیناً واریز کنید.
+                </span>
+              </div>
+            )}
           </Card>
 
           {/* Optional Receipt Upload */}
@@ -296,13 +346,9 @@ export function PaymentCheckoutPage() {
                 e.target.value = ''
                 if (!file || !file.type.startsWith('image/')) return
                 setReceiptName(file.name)
-                const reader = new FileReader()
-                reader.onload = () => {
-                  if (typeof reader.result === 'string') {
-                    setReceiptUrl(reader.result)
-                  }
-                }
-                reader.readAsDataURL(file)
+                void compressImageToDataUrl(file, 1080, 0.8).then((url) => {
+                  if (url) setReceiptUrl(url)
+                })
               }}
             />
 
@@ -350,7 +396,7 @@ export function PaymentCheckoutPage() {
             type="button"
             variant="primary"
             size="md"
-            disabled={isChecking}
+            disabled={isChecking || isExpired}
             onClick={handleConfirmPayment}
             className="h-12 w-full rounded-2xl text-sm font-extrabold"
           >
@@ -368,15 +414,26 @@ export function PaymentCheckoutPage() {
           </Button>
 
           {import.meta.env.DEV && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => goToResult('failed')}
-              className="mx-auto text-xs text-text-muted"
-            >
-              شبیه‌سازی پرداخت ناموفق (تست)
-            </Button>
+            <div className="flex flex-wrap justify-center gap-1.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setSecondsLeft(0)}
+                className="text-xs text-text-muted"
+              >
+                شبیه‌سازی پایان مهلت (تست)
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => goToResult('failed')}
+                className="text-xs text-text-muted"
+              >
+                شبیه‌سازی پرداخت ناموفق (تست)
+              </Button>
+            </div>
           )}
         </>
       ) : (
@@ -401,13 +458,18 @@ export function PaymentCheckoutPage() {
 
           <Button
             type="button"
-            variant="primary"
+            variant={isExpired ? 'accent' : 'primary'}
             size="md"
             disabled={isChecking}
-            onClick={handleConfirmPayment}
+            onClick={isExpired ? handleRenewOrder : handleConfirmPayment}
             className="h-12 w-full rounded-2xl text-sm font-extrabold"
           >
-            {isChecking ? (
+            {isExpired ? (
+              <span className="inline-flex items-center gap-1.5">
+                <RefreshCw className="h-4 w-4" />
+                <span>تمدید مهلت و دریافت مبلغ جدید</span>
+              </span>
+            ) : isChecking ? (
               <span className="inline-flex items-center gap-2">
                 <Spinner size="sm" />
                 <span>در حال اتصال به تلگرام...</span>
