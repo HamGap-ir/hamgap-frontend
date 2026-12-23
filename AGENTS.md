@@ -14,8 +14,7 @@
 - Audience: Iranian users, **18+ only**, mostly on **mid/low-end Android phones** with
   **slow or unstable internet**. Design for that, not for a fast desktop.
 - Language: **Farsi only**, **RTL**, **Jalali (شمسی) calendar**, **Persian digits (۰-۹)**.
-- Monetization: **Gems (گوهر)** as a soft currency (bought in packs) + **subscriptions (اشتراک)**
-  (1m / 3m / … plans). Users can gift gems or subscriptions to each other inside a chat.
+- Monetization: **Gems (گوهر)** as a soft currency (bought in packs with bonus gems `+5 / +10 / +20 / +30 / +50`) + **subscriptions (اشتراک)** (1m / 3m / 6m / 1y plans). Users can gift gems (from owned balance, independent of subscription) or subscriptions to each other inside a chat. Current mock economy constants live in `src/lib/gemEconomy.ts` (`DAILY_GEM_LIMIT = 60` fair-use cap for all users; costs: `exploreLike: 2`, `quickChatRandom: 1`, `quickChatGender: 3`, `directChatPublicId: 5`; Free vs Paid limits: `1/5` chat photos, `10m/30m` voice auto-send, `2/6` profile photos) — all awaiting backend source of truth.
 
 ### Current stage
 - **Frontend is UI-only.** Almost every screen exists, but all data is **mock** and all
@@ -27,20 +26,20 @@
 ### Product areas (features)
 | Feature | Route(s) | Notes |
 |---|---|---|
-| First-entry Terms gate | Root (`TermsGateScreen` via `AppRoot`) | Shown once on first entry; acceptance stored in `localStorage`. |
+| First-entry Terms gate | Root (`TermsGateScreen` via `AppRoot`) | Shown once on first entry; acceptance stored in `localStorage`. Shared text source in `src/lib/terms.ts`. |
 | Onboarding / age gate | `/onboarding/birthday` | 18+ check with wheel date picker (18–99 range). Under 18 → locked screen. |
-| Profile | `/profile`, `/profile/edit` | Bio, clearable optional attributes, up to 6 canvas-compressed photos, optional Public ID, Telegram-style `PhotoLightbox`, VIP ring/badges. |
-| Verification | `/profile/verify` | Selfie-style challenge for identity verification. |
+| Profile | `/profile`, `/profile/edit` | Bio, clearable optional attributes, canvas-compressed photos (Free `2` / Paid `6`), optional Public ID with inline copy checkmark, owned gem balance card, subtle Terms & Privacy footer link/dialog, pending verification card, Telegram-style `PhotoLightbox`, VIP ring/badges. |
+| Verification | `/profile/verify` | Selfie-style challenge for identity verification with persistent `pending` under-review state (`SuccessCheck` + DEV reset). |
 | Personality test | `/profile/personality-test` | BFI-2-XS (Big Five). First completion gives +20 gems (must move server-side). |
-| Explore (کاوش) | `/explore` | Card-based discovery, one candidate at a time, filters (target gender, province, 18–99 age range), like, full profile + `PhotoLightbox`. |
+| Explore (کاوش) | `/explore` | Card-based discovery, one candidate at a time, filters (target gender `هم‌گپ آقا/خانم`, province, 18–99 age range), like (`2` gems / daily quota), full profile + `PhotoLightbox` + shared `ReportDialog`. |
 | Likes (پسندها) | `/likes` | Received likes list with persistent accept («قبول و گفتگو» → «ادامه گفتگو») and reject actions. |
-| Chats (گفتگوها) | `/chats`, `/chats/:chatId`, `/chats/:chatId/profile` | Chat list with dynamic unread badge, chat by Public ID, quick anonymous chat, Signal-style room: reply, edit, delete, reactions, emoji picker, in-chat search, lazy Leaflet OSM location picker + tile preview in bubbles, image upload/preview, failed-message retry menu, gifts with confetti, peer `PhotoLightbox`. |
-| Notifications (اعلان‌ها) | `/notifications` | like, gift_received, gift_unclaimed, chat_started, restriction. |
-| Subscription (اشتراک) | `/subscription` | Plan boxes + gem store. |
-| Payment | `/payment/checkout`, `/payment/result` | Card-to-card (10-min countdown + unique verification offset + receipt upload) & Telegram Stars flow. |
-| Gems wallet | Bottom sheet (`GemDrawer`) | Opened from header gem pill / desktop sidebar. Balance, packs, payment method, gift to a recipient. |
-| Settings & Blocked | `/settings`, `/settings/blocked` | Synced blocked users list with unblock confirmation, account deletion confirmation. |
-| Account Restricted | `/account/restricted` | Progressive temporary tiers (24h / 7d / 30d). |
+| Chats (گفتگوها) | `/chats`, `/chats/:chatId`, `/chats/:chatId/profile` | Chat list with dynamic unread badge, direct chat by Public ID (`5` gems), quick anonymous chat (`1` random / `3` gender), Signal-style room: reply, edit, delete, reactions, emoji picker, in-chat search, lazy Leaflet OSM location picker + separated pin tip + tile preview in bubbles, image preview & optional caption dialog with Free/Paid photo cap dialog, Telegram/Signal-style `VoiceMessagePlayer` (scrubbable 32-bar waveform + smooth speed pill) & voice auto-send at limit, failed-message retry menu, gifts with confetti, peer `PhotoLightbox` + `ReportDialog`. |
+| Notifications (اعلان‌ها) | `/notifications` | like, gift_received, gift_unclaimed (manual refund card-number dialog + `SuccessCheck` confirmation modal, re-gift `PublicIdInput` dialog), chat_started (persistent «ادامه گفتگو»), restriction. |
+| Subscription (اشتراک) | `/subscription` | `∞` Hero, VIP benefits + Free vs Paid comparison table, 4 plan boxes (1m/3m/6m/1y) + gem store with bonuses. |
+| Payment | `/payment/checkout`, `/payment/result` | 4 bank card variants (default `hamgap-lapis`, DEV switcher), card-to-card (10-min countdown + unique verification offset + receipt upload) & Telegram Stars flow, theme-harmonized copy buttons, `SuccessCheck` / `ErrorCross` animations, separate request-submitted vs instant-paid result copy. |
+| Gems wallet | Bottom sheet (`GemDrawer`) | Opened from header/sidebar/profile gem badges. VIP `∞` + `DailyGemBar` (`micro-sparks` bottom border on badges + natural burning bar in drawer), user's gem balance for gifting, daily consumption meter, packs with bonuses, gift to recipient. |
+| Settings & Blocked | `/settings`, `/settings/blocked` | Synced blocked users list with unblock confirmation, account deletion confirmation (Terms link moved to Profile footer). |
+| Account Restricted | `/account/restricted` | Temporary restriction notice with repeat-offense warning (no escalation stepper). |
 
 Bottom navigation (mobile) / sidebar (desktop) tabs, in order: حساب کاربری · اعلان‌ها ·
 اشتراک (featured) · گفتگوها · کاوش. Defined in `src/lib/navigation.ts`.
@@ -85,13 +84,14 @@ src/
   components/
     ui/           design-system primitives (button, badge, card, dialog, sheet, input,
                   select, combobox, wheel-date-picker, range-slider, photo-lightbox,
-                  offline-banner, spinner, toast, empty-state…)
+                  daily-gem-bar, offline-banner, spinner, toast, empty-state…)
     layout/       AppShell, MobileHeader, BottomNav, DesktopSidebar
-    animations/   border-beam, ripple-button, shine-button
+    animations/   border-beam, ripple-button, shine-button, success-check, error-cross
     brand/        HamGapLogo
     icons/        GemIcon, GenderIcons
+    ReportDialog.tsx, PublicIdInput.tsx  shared feature-agnostic dialogs/inputs
   features/<name>/  pages + feature-specific components, types.ts, mock data
-  lib/            pure helpers: cn, persian (digits, formatToman), jalali, navigation, iran-divisions, iran-coords, telegram, useToast
+  lib/            pure helpers: cn, persian (digits, formatToman), jalali, navigation, gemEconomy, terms, iran-divisions, iran-coords, telegram, useToast
   stores/         Zustand stores (profile, notifications, blockedUsers, likes, chatsMeta, theme)
   styles/theme.css  design tokens (light + dark)
   index.css       Tailwind import, @theme mapping, keyframes, base styles
@@ -213,6 +213,7 @@ Use **only** these Tailwind classes:
 - Directional icons (arrows, chevrons) must point the right way in RTL: "back" is `ArrowRight`.
 - **All user-facing text is Farsi.** Use the Persian ZWNJ (نیم‌فاصله, U+200C) correctly:
   `می‌خواهم`, `اعلان‌ها`, `هم‌گپ`.
+- **Canonical product terms:** always use **`نمایه`** (never `پروفایل`), **`پیام صوتی`** (never `آواپیام`), **`هم‌گپ`** (never `هم‌صحبت`), and **`آقا / خانم`** (never `پسر / دختر`).
 - Numbers shown to users use Persian digits via `toPersianDigits()` from `@/lib/persian`.
   Use the Persian thousands separator `٬` and percent sign `٪`.
 - Dates use **Jalali** via `@/lib/jalali` (`toJalali`, `formatJalali`, `JALALI_MONTHS`…).
@@ -231,11 +232,12 @@ Use **only** these Tailwind classes:
   `Button` (variants: primary, accent, destructive, secondary, soft, outline, ghost; sizes: sm, md, icon),
   `Badge` (primary, accent, highlight, muted, outline), `Card`, `Dialog`, `AlertDialog`, `Sheet` (bottom/side, swipeable),
   `Input`, `Textarea`, `Select`, `Combobox`, `AddressPicker`, `WheelDatePicker`, `BirthdayPicker`, `RangeSlider`,
-  `Progress`, `Avatar`, `PremiumAvatarRing`, `PhotoLightbox`, `OfflineBanner`, `EmptyState`, `Toast`, `Spinner`, `HamGapLoader`, `ThemeToggleButton`, `DropdownMenu`, `PublicIdInput`.
+  `Progress`, `Avatar`, `PremiumAvatarRing`, `PhotoLightbox`, `DailyGemBar`, `OfflineBanner`, `EmptyState`, `Toast`, `Spinner`, `HamGapLoader`, `ThemeToggleButton`, `DropdownMenu`, `PublicIdInput`, `ReportDialog`, `SuccessCheck`, `ErrorCross`.
 - New variants go **inside the primitive with `cva`**, not as one-off class strings in pages.
 - **Interaction pattern:** quick actions (buy gems, gift, message actions, filters) use a **bottom
   Sheet** so the user keeps context. Long or deep-linkable content gets its own **route**.
   Irreversible actions (delete, block, clear all) need an **AlertDialog** confirmation.
+  In RTL dialogs/footers, always place the **Confirm/Primary button on the RIGHT (start)** and the **Cancel button on the LEFT (end)** on both mobile and desktop.
 
 ### 7.6 Accessibility (required)
 - Touch targets **≥ 44×44px** (enlarge the hit area with padding if the visual is smaller).
@@ -298,6 +300,7 @@ Small, focused commits. Do not commit `dist/`, `.env`, or `node_modules/`.
 - Keep changes scoped to the request. Don't refactor unrelated files without saying so.
 - Keep `AGENTS.md` current: after major milestones or batches of changes, update stale routes, component lists, and backlog items.
 - When you add mock behavior, label it clearly so it is easy to remove when the API lands.
+- **Learning notes (`نکات آموزشی`) in replies:** Whenever a change introduces or relies on less-common / non-obvious Tailwind v4, CSS, React 19, TypeScript, Browser API, or architectural features (do **not** explain everyday basics like `text-sm`, `flex`, `p-4`, or basic `useState`), include a brief **«نکات آموزشی»** section at the end of the Farsi response explaining *what* was used and *why* (no code dumps unless clarifying a concept) so the owner learns alongside the build and can confidently write business logic later.
 - Communicate with the owner in **Farsi**; code, identifiers and commits in **English**.
 
 ---
@@ -306,10 +309,10 @@ Small, focused commits. Do not commit `dist/`, `.env`, or `node_modules/`.
 
 1. Build the data layer (`api.ts` / `queries.ts` / `mocks.ts` per feature with TanStack Query) and stop direct `MOCK_*` imports in components.
 2. Fix data models: ISO dates and numeric money instead of display strings (`time`, `createdAt`, `blockedAtLabel`, `priceLabel`).
-3. Split `useProfileStore`: server state → React Query, UI state (`gemDrawerOpen`) → a UI store, business rules (`+30`/`+20` rewards) → server; remove URL query price/discount trust in `PaymentCheckoutPage`.
+3. Split `useProfileStore`: server state (`gemsCount`, `dailyGemsUsed`, `verificationStatus`, `subscriptionDaysLeft`) → React Query, UI state (`gemDrawerOpen`) → a UI store, business rules (`+30`/`+20` rewards, `PLAN_LIMITS`/`GEM_COSTS` in `src/lib/gemEconomy.ts`) → server; remove URL query price/discount trust in `PaymentCheckoutPage`.
 4. Complete Telegram SDK integration (`initData` auth, native `BackButton` on nested routes, `themeParams`, closing confirmation, `openInvoice`).
-5. Add **Error + Retry** states and **list Skeletons** across data-driven screens.
+5. Add **Error + Retry** states, **list Skeletons** across data-driven screens, and the post-account-deletion confirmation screen (deferred until backend APIs arrive).
 6. Fix remaining cross-layer imports (`AppShell` → `GemDrawer`, `theme-toggle` → `useThemeStore`, cross-feature imports between `chats`/`gems`/`subscription`).
-7. Replace remaining ~78 hard-coded hex colors in TSX (mostly `MessageBubble`, `GemIcon`, `BottomNav`) with theme tokens.
+7. Replace remaining hard-coded hex colors in TSX (mostly `MessageBubble`, `GemIcon`, `BottomNav`, `BankCardPreview`) with theme tokens.
 8. Split oversized page components (`ProfilePage`, `MessageBubble`, `ExplorePage`, `ChatRoomPage`, `ChatsPage`).
 9. Add Vitest unit tests for `lib/` (`jalali`, `persian`), Prettier, CI (`lint` + `tsc` + `build`), and `.env.example` (`VITE_API_URL`).
