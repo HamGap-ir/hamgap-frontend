@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { SHOW_DEMO_TOOLS } from '@/lib/demoTools'
 import {
   BadgeCheck,
   BrainCircuit,
@@ -795,7 +796,7 @@ export function ProfilePage() {
         </button>
       </div>
 
-      {import.meta.env.DEV && (
+      {SHOW_DEMO_TOOLS && (
         <div className="flex flex-wrap justify-center gap-2 pt-1">
           <Button
             variant="ghost"

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SHOW_DEMO_TOOLS } from '@/lib/demoTools'
 import { BellOff, CheckCheck, RotateCcw, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
@@ -238,7 +239,7 @@ export function NotificationsPage() {
             </h2>
           </div>
 
-          {import.meta.env.DEV && items.length === 0 && (
+          {SHOW_DEMO_TOOLS && items.length === 0 && (
             <Button
               type="button"
               variant="soft"

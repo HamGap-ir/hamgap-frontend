@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { SHOW_DEMO_TOOLS } from '@/lib/demoTools'
 import { createPortal } from 'react-dom'
 import {
   BellOff,
@@ -105,7 +106,7 @@ export function ChatsPage() {
     quickAlert?.kind === 'daily_limit' || directChatAlert?.kind === 'daily_limit',
   )
 
-  const visibleChats = import.meta.env.DEV && previewEmpty ? [] : MOCK_CHATS
+  const visibleChats = SHOW_DEMO_TOOLS && previewEmpty ? [] : MOCK_CHATS
 
   useEffect(() => {
     return () => {
@@ -351,7 +352,7 @@ export function ChatsPage() {
         </Card>
       )}
 
-      {import.meta.env.DEV && (
+      {SHOW_DEMO_TOOLS && (
         <div className="flex justify-center pt-1">
           <Button
             type="button"

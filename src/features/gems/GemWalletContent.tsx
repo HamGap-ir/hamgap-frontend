@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { SHOW_DEMO_TOOLS } from '@/lib/demoTools'
 import {
   Check,
   ChevronDown,
@@ -455,7 +456,7 @@ export function GemWalletContent({
         </div>
       )}
 
-      {import.meta.env.DEV && (
+      {SHOW_DEMO_TOOLS && (
         <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-dashed border-border bg-surface-elevated/40 p-2">
           <Button
             type="button"

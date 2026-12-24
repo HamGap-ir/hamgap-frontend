@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { SHOW_DEMO_TOOLS } from '@/lib/demoTools'
 import {
   AlertTriangle,
   ArrowRight,
@@ -413,7 +414,7 @@ export function PaymentCheckoutPage() {
             )}
           </Button>
 
-          {import.meta.env.DEV && (
+          {SHOW_DEMO_TOOLS && (
             <div className="flex flex-wrap justify-center gap-1.5">
               <Button
                 type="button"

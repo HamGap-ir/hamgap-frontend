@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SHOW_DEMO_TOOLS } from '@/lib/demoTools'
 import { Copy, Crown, RotateCcw } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ErrorCross } from '@/components/animations/error-cross'
@@ -161,7 +162,7 @@ export function PaymentResultPage() {
         </div>
       </Card>
 
-      {import.meta.env.DEV && (
+      {SHOW_DEMO_TOOLS && (
         <div className="flex flex-wrap justify-center gap-1.5">
           <Button
             type="button"

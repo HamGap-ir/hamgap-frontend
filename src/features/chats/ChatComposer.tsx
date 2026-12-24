@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { SHOW_DEMO_TOOLS } from '@/lib/demoTools'
 import {
   Check,
   Gift,
@@ -304,7 +305,7 @@ export function ChatComposer({
               </span>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              {import.meta.env.DEV && maxVoiceSeconds - recordSeconds > 5 && (
+              {SHOW_DEMO_TOOLS && maxVoiceSeconds - recordSeconds > 5 && (
                 <button
                   type="button"
                   onClick={() => setRecordSeconds(Math.max(0, maxVoiceSeconds - 3))}

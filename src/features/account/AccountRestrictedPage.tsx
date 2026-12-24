@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SHOW_DEMO_TOOLS } from '@/lib/demoTools'
 import { AlertTriangle, Clock, RotateCcw, ShieldAlert } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { HamGapLogo } from '@/components/brand/HamGapLogo'
@@ -60,7 +61,7 @@ export function AccountRestrictedPage() {
         </div>
       </Card>
 
-      {import.meta.env.DEV && (
+      {SHOW_DEMO_TOOLS && (
         <div className="flex flex-wrap justify-center gap-2">
           <Button
             type="button"

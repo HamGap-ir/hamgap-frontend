@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SHOW_DEMO_TOOLS } from '@/lib/demoTools'
 import { ArrowRight, Check, Compass, Heart, MapPin, MessageCircle, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
@@ -19,7 +20,7 @@ export function LikesPage() {
   const { toast, showToast } = useToast(2200)
   const [previewEmpty, setPreviewEmpty] = useState(false)
 
-  const visibleLikes = import.meta.env.DEV && previewEmpty ? [] : likes
+  const visibleLikes = SHOW_DEMO_TOOLS && previewEmpty ? [] : likes
 
   const handleAcceptLike = (person: LikeProfile) => {
     acceptLike(person.id)
@@ -57,7 +58,7 @@ export function LikesPage() {
         <span className="w-14 shrink-0" aria-hidden="true" />
       </div>
 
-      {import.meta.env.DEV && likes.length > 0 && (
+      {SHOW_DEMO_TOOLS && likes.length > 0 && (
         <div className="flex justify-end">
           <button
             type="button"

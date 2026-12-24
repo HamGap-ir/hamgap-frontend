@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { SHOW_DEMO_TOOLS } from '@/lib/demoTools'
 import { ChevronDown, Lock } from 'lucide-react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AlertDialog } from '@/components/ui/alert-dialog'
@@ -85,7 +86,7 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
     [messages],
   )
 
-  const visibleMessages = import.meta.env.DEV && previewEmpty ? [] : messages
+  const visibleMessages = SHOW_DEMO_TOOLS && previewEmpty ? [] : messages
 
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const scrollEndRef = useRef<HTMLDivElement>(null)
@@ -545,7 +546,7 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
             <Lock className="h-3 w-3 text-primary" />
             رمزنگاری پساکوانتومی انتها به انتها
           </span>
-          {import.meta.env.DEV && messages.length > 0 && (
+          {SHOW_DEMO_TOOLS && messages.length > 0 && (
             <>
               <button
                 type="button"

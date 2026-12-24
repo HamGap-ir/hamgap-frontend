@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SHOW_DEMO_TOOLS } from '@/lib/demoTools'
 import { ArrowRight, Cake, Check, Lock, RotateCcw } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { HamGapLogo } from '@/components/brand/HamGapLogo'
@@ -52,7 +53,7 @@ export function BirthdayGatePage() {
             </p>
           </div>
 
-          {import.meta.env.DEV && (
+          {SHOW_DEMO_TOOLS && (
             <Button
               type="button"
               variant="ghost"

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { SHOW_DEMO_TOOLS } from '@/lib/demoTools'
 import {
   ArrowRight,
   BadgeCheck,
@@ -340,7 +341,7 @@ export function VerificationPage() {
         </>
       )}
 
-      {import.meta.env.DEV && (
+      {SHOW_DEMO_TOOLS && (
         <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-dashed border-border bg-surface-elevated/40 p-2">
           {DEV_STATUS_OPTIONS.map((opt) => (
             <Button
