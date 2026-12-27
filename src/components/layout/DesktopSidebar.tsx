@@ -18,11 +18,16 @@ import { useNotificationsStore } from '@/stores/useNotificationsStore'
 import { useProfileStore } from '@/stores/useProfileStore'
 import { useUiStore } from '@/stores/useUiStore'
 
+interface DesktopSidebarProps {
+  locked?: boolean
+}
+
 /**
  * Tablet & Desktop RTL right-side collapsible navigation rail.
  * Keeps the product feeling like a native app (like Telegram Desktop / X) instead of a classic website.
+ * Supports locked state (e.g. under-18 gate / restricted account) where navigation is visibly disabled.
  */
-export function DesktopSidebar() {
+export function DesktopSidebar({ locked = false }: DesktopSidebarProps) {
   const unreadNotifications = useNotificationsStore(
     (state) => state.items.filter((item) => !item.isRead).length,
   )
@@ -54,21 +59,29 @@ export function DesktopSidebar() {
             collapsed ? 'flex-col gap-3' : 'justify-between gap-2 px-1',
           )}
         >
-          <Link
-            to="/explore"
-            aria-label="صفحه اصلی هم‌گپ"
-            className="inline-flex cursor-pointer items-center justify-center"
-          >
-            {collapsed ? (
-              <img
-                src="/favicon.svg"
-                alt="هم‌گپ"
-                className="h-9 w-9 shrink-0 rounded-xl shadow-2xs"
-              />
-            ) : (
-              <HamGapLogo size={42} showWordmark />
-            )}
-          </Link>
+          <span className={cn('inline-flex', locked && 'cursor-not-allowed')}>
+            <Link
+              to="/explore"
+              aria-label="صفحه اصلی هم‌گپ"
+              tabIndex={locked ? -1 : undefined}
+              aria-disabled={locked || undefined}
+              onClick={locked ? (e) => e.preventDefault() : undefined}
+              className={cn(
+                'inline-flex cursor-pointer items-center justify-center',
+                locked && 'pointer-events-none select-none opacity-45 grayscale-[35%]',
+              )}
+            >
+              {collapsed ? (
+                <img
+                  src="/favicon.svg"
+                  alt="هم‌گپ"
+                  className="h-9 w-9 shrink-0 rounded-xl shadow-2xs"
+                />
+              ) : (
+                <HamGapLogo size={42} showWordmark />
+              )}
+            </Link>
+          </span>
 
           <button
             type="button"
@@ -85,7 +98,14 @@ export function DesktopSidebar() {
           </button>
         </div>
 
-        <nav className="flex flex-col gap-1.5">
+        <div className={cn(locked && 'cursor-not-allowed')}>
+          <nav
+            aria-disabled={locked || undefined}
+            className={cn(
+              'flex flex-col gap-1.5 transition-opacity',
+              locked && 'pointer-events-none select-none opacity-45 grayscale-[35%]',
+            )}
+          >
           {[...NAV_ITEMS].reverse().map((item) => {
             const Icon = item.icon
             const badgeCount =
@@ -100,6 +120,9 @@ export function DesktopSidebar() {
                 key={item.id}
                 to={item.path}
                 aria-label={item.label}
+                aria-disabled={locked || undefined}
+                tabIndex={locked ? -1 : undefined}
+                onClick={locked ? (e) => e.preventDefault() : undefined}
                 title={collapsed ? item.label : undefined}
                 className={({ isActive }) =>
                   cn(
@@ -162,17 +185,21 @@ export function DesktopSidebar() {
               </NavLink>
             )
           })}
-        </nav>
+          </nav>
+        </div>
       </div>
 
       <div className={cn('flex flex-col gap-2', collapsed && 'items-center')}>
-        <button
-          type="button"
-          onClick={() => setGemDrawerOpen(true)}
-          aria-label="کیف گوهر"
-          title={collapsed ? 'کیف گوهر' : undefined}
-          className={cn(
-            'relative flex w-full overflow-hidden rounded-xl border text-xs font-extrabold tabular-nums text-text-primary transition-colors',
+        <div className={cn('w-full', locked && 'cursor-not-allowed')}>
+          <button
+            type="button"
+            disabled={locked}
+            onClick={() => setGemDrawerOpen(true)}
+            aria-label="کیف گوهر"
+            title={collapsed ? 'کیف گوهر' : undefined}
+            className={cn(
+              'relative flex w-full overflow-hidden rounded-xl border text-xs font-extrabold tabular-nums text-text-primary transition-colors',
+              locked && 'pointer-events-none select-none opacity-45 grayscale-[35%]',
             collapsed
               ? 'flex-col items-center justify-center gap-0.5 px-1 pt-2 pb-2.5'
               : 'items-center justify-between gap-2 px-3 pt-2.5 pb-3.5',
@@ -229,6 +256,7 @@ export function DesktopSidebar() {
             />
           </span>
         </button>
+        </div>
 
         <ThemeToggleButton variant={collapsed ? 'icon' : 'sidebar'} />
       </div>

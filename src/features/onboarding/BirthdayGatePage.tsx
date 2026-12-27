@@ -38,7 +38,7 @@ export function BirthdayGatePage() {
 
   if (isUnderageLocked) {
     return (
-      <div className="flex min-h-[calc(100dvh-4rem)] flex-col items-center justify-center px-2">
+      <div className="flex min-h-[calc(100dvh-4rem)] flex-col items-center justify-center px-2 pb-24 md:pb-0">
         <Card className="animate-fade-up flex w-full max-w-sm flex-col items-center gap-4 border-accent/35 p-6 text-center shadow-sm">
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-accent-soft text-accent">
             <Lock className="h-8 w-8" />

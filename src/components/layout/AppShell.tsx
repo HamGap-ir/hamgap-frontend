@@ -8,6 +8,7 @@ import { GemDrawer } from '@/features/gems/GemDrawer'
 import { cn } from '@/lib/cn'
 import { NAV_ITEMS } from '@/lib/navigation'
 import { useUiStore } from '@/stores/useUiStore'
+import { useProfileStore } from '@/stores/useProfileStore'
 
 /**
  * Adaptive App Shell:
@@ -17,6 +18,7 @@ import { useUiStore } from '@/stores/useUiStore'
 export function AppShell() {
   const { pathname } = useLocation()
   const sidebarCollapsed = useUiStore((s) => s.sidebarCollapsed)
+  const isUnderageLocked = useProfileStore((s) => s.isUnderageLocked)
 
   useEffect(() => {
     document.documentElement.dataset.sidebarCollapsed = sidebarCollapsed
@@ -30,6 +32,9 @@ export function AppShell() {
     pathname.startsWith('/onboarding') ||
     pathname.startsWith('/account')
   const isRootTab = NAV_ITEMS.some((item) => item.path === pathname)
+  const isNavigationLocked =
+    (isUnderageLocked && pathname.startsWith('/onboarding/birthday')) ||
+    pathname.startsWith('/account/restricted')
 
   return (
     <div
@@ -39,7 +44,7 @@ export function AppShell() {
           : 'flex min-h-dvh w-full overflow-x-clip bg-bg text-text-primary md:h-dvh md:overflow-hidden'
       }
     >
-      <DesktopSidebar />
+      <DesktopSidebar locked={isNavigationLocked} />
 
       <div className="flex min-w-0 flex-1 flex-col md:min-h-0">
         <OfflineBanner />
@@ -60,7 +65,7 @@ export function AppShell() {
               key={pathname}
               className={cn(
                 'animate-page-enter mx-auto w-full max-w-lg px-3 py-4 sm:px-4 md:max-w-2xl md:py-6 md:pb-8',
-                isRootTab ? 'pb-28' : 'pb-8',
+                isRootTab || isNavigationLocked ? 'pb-28' : 'pb-8',
               )}
             >
               <Outlet />
@@ -69,7 +74,7 @@ export function AppShell() {
         )}
       </div>
 
-      {isRootTab && <BottomNav />}
+      {(isRootTab || isNavigationLocked) && <BottomNav locked={isNavigationLocked} />}
       <GemDrawer />
     </div>
   )

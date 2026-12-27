@@ -28,7 +28,6 @@ export const GEM_BOXES: readonly GemBox[] = [
     priceLabel: '۵۵٬۰۰۰ تومان',
     priceToman: 55000,
     starsPrice: 45,
-    tag: 'پرفروش',
   },
   {
     id: 'g200',
@@ -47,7 +46,6 @@ export const GEM_BOXES: readonly GemBox[] = [
     priceLabel: '۱۵۰٬۰۰۰ تومان',
     priceToman: 150000,
     starsPrice: 115,
-    tag: 'ویژه',
   },
   {
     id: 'g500',

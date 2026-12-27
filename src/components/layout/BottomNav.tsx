@@ -5,11 +5,16 @@ import { toPersianDigits } from '@/lib/persian'
 import { useChatsMetaStore } from '@/stores/useChatsMetaStore'
 import { useNotificationsStore } from '@/stores/useNotificationsStore'
 
+interface BottomNavProps {
+  locked?: boolean
+}
+
 /**
  * Mobile-only 5-tab bottom navigation bar.
  * Always-golden elevated center Subscription button with warm golden halo + snappy GPU transitions.
+ * Supports locked state (e.g. under-18 gate / restricted account) where tabs are visibly disabled.
  */
-export function BottomNav() {
+export function BottomNav({ locked = false }: BottomNavProps) {
   const unreadNotifications = useNotificationsStore(
     (state) => state.items.filter((item) => !item.isRead).length,
   )
@@ -20,10 +25,19 @@ export function BottomNav() {
   return (
     <nav
       aria-label="ناوبری اصلی موبایل"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 backdrop-blur-md md:hidden"
+      aria-disabled={locked || undefined}
+      className={cn(
+        'fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 backdrop-blur-md md:hidden',
+        locked && 'cursor-not-allowed',
+      )}
       style={{ paddingBottom: 'var(--safe-bottom)' }}
     >
-      <div className="relative mx-auto grid h-16 max-w-lg grid-cols-5 items-center">
+      <div
+        className={cn(
+          'relative mx-auto grid h-16 max-w-lg grid-cols-5 items-center transition-opacity',
+          locked && 'pointer-events-none select-none opacity-40 grayscale-[45%]',
+        )}
+      >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon
           const badgeCount =
@@ -38,6 +52,9 @@ export function BottomNav() {
               <NavLink
                 key={item.id}
                 to={item.path}
+                tabIndex={locked ? -1 : undefined}
+                aria-disabled={locked || undefined}
+                onClick={locked ? (e) => e.preventDefault() : undefined}
                 className="group flex flex-col items-center justify-center gap-0.5"
               >
                 {({ isActive }) => (
@@ -78,6 +95,9 @@ export function BottomNav() {
             <NavLink
               key={item.id}
               to={item.path}
+              tabIndex={locked ? -1 : undefined}
+              aria-disabled={locked || undefined}
+              onClick={locked ? (e) => e.preventDefault() : undefined}
               className="relative flex h-full flex-col items-center justify-center gap-1 transition-transform active:scale-95"
             >
               {({ isActive }) => (
