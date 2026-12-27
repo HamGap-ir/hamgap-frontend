@@ -151,10 +151,11 @@ export function ChatHeader({
           <input
             type="text"
             autoFocus
+            dir={searchQuery.length > 0 ? 'auto' : 'rtl'}
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="جستجو در گفتگو..."
-            className="w-full bg-transparent text-xs text-text-primary placeholder:text-text-muted focus:outline-none"
+            className="w-full bg-transparent text-start text-xs text-text-primary placeholder:text-text-muted focus:outline-none"
           />
           {searchQuery && (
             <span className="shrink-0 text-xs font-medium text-text-muted">

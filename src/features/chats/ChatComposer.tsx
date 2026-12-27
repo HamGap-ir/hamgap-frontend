@@ -263,7 +263,10 @@ export function ChatComposer({
                 ? 'ویرایش پیام'
                 : `پاسخ به ${replyingTo?.sender === 'me' ? 'خودت' : peerName}`}
             </p>
-            <p className="truncate text-xs text-text-secondary">
+            <p
+              dir="auto"
+              className="truncate text-start text-xs text-text-secondary"
+            >
               {editingMessage?.text ?? replyingTo?.text}
             </p>
           </div>
@@ -375,6 +378,7 @@ export function ChatComposer({
               ref={textareaRef}
               rows={1}
               maxLength={1000}
+              dir={text.length > 0 ? 'auto' : 'rtl'}
               value={text}
               onChange={(e) => {
                 const next = e.target.value
@@ -383,7 +387,7 @@ export function ChatComposer({
               }}
               onKeyDown={handleKeyDown}
               placeholder="ارسال پیام..."
-              className="max-h-24 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-sm leading-5 text-text-primary placeholder:text-text-muted focus:outline-none"
+              className="max-h-24 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-start text-sm leading-5 text-text-primary [unicode-bidi:plaintext] placeholder:text-text-muted focus:outline-none"
             />
 
             {!hasText && (
@@ -499,10 +503,12 @@ export function ChatComposer({
             </div>
 
             <Input
+              dir={imageCaption.length > 0 ? 'auto' : 'rtl'}
               value={imageCaption}
               onChange={(e) => setImageCaption(e.target.value)}
               maxLength={200}
               placeholder="توضیحی برای عکس بنویس... (اختیاری)"
+              className="text-start"
             />
           </div>
         )}

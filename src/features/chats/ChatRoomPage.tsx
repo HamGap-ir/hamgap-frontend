@@ -20,6 +20,7 @@ import type {
   ChatThread,
   ChatVoice,
 } from '@/features/chats/types'
+import { playReceiveSound, playSendSound } from '@/lib/chatSounds'
 import { PLAN_LIMITS } from '@/lib/gemEconomy'
 import { toPersianDigits } from '@/lib/persian'
 import { useToast } from '@/lib/useToast'
@@ -267,7 +268,6 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
           ),
         )
         setEditingMessage(null)
-        showToast('پیام ویرایش شد')
         return
       }
 
@@ -288,13 +288,14 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
       }
 
       setMessages((prev) => [...prev, newMsg])
+      if (!isMuted) playSendSound()
       setRecentSentId(newMsg.id)
       if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
       sentTimerRef.current = window.setTimeout(() => setRecentSentId(null), 350)
       setReplyingTo(null)
       scrollToBottom()
     },
-    [editingMessage, replyingTo, thread.name, showToast, scrollToBottom],
+    [editingMessage, isMuted, replyingTo, thread.name, scrollToBottom],
   )
 
   const handleSendGift = useCallback(
@@ -309,13 +310,13 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
         gift,
       }
       setMessages((prev) => [...prev, newMsg])
+      if (!isMuted) playSendSound()
       setRecentSentId(newMsg.id)
       if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
       sentTimerRef.current = window.setTimeout(() => setRecentSentId(null), 350)
       scrollToBottom()
-      showToast('هدیه با موفقیت ارسال شد')
     },
-    [scrollToBottom, showToast],
+    [isMuted, scrollToBottom],
   )
 
   const handleSendLocation = useCallback(
@@ -330,12 +331,13 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
         location,
       }
       setMessages((prev) => [...prev, newMsg])
+      if (!isMuted) playSendSound()
       setRecentSentId(newMsg.id)
       if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
       sentTimerRef.current = window.setTimeout(() => setRecentSentId(null), 350)
       scrollToBottom()
     },
-    [scrollToBottom],
+    [isMuted, scrollToBottom],
   )
 
   const handleSendImage = useCallback(
@@ -354,12 +356,13 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
         image,
       }
       setMessages((prev) => [...prev, newMsg])
+      if (!isMuted) playSendSound()
       setRecentSentId(newMsg.id)
       if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
       sentTimerRef.current = window.setTimeout(() => setRecentSentId(null), 350)
       scrollToBottom()
     },
-    [maxChatPhotos, scrollToBottom, sentPhotosCount],
+    [isMuted, maxChatPhotos, scrollToBottom, sentPhotosCount],
   )
 
   const handleSendVoice = useCallback(
@@ -374,12 +377,13 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
         voice,
       }
       setMessages((prev) => [...prev, newMsg])
+      if (!isMuted) playSendSound()
       setRecentSentId(newMsg.id)
       if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
       sentTimerRef.current = window.setTimeout(() => setRecentSentId(null), 350)
       scrollToBottom()
     },
-    [scrollToBottom],
+    [isMuted, scrollToBottom],
   )
 
   const handleRespondGift = useCallback(
@@ -391,13 +395,8 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
             : m,
         ),
       )
-      showToast(
-        decision === 'accepted'
-          ? 'هدیه با موفقیت پذیرفته شد 🎉'
-          : 'هدیه رد شد',
-      )
     },
-    [showToast],
+    [],
   )
 
   const deleteTargetMessages = useMemo(() => {
@@ -412,11 +411,10 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
   const isMultiDelete = deleteTargetMessages.length > 1
 
   const confirmDelete = useCallback(
-    (scope: 'me' | 'everyone') => {
+    (_scope: 'me' | 'everyone') => {
       if (!deleteTargetIds || deleteTargetIds.length === 0) return
       const targetIds = [...deleteTargetIds]
       const removeSet = new Set(targetIds)
-      const multi = targetIds.length > 1
 
       setSelectionMode(false)
       setSelectedIds([])
@@ -427,14 +425,9 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
       deleteTimerRef.current = window.setTimeout(() => {
         setMessages((prev) => prev.filter((m) => !removeSet.has(m.id)))
         setDeletingIds([])
-        if (scope === 'everyone') {
-          showToast(multi ? 'پیام‌ها برای همه حذف شدند' : 'پیام برای همه حذف شد')
-        } else {
-          showToast(multi ? 'پیام‌ها برای شما حذف شدند' : 'پیام برای شما حذف شد')
-        }
       }, 190)
     },
-    [deleteTargetIds, showToast],
+    [deleteTargetIds],
   )
 
   const handleRetryMessage = useCallback(
@@ -442,18 +435,14 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
       setMessages((prev) =>
         prev.map((m) => (m.id === messageId ? { ...m, status: 'sent' } : m)),
       )
-      showToast('پیام دوباره ارسال شد')
+      if (!isMuted) playSendSound()
     },
-    [showToast],
+    [isMuted],
   )
 
-  const handleCancelFailedMessage = useCallback(
-    (messageId: string) => {
-      setMessages((prev) => prev.filter((m) => m.id !== messageId))
-      showToast('ارسال پیام لغو شد')
-    },
-    [showToast],
-  )
+  const handleCancelFailedMessage = useCallback((messageId: string) => {
+    setMessages((prev) => prev.filter((m) => m.id !== messageId))
+  }, [])
 
   const handleAddMockFailedMessage = useCallback(() => {
     setPreviewEmpty(false)
@@ -486,7 +475,6 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
         isAnonymous={isAnonymous}
         onRevealIdentity={() => {
           setIsAnonymous(false)
-          showToast('اطلاعات نمایه نمایش داده شد')
         }}
         onBack={() => navigate('/chats')}
         onOpenProfile={() => navigate(`/chats/${thread.id}/profile`)}
@@ -499,11 +487,10 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
         onPrevMatch={handlePrevMatch}
         onNextMatch={handleNextMatch}
         onToggleMute={() => {
-          setIsMuted((prev) => {
-            const next = !prev
-            showToast(next ? 'گفتگو بی‌صدا شد' : 'اعلان گفتگو فعال شد')
-            return next
-          })
+          const next = !isMuted
+          setIsMuted(next)
+          showToast(next ? 'گفتگو بی‌صدا شد' : 'اعلان گفتگو فعال شد')
+          if (!next) playReceiveSound()
         }}
         onRequestCloseChat={() => setCloseDialogOpen(true)}
         onCancelSelection={() => {

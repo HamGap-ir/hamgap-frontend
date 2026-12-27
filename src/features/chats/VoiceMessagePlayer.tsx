@@ -183,8 +183,8 @@ export function VoiceMessagePlayer({ voice, isMe }: VoiceMessagePlayerProps) {
         <div className="flex items-center justify-between gap-2">
           <span
             className={cn(
-              'inline-flex items-center gap-1.5 text-[11px] font-semibold tabular-nums',
-              isMe ? 'text-text-on-brand/85' : 'text-text-muted',
+              'inline-flex items-center gap-1.5 text-xs font-extrabold tabular-nums',
+              isMe ? 'text-text-on-brand/92' : 'text-text-primary',
             )}
           >
             {isPlaying && (
@@ -207,14 +207,14 @@ export function VoiceMessagePlayer({ voice, isMe }: VoiceMessagePlayerProps) {
             }}
             aria-label="تغییر سرعت پخش"
             className={cn(
-              'inline-flex h-5 w-10 items-center justify-center overflow-hidden rounded-full text-[11px] font-bold tabular-nums transition-all duration-200 active:scale-90',
+              'inline-flex h-6 min-w-11 items-center justify-center overflow-hidden rounded-full px-2 text-xs font-extrabold tabular-nums transition-all duration-200 active:scale-90',
               isMe
                 ? speed > 1
-                  ? 'bg-text-on-brand/28 text-text-on-brand'
-                  : 'bg-text-on-brand/14 text-text-on-brand/85 hover:bg-text-on-brand/22'
+                  ? 'bg-text-on-brand/30 text-text-on-brand'
+                  : 'bg-text-on-brand/16 text-text-on-brand/92 hover:bg-text-on-brand/24'
                 : speed > 1
                   ? 'bg-primary-soft text-primary'
-                  : 'bg-surface-elevated text-text-secondary hover:text-primary',
+                  : 'bg-surface-elevated text-text-primary hover:text-primary',
             )}
           >
             <span key={speed} className="vf-speed-pop inline-block leading-none">

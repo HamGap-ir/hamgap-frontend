@@ -369,7 +369,7 @@ export const MessageBubble = React.memo(function MessageBubble({
               onOpenActions(message)
             }}
             className={cn(
-              'relative w-fit select-text text-right',
+              'relative w-fit select-text text-start',
               message.gift
                 ? cn(
                     'min-w-[215px] max-w-[260px] overflow-hidden rounded-2xl border p-3 shadow-sm',
@@ -492,7 +492,12 @@ export const MessageBubble = React.memo(function MessageBubble({
                   />
                 </button>
                 {message.image.caption && (
-                  <p className="text-xs leading-relaxed">{message.image.caption}</p>
+                  <p
+                    dir="auto"
+                    className="text-start text-xs leading-relaxed [unicode-bidi:plaintext]"
+                  >
+                    {message.image.caption}
+                  </p>
                 )}
 
                 {imageOpen &&
@@ -581,7 +586,10 @@ export const MessageBubble = React.memo(function MessageBubble({
                 </div>
 
                 {message.gift.note && (
-                  <p className="rounded-xl bg-surface-elevated/80 px-2.5 py-1.5 text-xs leading-relaxed text-text-primary">
+                  <p
+                    dir="auto"
+                    className="rounded-xl bg-surface-elevated/80 px-2.5 py-1.5 text-start text-xs leading-relaxed text-text-primary [unicode-bidi:plaintext]"
+                  >
                     {message.gift.note}
                   </p>
                 )}
@@ -646,14 +654,19 @@ export const MessageBubble = React.memo(function MessageBubble({
                     )}
                   >
                     <p className="text-xs font-bold">{message.replyTo.senderName}</p>
-                    <p className="line-clamp-1 text-xs opacity-85">{message.replyTo.text}</p>
+                    <p
+                      dir="auto"
+                      className="line-clamp-1 text-start text-xs opacity-85"
+                    >
+                      {message.replyTo.text}
+                    </p>
                   </button>
                 )}
 
                 <p
                   dir="auto"
                   className={cn(
-                    'whitespace-pre-wrap break-words',
+                    'whitespace-pre-wrap break-words text-start [unicode-bidi:plaintext]',
                     emojiOnly ? 'text-4xl leading-snug' : 'text-sm leading-relaxed',
                   )}
                 >

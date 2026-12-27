@@ -6,9 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { PremiumAvatarRing } from '@/components/ui/premium-avatar-ring'
-import { Toast } from '@/components/ui/toast'
 import { toPersianDigits } from '@/lib/persian'
-import { useToast } from '@/lib/useToast'
 import { type LikeProfile, useLikesStore } from '@/stores/useLikesStore'
 
 export function LikesPage() {
@@ -17,7 +15,6 @@ export function LikesPage() {
   const acceptLike = useLikesStore((s) => s.acceptLike)
   const rejectLike = useLikesStore((s) => s.rejectLike)
 
-  const { toast, showToast } = useToast(2200)
   const [previewEmpty, setPreviewEmpty] = useState(false)
 
   const visibleLikes = SHOW_DEMO_TOOLS && previewEmpty ? [] : likes
@@ -29,7 +26,6 @@ export function LikesPage() {
 
   const handleRejectLike = (person: LikeProfile) => {
     rejectLike(person.id)
-    showToast(`پیشنهاد ${person.name} رد شد`)
   }
 
   return (
@@ -181,8 +177,6 @@ export function LikesPage() {
           </Button>
         </Card>
       )}
-
-      <Toast message={toast} />
     </div>
   )
 }

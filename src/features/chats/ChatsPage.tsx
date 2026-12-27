@@ -278,7 +278,7 @@ export function ChatsPage() {
                 </div>
 
                 <div className="mt-1 flex items-center justify-between gap-2">
-                  <p className="truncate text-xs text-text-secondary">
+                  <p dir="auto" className="truncate text-start text-xs text-text-secondary">
                     {chat.lastMessage}
                   </p>
 

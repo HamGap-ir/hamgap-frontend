@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { EmojiPicker } from '@/features/chats/EmojiPicker'
 import { MessageStatusIcon } from '@/features/chats/MessageStatusIcon'
+import { VoiceMessagePlayer } from '@/features/chats/VoiceMessagePlayer'
 import type { ChatMessage } from '@/features/chats/types'
 import { cn } from '@/lib/cn'
 
@@ -66,7 +67,7 @@ export function MessageActionSheet({
       aria-modal="true"
       aria-label="عملیات پیام"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs md:ps-[var(--desktop-sidebar-offset)]"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -130,7 +131,7 @@ export function MessageActionSheet({
             {/* Focused Actual Message Bubble */}
             <div
               className={cn(
-                'max-w-[85%] px-3.5 py-2 text-right shadow-overlay',
+                'max-w-[85%] px-3.5 py-2 text-start shadow-overlay',
                 isMe
                   ? 'rounded-2xl rounded-tr-sm bg-primary text-text-on-brand'
                   : 'rounded-2xl rounded-tl-sm border border-border bg-surface text-text-primary',
@@ -139,25 +140,45 @@ export function MessageActionSheet({
               {message.replyTo && (
                 <div
                   className={cn(
-                    'mb-1.5 rounded-lg border-r-2 px-2.5 py-1 text-right',
+                    'mb-1.5 rounded-lg border-r-2 px-2.5 py-1 text-start',
                     isMe
                       ? 'border-text-on-brand/45 bg-text-on-brand/10 text-text-on-brand/90'
                       : 'border-primary bg-surface-elevated/80 text-text-secondary',
                   )}
                 >
                   <p className="text-xs font-bold">{message.replyTo.senderName}</p>
-                  <p className="line-clamp-1 text-xs opacity-85">
+                  <p dir="auto" className="line-clamp-1 text-start text-xs opacity-85">
                     {message.replyTo.text}
                   </p>
                 </div>
               )}
 
-              <p
-                dir="auto"
-                className="whitespace-pre-wrap break-words text-sm leading-relaxed"
-              >
-                {message.text}
-              </p>
+              {message.voice ? (
+                <VoiceMessagePlayer voice={message.voice} isMe={isMe} />
+              ) : message.image ? (
+                <div className="flex flex-col gap-1.5">
+                  <img
+                    src={message.image.url}
+                    alt={message.image.caption ?? 'تصویر ارسال‌شده'}
+                    className="max-h-44 w-full rounded-xl object-cover"
+                  />
+                  {message.image.caption && (
+                    <p
+                      dir="auto"
+                      className="text-start text-xs leading-relaxed [unicode-bidi:plaintext]"
+                    >
+                      {message.image.caption}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p
+                  dir="auto"
+                  className="whitespace-pre-wrap break-words text-start text-sm leading-relaxed [unicode-bidi:plaintext]"
+                >
+                  {message.text}
+                </p>
+              )}
 
               <div
                 className={cn(
@@ -214,24 +235,30 @@ export function MessageActionSheet({
                       onClose()
                     }}
                   />
-                  <ActionButton
-                    icon={Copy}
-                    label="کپی"
-                    onClick={() => {
-                      onCopy(message)
-                      onClose()
-                    }}
-                  />
-                  {isMe && (
+                  {!message.voice && !message.gift && Boolean(message.text) && (
                     <ActionButton
-                      icon={Pencil}
-                      label="ویرایش"
+                      icon={Copy}
+                      label="کپی"
                       onClick={() => {
-                        onEdit(message)
+                        onCopy(message)
                         onClose()
                       }}
                     />
                   )}
+                  {isMe &&
+                    !message.voice &&
+                    !message.image &&
+                    !message.location &&
+                    !message.gift && (
+                      <ActionButton
+                        icon={Pencil}
+                        label="ویرایش"
+                        onClick={() => {
+                          onEdit(message)
+                          onClose()
+                        }}
+                      />
+                    )}
                   <ActionButton
                     icon={CheckSquare}
                     label="انتخاب"
