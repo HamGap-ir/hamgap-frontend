@@ -1,4 +1,4 @@
-import { AlertCircle, Check, CircleCheck } from 'lucide-react'
+import { AlertCircle, Check, CircleCheck, Loader2 } from 'lucide-react'
 import type { ChatMessage } from '@/features/chats/types'
 import { cn } from '@/lib/cn'
 
@@ -9,6 +9,21 @@ export function MessageStatusIcon({
   status?: ChatMessage['status']
   tone?: 'on-brand' | 'surface'
 }) {
+  if (status === 'sending') {
+    return (
+      <span
+        title="در حال ارسال..."
+        aria-label="در حال ارسال"
+        className={cn(
+          'inline-flex items-center',
+          tone === 'surface' ? 'text-text-muted' : 'opacity-85',
+        )}
+      >
+        <Loader2 className="h-3 w-3 animate-spin motion-reduce:animate-none" strokeWidth={2.3} />
+      </span>
+    )
+  }
+
   if (status === 'failed') {
     return (
       <span

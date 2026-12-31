@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { createPortal } from 'react-dom'
-import { AlertCircle, Check, Crown, ExternalLink, MoreVertical, Reply, X } from 'lucide-react'
+import { AlertCircle, Check, Crown, ExternalLink, Loader2, MoreVertical, Reply, X } from 'lucide-react'
 import { GemIcon } from '@/components/icons/GemIcon'
 import { MessageStatusIcon } from '@/features/chats/MessageStatusIcon'
 import { VoiceMessagePlayer } from '@/features/chats/VoiceMessagePlayer'
@@ -478,11 +478,14 @@ export const MessageBubble = React.memo(function MessageBubble({
                 <button
                   type="button"
                   onClick={(e) => {
-                    if (selectionMode) return
+                    if (selectionMode || (isMe && message.status === 'sending')) return
                     e.stopPropagation()
                     setImageOpen(true)
                   }}
-                  className="overflow-hidden rounded-xl focus-visible:ring-2 focus-visible:ring-primary"
+                  className={cn(
+                    'relative overflow-hidden rounded-xl focus-visible:ring-2 focus-visible:ring-primary',
+                    isMe && message.status === 'sending' && 'cursor-default',
+                  )}
                 >
                   <img
                     src={message.image.url}
@@ -490,6 +493,19 @@ export const MessageBubble = React.memo(function MessageBubble({
                     loading="lazy"
                     className="max-h-60 w-full rounded-xl object-cover"
                   />
+                  {isMe && message.status === 'sending' && (
+                    <span
+                      aria-live="polite"
+                      className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/45 backdrop-blur-[1px]"
+                    >
+                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white shadow-sm">
+                        <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" />
+                      </span>
+                      <span className="rounded-full bg-black/55 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                        در حال ارسال...
+                      </span>
+                    </span>
+                  )}
                 </button>
                 {message.image.caption && (
                   <p
@@ -528,7 +544,9 @@ export const MessageBubble = React.memo(function MessageBubble({
                   )}
               </div>
             ) : message.voice ? (
-              <VoiceMessagePlayer voice={message.voice} isMe={isMe} />
+              <div className={cn(isMe && message.status === 'sending' && 'opacity-80')}>
+                <VoiceMessagePlayer voice={message.voice} isMe={isMe} />
+              </div>
             ) : message.gift ? (
               <div className="relative flex flex-col gap-2.5">
                 {showConfetti &&

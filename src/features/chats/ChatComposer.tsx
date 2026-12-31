@@ -507,7 +507,7 @@ export function ChatComposer({
               value={imageCaption}
               onChange={(e) => setImageCaption(e.target.value)}
               maxLength={200}
-              placeholder="توضیحی برای عکس بنویس... (اختیاری)"
+              placeholder="توضیحی برای عکس بنویس..."
               className="text-start"
             />
           </div>

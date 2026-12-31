@@ -207,7 +207,7 @@ export function VoiceMessagePlayer({ voice, isMe }: VoiceMessagePlayerProps) {
             }}
             aria-label="تغییر سرعت پخش"
             className={cn(
-              'inline-flex h-6 min-w-11 items-center justify-center overflow-hidden rounded-full px-2 text-xs font-extrabold tabular-nums transition-all duration-200 active:scale-90',
+              'relative inline-flex h-6 min-w-11 items-center justify-center rounded-full px-2 text-xs font-extrabold tabular-nums transition-all duration-200 before:absolute before:-inset-y-2 before:-inset-x-1 before:content-[""] active:scale-90',
               isMe
                 ? speed > 1
                   ? 'bg-text-on-brand/30 text-text-on-brand'
@@ -217,8 +217,10 @@ export function VoiceMessagePlayer({ voice, isMe }: VoiceMessagePlayerProps) {
                   : 'bg-surface-elevated text-text-primary hover:text-primary',
             )}
           >
-            <span key={speed} className="vf-speed-pop inline-block leading-none">
-              {toPersianDigits(String(speed))}×
+            <span className="inline-flex overflow-hidden">
+              <span key={speed} className="vf-speed-pop inline-block leading-none">
+                {toPersianDigits(String(speed))}×
+              </span>
             </span>
           </button>
         </div>

@@ -94,6 +94,7 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
   const sentTimerRef = useRef<number | null>(null)
   const deleteTimerRef = useRef<number | null>(null)
   const highlightTimerRef = useRef<number | null>(null)
+  const sendingTimersRef = useRef<Map<string, number>>(new Map())
 
   useEffect(() => {
     markChatRead(thread.id)
@@ -106,11 +107,28 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
   }, [markChatRead, thread.id])
 
   useEffect(() => {
+    const sendingTimers = sendingTimersRef.current
     return () => {
       if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
       if (deleteTimerRef.current) window.clearTimeout(deleteTimerRef.current)
       if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current)
+      sendingTimers.forEach((timerId) => window.clearTimeout(timerId))
+      sendingTimers.clear()
     }
+  }, [])
+
+  const scheduleMessageSent = useCallback((messageId: string, delayMs: number) => {
+    const existing = sendingTimersRef.current.get(messageId)
+    if (existing) window.clearTimeout(existing)
+    const timerId = window.setTimeout(() => {
+      sendingTimersRef.current.delete(messageId)
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId && m.status === 'sending' ? { ...m, status: 'sent' } : m,
+        ),
+      )
+    }, delayMs)
+    sendingTimersRef.current.set(messageId, timerId)
   }, [])
 
   const scrollToBottom = useCallback(() => {
@@ -277,7 +295,7 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
         text,
         time: currentPersianTime(),
         dateLabel: 'امروز',
-        status: 'sent',
+        status: 'sending',
         replyTo: replyingTo
           ? {
               id: replyingTo.id,
@@ -288,6 +306,7 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
       }
 
       setMessages((prev) => [...prev, newMsg])
+      scheduleMessageSent(newMsg.id, 450)
       if (!isMuted) playSendSound()
       setRecentSentId(newMsg.id)
       if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
@@ -295,7 +314,7 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
       setReplyingTo(null)
       scrollToBottom()
     },
-    [editingMessage, isMuted, replyingTo, thread.name, scrollToBottom],
+    [editingMessage, isMuted, replyingTo, scheduleMessageSent, thread.name, scrollToBottom],
   )
 
   const handleSendGift = useCallback(
@@ -306,17 +325,18 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
         text: gift.title,
         time: currentPersianTime(),
         dateLabel: 'امروز',
-        status: 'sent',
+        status: 'sending',
         gift,
       }
       setMessages((prev) => [...prev, newMsg])
+      scheduleMessageSent(newMsg.id, 450)
       if (!isMuted) playSendSound()
       setRecentSentId(newMsg.id)
       if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
       sentTimerRef.current = window.setTimeout(() => setRecentSentId(null), 350)
       scrollToBottom()
     },
-    [isMuted, scrollToBottom],
+    [isMuted, scheduleMessageSent, scrollToBottom],
   )
 
   const handleSendLocation = useCallback(
@@ -327,17 +347,18 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
         text: location.label,
         time: currentPersianTime(),
         dateLabel: 'امروز',
-        status: 'sent',
+        status: 'sending',
         location,
       }
       setMessages((prev) => [...prev, newMsg])
+      scheduleMessageSent(newMsg.id, 450)
       if (!isMuted) playSendSound()
       setRecentSentId(newMsg.id)
       if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
       sentTimerRef.current = window.setTimeout(() => setRecentSentId(null), 350)
       scrollToBottom()
     },
-    [isMuted, scrollToBottom],
+    [isMuted, scheduleMessageSent, scrollToBottom],
   )
 
   const handleSendImage = useCallback(
@@ -352,17 +373,18 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
         text: image.caption ?? 'تصویر',
         time: currentPersianTime(),
         dateLabel: 'امروز',
-        status: 'sent',
+        status: 'sending',
         image,
       }
       setMessages((prev) => [...prev, newMsg])
+      scheduleMessageSent(newMsg.id, 1200)
       if (!isMuted) playSendSound()
       setRecentSentId(newMsg.id)
       if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
       sentTimerRef.current = window.setTimeout(() => setRecentSentId(null), 350)
       scrollToBottom()
     },
-    [isMuted, maxChatPhotos, scrollToBottom, sentPhotosCount],
+    [isMuted, maxChatPhotos, scheduleMessageSent, scrollToBottom, sentPhotosCount],
   )
 
   const handleSendVoice = useCallback(
@@ -373,17 +395,18 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
         text: 'پیام صوتی',
         time: currentPersianTime(),
         dateLabel: 'امروز',
-        status: 'sent',
+        status: 'sending',
         voice,
       }
       setMessages((prev) => [...prev, newMsg])
+      scheduleMessageSent(newMsg.id, 1200)
       if (!isMuted) playSendSound()
       setRecentSentId(newMsg.id)
       if (sentTimerRef.current) window.clearTimeout(sentTimerRef.current)
       sentTimerRef.current = window.setTimeout(() => setRecentSentId(null), 350)
       scrollToBottom()
     },
-    [isMuted, scrollToBottom],
+    [isMuted, scheduleMessageSent, scrollToBottom],
   )
 
   const handleRespondGift = useCallback(
@@ -433,11 +456,12 @@ function ChatRoomContent({ thread }: { thread: ChatThread }) {
   const handleRetryMessage = useCallback(
     (messageId: string) => {
       setMessages((prev) =>
-        prev.map((m) => (m.id === messageId ? { ...m, status: 'sent' } : m)),
+        prev.map((m) => (m.id === messageId ? { ...m, status: 'sending' } : m)),
       )
+      scheduleMessageSent(messageId, 450)
       if (!isMuted) playSendSound()
     },
-    [isMuted],
+    [isMuted, scheduleMessageSent],
   )
 
   const handleCancelFailedMessage = useCallback((messageId: string) => {
