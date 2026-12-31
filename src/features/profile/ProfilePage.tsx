@@ -11,6 +11,7 @@ import {
   Copy,
   Crown,
   Edit3,
+  ExternalLink,
   Eye,
   GraduationCap,
   Heart,
@@ -43,7 +44,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Toast } from '@/components/ui/toast'
 import { DOMAIN_META, type BfiDomain } from '@/features/personality/bfi2xs'
 import { toLatinDigits, toPersianDigits } from '@/lib/persian'
-import { TERMS_SECTIONS } from '@/lib/terms'
+import { FULL_TERMS_URL, TERMS_SECTIONS } from '@/lib/terms'
 import { useToast } from '@/lib/useToast'
 import { useLikesStore } from '@/stores/useLikesStore'
 import { useProfileStore } from '@/stores/useProfileStore'
@@ -144,8 +145,8 @@ export function ProfilePage() {
       value: attributes.weight ? `${toPersianDigits(attributes.weight)} کیلوگرم` : '',
       icon: Scale,
     },
-    { label: 'دین', value: attributes.religion, icon: MoonStar },
-    { label: 'گیاه‌خواری', value: attributes.diet, icon: Leaf },
+    { label: 'دین و باور مذهبی', value: attributes.religion, icon: MoonStar },
+    { label: 'وضعیت گیاه‌خواری', value: attributes.diet, icon: Leaf },
     { label: 'تحصیلات', value: attributes.education, icon: GraduationCap },
     { label: 'حرفه / شغل', value: attributes.job, icon: Briefcase },
   ].filter((item) => item.value.trim().length > 0)
@@ -268,16 +269,18 @@ export function ProfilePage() {
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-extrabold text-text-primary">تکمیل نمایه</span>
-              <div className="flex items-center gap-1.5">
-                <Badge variant="highlight" className="gap-1 px-2 py-0.5 text-xs">
-                  <span>{toPersianDigits(MOCK_PROFILE.completionRewardGems)}+</span>
-                  <GemIcon size={13} />
-                </Badge>
-                <Badge variant="primary">{toPersianDigits(MOCK_PROFILE.completionPercent)}٪</Badge>
-              </div>
+              <Badge variant="highlight" className="gap-1 px-2 py-0.5 text-xs">
+                <span>{toPersianDigits(MOCK_PROFILE.completionRewardGems)}+</span>
+                <GemIcon size={13} />
+              </Badge>
             </div>
 
-            <Progress value={MOCK_PROFILE.completionPercent} />
+            <div className="flex items-center gap-2.5">
+              <Progress value={MOCK_PROFILE.completionPercent} className="flex-1" />
+              <span className="shrink-0 text-xs font-extrabold tabular-nums text-primary">
+                {toPersianDigits(MOCK_PROFILE.completionPercent)}٪
+              </span>
+            </div>
 
             <p className="text-xs leading-relaxed text-text-secondary">
               {`برای باز شدن بخش کاوش، گفتگو و دریافت ${toPersianDigits(MOCK_PROFILE.completionRewardGems)} گوهر هدیه، ابتدا نمایه‌ات را تکمیل کن.`}
@@ -639,7 +642,7 @@ export function ProfilePage() {
                   <GemIcon size={22} />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs text-text-muted">گوهرها</p>
+                  <p className="text-xs text-text-muted">گوهرهای شخصی</p>
                   <p className="text-sm font-extrabold tabular-nums text-text-primary sm:text-base">
                     {toPersianDigits(gemsCount)}
                   </p>
@@ -868,22 +871,34 @@ export function ProfilePage() {
       <Dialog
         open={termsOpen}
         onOpenChange={setTermsOpen}
-        title="حریم خصوصی و قوانین هم‌گپ"
-        description="مرور قوانین استفاده، حفظ حریم خصوصی و امکانات حساب کاربری."
+        title="قوانین و شرایط استفاده"
+        description="مرور قوانین و شرایط استفاده از خدمات هم‌گپ."
         className="max-w-md"
       >
         <div className="mt-3 flex flex-col gap-3">
-          <div className="flex max-h-[55dvh] flex-col gap-2.5 overflow-y-auto pe-1 text-xs leading-relaxed text-text-secondary">
-            {TERMS_SECTIONS.map((section) => (
-              <div
-                key={section.title}
-                className="rounded-xl border border-border bg-surface-elevated/50 p-3"
-              >
-                <p className="font-bold text-text-primary">{section.title}</p>
-                <p className="mt-1">{section.body}</p>
-              </div>
-            ))}
+          <div className="overflow-hidden rounded-2xl border border-border/80 bg-surface-elevated/35 p-1.5">
+            <div className="flex max-h-[50dvh] flex-col gap-2.5 overflow-y-auto rounded-xl p-1.5 text-xs leading-relaxed text-text-secondary">
+              {TERMS_SECTIONS.map((section) => (
+                <div
+                  key={section.title}
+                  className="rounded-xl border border-border bg-surface p-3"
+                >
+                  <p className="font-bold text-text-primary">{section.title}</p>
+                  <p className="mt-1">{section.body}</p>
+                </div>
+              ))}
+            </div>
           </div>
+
+          <a
+            href={FULL_TERMS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-1.5 self-center text-xs font-semibold text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:text-primary-hover"
+          >
+            <span>مطالعه سند کامل قوانین و مقررات</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
 
           <Button
             type="button"

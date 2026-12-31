@@ -55,6 +55,6 @@ export const GEM_BOXES: readonly GemBox[] = [
     priceLabel: '۲۴۰٬۰۰۰ تومان',
     priceToman: 240000,
     starsPrice: 185,
-    tag: 'به‌صرفه',
+    tag: 'به‌صرفه‌ترین',
   },
 ] as const

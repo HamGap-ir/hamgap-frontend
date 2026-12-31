@@ -1,5 +1,5 @@
-import { useRef } from 'react'
-import { Camera, Plus, Star, X } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Camera, Loader2, Plus, Star, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { PLAN_LIMITS } from '@/lib/gemEconomy'
@@ -23,22 +23,35 @@ export function ProfilePhotosSection({
   onChange,
 }: ProfilePhotosSectionProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const [uploadingCount, setUploadingCount] = useState(0)
 
   const handleSelectFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? [])
     e.target.value = ''
     if (files.length === 0) return
 
-    const remaining = maxPhotos - photos.length
+    const remaining = maxPhotos - photos.length - uploadingCount
     const picked = files.filter((f) => f.type.startsWith('image/')).slice(0, remaining)
     if (picked.length === 0) return
 
-    void Promise.all(picked.map((file) => compressImageToDataUrl(file))).then((urls) => {
-      const valid = urls.filter(Boolean)
-      if (valid.length > 0) {
-        onChange([...photos, ...valid].slice(0, maxPhotos))
-      }
+    setUploadingCount((prev) => prev + picked.length)
+    const minDelay = new Promise<void>((resolve) => {
+      window.setTimeout(resolve, 350)
     })
+
+    void Promise.all([
+      Promise.all(picked.map((file) => compressImageToDataUrl(file))),
+      minDelay,
+    ])
+      .then(([urls]) => {
+        const valid = urls.filter(Boolean)
+        if (valid.length > 0) {
+          onChange([...photos, ...valid].slice(0, maxPhotos))
+        }
+      })
+      .finally(() => {
+        setUploadingCount((prev) => Math.max(0, prev - picked.length))
+      })
   }
 
   const handleSetPrimary = (index: number) => {
@@ -118,7 +131,18 @@ export function ProfilePhotosSection({
           </div>
         ))}
 
-        {photos.length < maxPhotos && (
+        {Array.from({ length: uploadingCount }).map((_, idx) => (
+          <div
+            key={`uploading-${idx}`}
+            aria-live="polite"
+            className="flex aspect-square flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-primary/40 bg-primary-soft/20 p-2 text-primary"
+          >
+            <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" />
+            <span className="text-[11px] font-bold">در حال آپلود...</span>
+          </div>
+        ))}
+
+        {photos.length + uploadingCount < maxPhotos && (
           <button
             type="button"
             onClick={() => inputRef.current?.click()}

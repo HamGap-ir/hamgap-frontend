@@ -104,7 +104,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     orientation: 'دگرجنس‌گرا',
     height: '۱۷۸',
     weight: '۷۴',
-    religion: 'اسلام',
+    religion: 'مسیحیت',
     diet: 'همه‌چیزخوار',
     education: 'کارشناسی نرم‌افزار',
     job: 'توسعه‌دهنده فرانت‌اند',

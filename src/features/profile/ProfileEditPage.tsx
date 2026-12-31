@@ -403,7 +403,7 @@ export function ProfileEditPage() {
           </Field>
         </div>
 
-        <Field label="رژیم غذایی / گیاه‌خواری" htmlFor="attr-diet" className="min-w-0">
+        <Field label="وضعیت گیاه‌خواری" htmlFor="attr-diet" className="min-w-0">
           <Combobox
             id="attr-diet"
             options={DIET_OPTIONS}
@@ -415,12 +415,12 @@ export function ProfileEditPage() {
           />
         </Field>
 
-        <Field label="دین / باور" htmlFor="attr-religion" className="min-w-0">
+        <Field label="دین و باور مذهبی" htmlFor="attr-religion" className="min-w-0">
           <Input
             id="attr-religion"
             value={religion}
             onChange={(e) => setReligion(e.target.value)}
-            placeholder="مثلاً اسلام"
+            placeholder="مثلاً مسیحیت"
           />
         </Field>
 

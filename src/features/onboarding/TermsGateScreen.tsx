@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Check, ShieldCheck } from 'lucide-react'
+import { Check, ExternalLink, ShieldCheck } from 'lucide-react'
 import { HamGapLogo } from '@/components/brand/HamGapLogo'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { TERMS_SECTIONS } from '@/lib/terms'
+import { FULL_TERMS_URL, TERMS_SECTIONS } from '@/lib/terms'
 import { useProfileStore } from '@/stores/useProfileStore'
 
 export function TermsGateScreen() {
@@ -26,17 +26,29 @@ export function TermsGateScreen() {
           </p>
         </div>
 
-        <div className="flex max-h-[50dvh] flex-col gap-2.5 overflow-y-auto rounded-2xl border border-border/80 bg-surface-elevated/35 p-3 text-xs leading-relaxed text-text-secondary">
-          {TERMS_SECTIONS.map((section) => (
-            <div
-              key={section.title}
-              className="rounded-xl border border-border bg-surface p-3"
-            >
-              <p className="font-bold text-text-primary">{section.title}</p>
-              <p className="mt-1">{section.body}</p>
-            </div>
-          ))}
+        <div className="overflow-hidden rounded-2xl border border-border/80 bg-surface-elevated/35 p-1.5">
+          <div className="flex max-h-[46dvh] flex-col gap-2.5 overflow-y-auto rounded-xl p-1.5 text-xs leading-relaxed text-text-secondary">
+            {TERMS_SECTIONS.map((section) => (
+              <div
+                key={section.title}
+                className="rounded-xl border border-border bg-surface p-3"
+              >
+                <p className="font-bold text-text-primary">{section.title}</p>
+                <p className="mt-1">{section.body}</p>
+              </div>
+            ))}
+          </div>
         </div>
+
+        <a
+          href={FULL_TERMS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center gap-1.5 self-center text-xs font-semibold text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:text-primary-hover"
+        >
+          <span>مطالعه سند کامل قوانین و مقررات</span>
+          <ExternalLink className="h-3.5 w-3.5" />
+        </a>
 
         <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-surface-elevated/40 px-3 py-2 text-xs font-semibold text-text-primary transition-colors hover:bg-surface-elevated">
           <input

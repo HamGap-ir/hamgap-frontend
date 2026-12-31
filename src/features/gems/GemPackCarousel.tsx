@@ -34,7 +34,7 @@ export function GemPackCarousel({
     if (!track) return
     const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth)
     const offset = Math.abs(track.scrollLeft)
-    const nextPrev = offset > 8
+    const nextPrev = offset > 12
     const nextNext = maxScroll - offset > 8
     setCanPrev((prev) => (prev === nextPrev ? prev : nextPrev))
     setCanNext((prev) => (prev === nextNext ? prev : nextNext))
@@ -142,7 +142,7 @@ export function GemPackCarousel({
         dir="rtl"
         onScroll={updateEdgeState}
         onPointerDown={handlePointerDown}
-        className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-smooth px-1 pt-3 pb-1.5 scrollbar-none cursor-grab active:cursor-grabbing"
+        className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-smooth px-2.5 scroll-px-2.5 pt-3 pb-1.5 scrollbar-none cursor-grab active:cursor-grabbing"
         style={{
           WebkitOverflowScrolling: 'touch',
           touchAction: 'pan-x',

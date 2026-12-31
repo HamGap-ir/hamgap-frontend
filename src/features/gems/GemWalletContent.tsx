@@ -6,7 +6,6 @@ import {
   CreditCard,
   Crown,
   Flame,
-  Infinity as InfinityIcon,
   RotateCcw,
   Send,
   Sparkles,
@@ -243,7 +242,7 @@ export function GemWalletContent({
             </p>
             <p className="mt-0.5 text-xs text-text-secondary">
               {isPremium
-                ? `ارسال از گوهرهای شما (${toPersianDigits(gemsCount)} گوهر)`
+                ? `ارسال از گوهرهای شخصی (${toPersianDigits(gemsCount)} گوهر)`
                 : 'انتقال از موجودی فعلی با نام کاربری'}
             </p>
           </div>
@@ -361,34 +360,25 @@ export function GemWalletContent({
   const balanceSummaryCard = (
     <div className="flex flex-col gap-2.5 rounded-2xl border border-border bg-surface-elevated/55 p-3">
       {isPremium ? (
-        <>
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-highlight sm:text-sm">
-              <InfinityIcon className="h-4.5 w-4.5" strokeWidth={2.5} />
-              <span>گوهر ویژه</span>
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-highlight-soft px-2 py-0.5 text-[11px] font-bold tabular-nums text-highlight">
-              <Crown className="h-3 w-3" />
-              <span>{toPersianDigits(subscriptionDaysLeft)} روز مانده</span>
-            </span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-text-primary">
+              مقدار گوهرهای شخصی
+            </p>
+            <p className="text-[11px] text-text-muted">
+              جدا از سهمیه روزانه اشتراک؛ برای هدیه به دیگران
+            </p>
           </div>
-
-          <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2">
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-text-primary">گوهرهای شما</p>
-              <p className="text-[11px] text-text-muted">
-                برای ارسال و هدیه به کاربران دیگر
-              </p>
-            </div>
-            <span className="inline-flex shrink-0 items-center gap-1 text-sm font-extrabold tabular-nums text-primary">
-              {toPersianDigits(gemsCount)}
-              <GemIcon size={14} />
-            </span>
-          </div>
-        </>
+          <span className="inline-flex shrink-0 items-center gap-1 text-sm font-extrabold tabular-nums text-primary">
+            {toPersianDigits(gemsCount)}
+            <GemIcon size={14} />
+          </span>
+        </div>
       ) : (
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-text-secondary">موجودی فعلی:</span>
+          <span className="text-xs font-semibold text-text-secondary">
+            مقدار گوهرهای شخصی:
+          </span>
           <span className="inline-flex items-center gap-1.5 text-sm font-extrabold tabular-nums text-primary">
             {toPersianDigits(gemsCount)} گوهر
             <GemIcon size={15} />

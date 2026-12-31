@@ -1,5 +1,8 @@
 import { toPersianDigits } from '@/lib/persian'
 
+// TODO(owner): replace with final full terms document URL
+export const FULL_TERMS_URL = 'https://hamgap.ir/terms'
+
 export interface TermsSection {
   title: string
   body: string
