@@ -314,7 +314,7 @@ export function NotificationsPage() {
 
             <div className="space-y-1.5">
               <h2 className="text-base font-extrabold text-text-primary">
-                درخواست بازپرداخت با موفقیت ثبت شد
+                درخواست بازپرداخت با موفقیت ثبت شد.
               </h2>
               <p className="text-xs leading-relaxed text-text-secondary">
                 درخواست شما ارسال شد. پس از بررسی و تایید، مبلغ به شماره کارت منتهی به{' '}

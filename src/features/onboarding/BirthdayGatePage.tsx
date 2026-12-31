@@ -46,7 +46,7 @@ export function BirthdayGatePage() {
 
           <div>
             <h1 className="text-base font-extrabold text-text-primary">
-              دسترسی موقتاً محدود شد
+              دسترسی موقتاً محدود شد.
             </h1>
             <p className="mt-2 text-xs leading-relaxed text-text-secondary">
               استفاده از هم‌گپ فقط برای افراد بالای {toPersianDigits(18)} سال مجاز است. حساب شما تا زمان رسیدن به سن قانونی قفل می‌ماند و پس از آن به‌صورت خودکار باز می‌شود.

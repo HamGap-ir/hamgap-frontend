@@ -77,8 +77,8 @@ export function ExploreProfileView({
       value: attrs.weight ? `${toPersianDigits(attrs.weight)} کیلوگرم` : '',
       icon: Scale,
     },
-    { label: 'دین', value: attrs.religion ?? '', icon: MoonStar },
-    { label: 'گیاه‌خواری', value: attrs.diet ?? '', icon: Leaf },
+    { label: 'دین و باور مذهبی', value: attrs.religion ?? '', icon: MoonStar },
+    { label: 'وضعیت گیاه‌خواری', value: attrs.diet ?? '', icon: Leaf },
     { label: 'تحصیلات', value: attrs.education ?? '', icon: GraduationCap },
     { label: 'حرفه / شغل', value: attrs.job ?? '', icon: Briefcase },
   ].filter((item) => item.value.trim().length > 0)

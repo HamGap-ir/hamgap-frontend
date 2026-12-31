@@ -178,7 +178,7 @@ export function VerificationPage() {
 
           <div className="space-y-1.5">
             <h2 className="text-base font-extrabold text-text-primary">
-              درخواست احراز هویت ثبت شد
+              درخواست احراز هویت ثبت شد.
             </h2>
             <p className="mx-auto max-w-xs text-xs leading-relaxed text-text-secondary">
               تصویر شما برای بررسی به تیم نظارت ارسال شد. پس از تایید، تیک آبی و جایزه گوهر به‌صورت خودکار به حسابتان اضافه می‌شود.
@@ -208,7 +208,7 @@ export function VerificationPage() {
 
           <div className="space-y-1.5">
             <h2 className="text-base font-extrabold text-text-primary">
-              هویت شما تایید شده است
+              هویت شما تایید شده است.
             </h2>
             <p className="mx-auto max-w-xs text-xs leading-relaxed text-text-secondary">
               نشان اعتماد (تیک آبی) روی نمایه شما فعال است و نیازی به ارسال مجدد تصویر ندارید.
@@ -229,7 +229,7 @@ export function VerificationPage() {
 
           <div className="space-y-1.5">
             <h2 className="text-base font-extrabold text-text-primary">
-              درخواست احراز هویت رد شد
+              درخواست احراز هویت رد شد.
             </h2>
             <p className="mx-auto max-w-xs text-xs leading-relaxed text-text-secondary">
               متاسفانه تصویر ارسال‌شده تایید نشد. لطفاً با رعایت نکات زیر دوباره تلاش کنید.

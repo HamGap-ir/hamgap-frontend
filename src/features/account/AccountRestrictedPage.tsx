@@ -31,7 +31,7 @@ export function AccountRestrictedPage() {
 
         <div className="space-y-1.5">
           <h1 className="text-base font-extrabold text-text-primary">
-            حساب کاربری شما موقتاً محدود شده است
+            حساب کاربری شما موقتاً محدود شده است.
           </h1>
           <p className="text-xs leading-relaxed text-text-secondary">
             به‌خاطر گزارش رفتار نامناسب یا نقض قوانین، دسترسی شما به‌صورت موقت محدود شده است.
