@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import {
   AccountRestrictedPage,
@@ -28,9 +29,14 @@ function withSuspense(node: ReactNode) {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[calc(100dvh-9rem)] w-full items-center justify-center md:min-h-[calc(100dvh-3.5rem)]">
-          <Spinner size="lg" className="m-auto" />
-        </div>
+        typeof document !== 'undefined'
+          ? createPortal(
+              <div className="pointer-events-none fixed inset-0 z-20 flex items-center justify-center md:ps-[var(--desktop-sidebar-offset)]">
+                <Spinner size="lg" />
+              </div>,
+              document.body,
+            )
+          : null
       }
     >
       {node}

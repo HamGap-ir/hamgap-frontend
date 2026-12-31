@@ -23,13 +23,13 @@ export function Input({ className, type, startAddon, endAddon, error, id, dir, .
       dir={grouped ? undefined : dir}
       aria-invalid={error ? true : undefined}
       className={cn(
-        "flex w-full min-w-0 text-sm text-foreground placeholder:text-muted-foreground/70",
-        "disabled:cursor-not-allowed disabled:opacity-50",
+        "flex w-full min-w-0 text-sm text-text-primary placeholder:text-text-muted/80",
+        "disabled:cursor-not-allowed disabled:bg-surface-elevated disabled:opacity-60",
         grouped
           ? "h-full bg-transparent px-0 outline-none"
           : cn(
-              "h-10 rounded-xl border border-border bg-surface-elevated/50 px-3 transition-colors",
-              "focus-visible:outline-none focus-visible:border-primary focus-visible:bg-surface focus-visible:ring-2 focus-visible:ring-primary/20",
+              "h-10 rounded-xl border border-field-border bg-field-bg px-3 shadow-2xs transition-colors hover:border-primary/45",
+              "focus-visible:outline-none focus-visible:border-primary focus-visible:bg-field-bg focus-visible:ring-2 focus-visible:ring-primary/20",
               "aria-invalid:border-destructive/60",
             ),
         className,
@@ -45,8 +45,8 @@ export function Input({ className, type, startAddon, endAddon, error, id, dir, .
     <div
       dir={dir}
       className={cn(
-        "flex h-10 w-full items-center gap-2 rounded-xl border border-border bg-surface-elevated/50 px-3 text-sm transition-colors",
-        "focus-within:border-primary focus-within:bg-surface focus-within:ring-2 focus-within:ring-primary/20",
+        "flex h-10 w-full items-center gap-2 rounded-xl border border-field-border bg-field-bg px-3 text-sm shadow-2xs transition-colors hover:border-primary/45",
+        "focus-within:border-primary focus-within:bg-field-bg focus-within:ring-2 focus-within:ring-primary/20",
         error && "border-destructive/60",
       )}
     >

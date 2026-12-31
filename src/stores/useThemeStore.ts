@@ -2,17 +2,6 @@ import { create } from 'zustand'
 
 export type ThemeMode = 'light' | 'dark'
 
-export interface ThemeTransitionOrigin {
-  x: number
-  y: number
-}
-
-type DocumentWithViewTransition = Document & {
-  startViewTransition?: (callback: () => void) => {
-    ready: Promise<void>
-  }
-}
-
 const THEME_STORAGE_KEY = 'hamgap-theme'
 
 function applyThemeClass(theme: ThemeMode) {
@@ -20,10 +9,28 @@ function applyThemeClass(theme: ThemeMode) {
   document.documentElement.classList.toggle('dark', theme === 'dark')
 }
 
+function readStoredTheme(): ThemeMode | null {
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY)
+    if (stored === 'dark' || stored === 'light') return stored
+  } catch {
+    // Ignore storage access errors in restricted WebViews or private browsing
+  }
+  return null
+}
+
+function persistTheme(theme: ThemeMode) {
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme)
+  } catch {
+    // Ignore storage quota or restricted WebView errors
+  }
+}
+
 function getInitialTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'light'
-  const stored = window.localStorage.getItem(THEME_STORAGE_KEY)
-  if (stored === 'dark' || stored === 'light') {
+  const stored = readStoredTheme()
+  if (stored) {
     applyThemeClass(stored)
     return stored
   }
@@ -36,71 +43,20 @@ function getInitialTheme(): ThemeMode {
 interface ThemeState {
   theme: ThemeMode
   setTheme: (theme: ThemeMode) => void
-  toggleTheme: (origin?: ThemeTransitionOrigin) => void
+  toggleTheme: () => void
 }
 
 export const useThemeStore = create<ThemeState>((set, get) => ({
   theme: getInitialTheme(),
   setTheme: (theme) => {
     applyThemeClass(theme)
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(THEME_STORAGE_KEY, theme)
-    }
+    if (typeof window !== 'undefined') persistTheme(theme)
     set({ theme })
   },
-  toggleTheme: (origin) => {
+  toggleTheme: () => {
     const next: ThemeMode = get().theme === 'dark' ? 'light' : 'dark'
-
-    const commitTheme = () => {
-      applyThemeClass(next)
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem(THEME_STORAGE_KEY, next)
-      }
-      set({ theme: next })
-    }
-
-    if (typeof document === 'undefined' || typeof window === 'undefined') {
-      commitTheme()
-      return
-    }
-
-    const doc = document as DocumentWithViewTransition
-    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-
-    if (!doc.startViewTransition || prefersReducedMotion) {
-      commitTheme()
-      return
-    }
-
-    const x = origin?.x ?? window.innerWidth / 2
-    const y = origin?.y ?? window.innerHeight / 2
-    const endRadius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y),
-    )
-
-    const transition = doc.startViewTransition(() => {
-      commitTheme()
-    })
-
-    transition.ready
-      .then(() => {
-        document.documentElement.animate(
-          {
-            clipPath: [
-              `circle(0px at ${x}px ${y}px)`,
-              `circle(${endRadius}px at ${x}px ${y}px)`,
-            ],
-          },
-          {
-            duration: 420,
-            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-            pseudoElement: '::view-transition-new(root)',
-          },
-        )
-      })
-      .catch(() => {
-        // Fallback already committed synchronously
-      })
+    applyThemeClass(next)
+    if (typeof window !== 'undefined') persistTheme(next)
+    set({ theme: next })
   },
 }))

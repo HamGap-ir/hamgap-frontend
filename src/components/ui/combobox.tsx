@@ -4,7 +4,7 @@ import * as React from "react";
 import { Check, ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { FloatPortal } from "@/components/ui/float-portal";
-import { useFloat } from "@/lib/float";
+import { eventInside, useFloat } from "@/lib/float";
 
 export interface ComboboxProps {
   options: string[];
@@ -95,13 +95,27 @@ export function Combobox({
     else setQuery(value);
   }
 
+  const commitRef = React.useRef(commit);
+  React.useEffect(() => {
+    commitRef.current = commit;
+  });
+
+  React.useEffect(() => {
+    if (!open) return;
+    const onOutside = (e: PointerEvent) => {
+      if (!eventInside(e, root.current, panel.current)) commitRef.current();
+    };
+    document.addEventListener("pointerdown", onOutside, true);
+    return () => document.removeEventListener("pointerdown", onOutside, true);
+  }, [open, panel]);
+
   return (
     <div ref={root} className={cn("relative w-full min-w-0", className)}>
       <div
         className={cn(
-          "flex h-10 w-full items-center rounded-xl border bg-surface-elevated/50 pe-1.5 ps-2.5 transition-colors focus-within:border-primary focus-within:bg-surface focus-within:ring-2 focus-within:ring-primary/20",
-          aria["aria-invalid"] ? "border-destructive/60" : "border-border",
-          disabled && "cursor-not-allowed opacity-50",
+          "flex h-10 w-full items-center rounded-xl border bg-field-bg pe-1.5 ps-2.5 text-text-primary shadow-2xs transition-colors hover:border-primary/45 focus-within:border-primary focus-within:bg-field-bg focus-within:ring-2 focus-within:ring-primary/20",
+          aria["aria-invalid"] ? "border-destructive/60" : "border-field-border",
+          disabled && "cursor-not-allowed bg-surface-elevated opacity-60 hover:border-field-border",
         )}
       >
         <input
@@ -125,9 +139,11 @@ export function Combobox({
             setOpen(true);
             setIndex(0);
           }}
-          onFocus={(e) => {
+          onFocus={() => {
             setOpen(true);
-            if (query === value) e.currentTarget.select();
+          }}
+          onClick={() => {
+            if (!open && !disabled) setOpen(true);
           }}
           onBlur={() => setTimeout(commit, 120)}
           onKeyDown={(e) => {
@@ -136,7 +152,7 @@ export function Combobox({
             if (e.key === "Enter" && open && filtered[index]) { e.preventDefault(); pick(filtered[index]); }
             if (e.key === "Escape") setOpen(false);
           }}
-          className="h-full min-w-0 flex-1 bg-transparent pe-1 text-xs leading-8 outline-none placeholder:text-muted-foreground/70 disabled:cursor-not-allowed sm:text-sm"
+          className="h-full min-w-0 flex-1 bg-transparent pe-1 text-xs leading-8 outline-none placeholder:text-text-muted/80 disabled:cursor-not-allowed sm:text-sm"
         />
         {clearable && query && !disabled && (
           <button
@@ -151,7 +167,17 @@ export function Combobox({
             <X className="size-3.5" />
           </button>
         )}
-        <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
+        <button
+          type="button"
+          tabIndex={-1}
+          disabled={disabled}
+          aria-label={open ? "بستن فهرست" : "باز کردن فهرست"}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setOpen((o) => !o)}
+          className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-elevated hover:text-text-primary disabled:cursor-not-allowed"
+        >
+          <ChevronDown className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")} />
+        </button>
       </div>
       {name && <input type="hidden" name={name} value={value} />}
       <FloatPortal open={open} mounted={mounted} style={style} theme={theme} panelRef={panel} className="fixed z-50">

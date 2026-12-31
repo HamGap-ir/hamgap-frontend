@@ -41,7 +41,9 @@ export function DropdownMenu({
 
   React.useEffect(() => {
     if (!open) return;
-    const onDoc = (e: MouseEvent) => { if (!eventInside(e, root.current, panel.current)) setOpen(false); };
+    const onDoc = (e: PointerEvent) => {
+      if (!eventInside(e, root.current, panel.current)) setOpen(false);
+    };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -57,11 +59,11 @@ export function DropdownMenu({
         ]?.focus();
       }
     };
-    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("pointerdown", onDoc, true);
     document.addEventListener("keydown", onKey);
     panel.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
     return () => {
-      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("pointerdown", onDoc, true);
       document.removeEventListener("keydown", onKey);
     };
   }, [open, panel]);

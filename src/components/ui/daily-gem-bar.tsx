@@ -22,9 +22,9 @@ const BORDER_HEIGHT: Record<NonNullable<DailyGemBarProps['size']>, string> = {
 }
 
 /**
- * Burning golden-to-ash daily gem consumption bar.
- * - `variant="border"`: flush bottom border with subtle rising micro-sparks.
- * - `variant="bar"`: standalone natural rounded progress bar with glowing ember & subtle sparks.
+ * Daily gem consumption bar.
+ * - `variant="border"`: clean static flush bottom border for header/sidebar badges (no burning animation).
+ * - `variant="bar"`: standalone natural rounded progress bar with glowing ember & subtle sparks (drawer).
  */
 export function DailyGemBar({
   used,
@@ -59,49 +59,33 @@ export function DailyGemBar({
         <div
           className={cn(
             'relative h-full transition-[width] duration-300 ease-out',
-            isBurning ? 'daily-gem-fill-burning' : 'daily-gem-fill',
-            isBorder ? 'rounded-none' : 'rounded-full',
+            isBorder
+              ? 'daily-gem-fill rounded-none'
+              : isBurning
+                ? 'daily-gem-fill-burning rounded-s-full rounded-e-none'
+                : 'daily-gem-fill rounded-full',
           )}
           style={{ width: `${remainingPct}%` }}
         >
           {!isBorder && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-[45%] rounded-t-full bg-gradient-to-b from-white/30 to-transparent"
+              className={cn(
+                'pointer-events-none absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/30 to-transparent',
+                isBurning ? 'rounded-ts-full rounded-te-none' : 'rounded-t-full',
+              )}
             />
-          )}
-
-          {isBurning && isBorder && (
-            <>
-              <span
-                aria-hidden="true"
-                className="daily-gem-char pointer-events-none absolute inset-y-0 -end-3 w-3"
-              />
-              <span
-                aria-hidden="true"
-                className="daily-gem-ember pointer-events-none absolute inset-y-0 -end-[1px] w-[3px]"
-              />
-              <span
-                aria-hidden="true"
-                className="daily-gem-border-spark pointer-events-none absolute -top-0.5 -end-0.5 h-[2px] w-[2px] rounded-full"
-              />
-              <span
-                aria-hidden="true"
-                className="daily-gem-border-spark pointer-events-none absolute -top-0.5 end-1 h-[1.5px] w-[1.5px] rounded-full"
-                style={{ animationDelay: '650ms' }}
-              />
-            </>
           )}
 
           {isBurning && !isBorder && (
             <>
               <span
                 aria-hidden="true"
-                className="daily-gem-char pointer-events-none absolute inset-y-0 -end-4 w-4 rounded-full"
+                className="daily-gem-char pointer-events-none absolute inset-y-0 end-0 w-3.5 -translate-x-full rounded-s-none rounded-e-full"
               />
               <span
                 aria-hidden="true"
-                className="daily-gem-ember pointer-events-none absolute inset-y-0 -end-0.5 w-2 rounded-full"
+                className="daily-gem-ember pointer-events-none absolute inset-y-0 end-0 w-2.5 -translate-x-1/2 rounded-full"
               />
               <span
                 aria-hidden="true"
@@ -109,12 +93,12 @@ export function DailyGemBar({
               />
               <span
                 aria-hidden="true"
-                className="daily-gem-spark-alt pointer-events-none absolute -top-0.5 -end-2 h-[2px] w-[2px] rounded-full"
+                className="daily-gem-spark-alt pointer-events-none absolute -top-0.5 -end-1.5 h-[2px] w-[2px] rounded-full"
                 style={{ animationDelay: '480ms' }}
               />
               <span
                 aria-hidden="true"
-                className="daily-gem-spark pointer-events-none absolute -top-0.5 end-1 h-[2px] w-[2px] rounded-full"
+                className="daily-gem-spark pointer-events-none absolute -top-0.5 end-0.5 h-[2px] w-[2px] rounded-full"
                 style={{ animationDelay: '920ms' }}
               />
             </>

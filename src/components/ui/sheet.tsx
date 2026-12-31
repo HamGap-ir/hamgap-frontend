@@ -51,6 +51,7 @@ export function Sheet({
   const [shown, setShown] = React.useState(false);
   const [dragging, setDragging] = React.useState(false);
   const [dragY, setDragY] = React.useState(0);
+  const [keyboardInset, setKeyboardInset] = React.useState(0);
   const dragStartRef = React.useRef<{ y: number; time: number } | null>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
   const onOpenChangeRef = React.useRef(onOpenChange);
@@ -97,12 +98,41 @@ export function Sheet({
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+
+    const vv = side === "bottom" ? window.visualViewport : null;
+    const syncViewport = () => {
+      if (!vv) return;
+      const inset = Math.max(0, Math.round(window.innerHeight - (vv.height + vv.offsetTop)));
+      setKeyboardInset(inset);
+    };
+    syncViewport();
+    vv?.addEventListener("resize", syncViewport);
+    vv?.addEventListener("scroll", syncViewport);
+
+    let scrollTimer: number | null = null;
+    const onFocusIn = (e: FocusEvent) => {
+      if (side !== "bottom") return;
+      const el = e.target as HTMLElement | null;
+      if (!el || (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA")) return;
+      if (scrollTimer) window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(() => {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 260);
+    };
+    const panelEl = panelRef.current;
+    panelEl?.addEventListener("focusin", onFocusIn);
+
     return () => {
       document.removeEventListener("keydown", onKey);
+      vv?.removeEventListener("resize", syncViewport);
+      vv?.removeEventListener("scroll", syncViewport);
+      panelEl?.removeEventListener("focusin", onFocusIn);
+      if (scrollTimer) window.clearTimeout(scrollTimer);
+      setKeyboardInset(0);
       document.body.style.overflow = prev;
       prevFocus?.focus?.({ preventScroll: true });
     };
-  }, [present]);
+  }, [present, side]);
 
   React.useEffect(() => {
     if (shown && panelRef.current && !panelRef.current.contains(document.activeElement)) {
@@ -157,7 +187,7 @@ export function Sheet({
         side === "start" && "absolute inset-y-0 start-0 w-full max-w-sm border-e border-border",
         side === "end" && "absolute inset-y-0 end-0 w-full max-w-sm border-s border-border",
         side === "bottom" &&
-          "pointer-events-auto relative max-h-[85vh] w-full rounded-t-2xl border-t border-border",
+          "pointer-events-auto relative max-h-[85dvh] w-full rounded-t-2xl border-t border-border",
         shown ? "translate-x-0 translate-y-0 opacity-100" : panelHidden(side),
         className,
       )}
@@ -216,7 +246,10 @@ export function Sheet({
         }}
       />
       {isBottom ? (
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 flex justify-center md:ps-[var(--desktop-sidebar-offset)]">
+        <div
+          className="pointer-events-none fixed inset-x-0 bottom-0 flex justify-center md:ps-[var(--desktop-sidebar-offset)]"
+          style={{ paddingBottom: keyboardInset > 0 ? keyboardInset : undefined }}
+        >
           {panelNode}
         </div>
       ) : (

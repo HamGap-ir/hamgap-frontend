@@ -47,6 +47,10 @@
   --color-gold-mid: #EAB308;
   --color-gold-end: #FDE047;
 
+  /* Crisp Form Field Tokens (distinct from disabled surfaces in light mode) */
+  --color-field-bg: #FFFFFF;
+  --color-field-border: #CFC5B7;
+
   /* Mobile / Telegram WebView Safe Area */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -96,4 +100,8 @@
   --color-gold-start: #CA8A04;
   --color-gold-mid: #F4B942;
   --color-gold-end: #FDE047;
+
+  /* Crisp Form Field Tokens */
+  --color-field-bg: #121A2B;
+  --color-field-border: #334569;
 }

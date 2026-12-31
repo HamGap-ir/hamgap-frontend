@@ -18,9 +18,9 @@ export function Select({ className, options, placeholder, ...props }: SelectProp
     <div className="relative">
       <select
         className={cn(
-          "h-10 w-full cursor-pointer appearance-none rounded-field border-line-field border-input bg-field shadow-field ps-3 pe-9 text-sm text-foreground",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:border-transparent",
-          "disabled:cursor-not-allowed disabled:opacity-50",
+          "h-10 w-full cursor-pointer appearance-none rounded-xl border border-field-border bg-field-bg shadow-2xs ps-3 pe-9 text-sm text-text-primary transition-colors hover:border-primary/45",
+          "focus-visible:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20",
+          "disabled:cursor-not-allowed disabled:bg-surface-elevated disabled:opacity-60",
           className,
         )}
         {...props}

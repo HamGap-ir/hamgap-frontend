@@ -25,6 +25,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
   const panel = React.useRef<HTMLDivElement>(null);
   const titleId = React.useId();
   const descId = React.useId();
+  const [keyboardInset, setKeyboardInset] = React.useState(0);
   const onOpenChangeRef = React.useRef(onOpenChange);
 
   React.useEffect(() => {
@@ -45,8 +46,36 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
     target?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onOpenChangeRef.current(false);
     document.addEventListener("keydown", onKey);
+
+    const vv = window.visualViewport;
+    const syncViewport = () => {
+      if (!vv) return;
+      const inset = Math.max(0, Math.round(window.innerHeight - (vv.height + vv.offsetTop)));
+      setKeyboardInset(inset);
+    };
+    syncViewport();
+    vv?.addEventListener("resize", syncViewport);
+    vv?.addEventListener("scroll", syncViewport);
+
+    let scrollTimer: number | null = null;
+    const onFocusIn = (e: FocusEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (!el || (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA")) return;
+      if (scrollTimer) window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(() => {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 260);
+    };
+    const panelEl = panel.current;
+    panelEl?.addEventListener("focusin", onFocusIn);
+
     return () => {
       document.removeEventListener("keydown", onKey);
+      vv?.removeEventListener("resize", syncViewport);
+      vv?.removeEventListener("scroll", syncViewport);
+      panelEl?.removeEventListener("focusin", onFocusIn);
+      if (scrollTimer) window.clearTimeout(scrollTimer);
+      setKeyboardInset(0);
       document.body.style.overflow = prevOverflow;
       prev?.focus();
     };
@@ -56,7 +85,8 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center md:ps-[var(--desktop-sidebar-offset)]"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm md:ps-[var(--desktop-sidebar-offset)]"
+      style={{ paddingBottom: keyboardInset > 0 ? keyboardInset + 16 : undefined }}
       onClick={() => role === "dialog" && onOpenChange(false)}
     >
       <div
@@ -67,7 +97,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
         aria-describedby={description ? descId : undefined}
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "w-full max-w-md rounded-surface border-line border-border bg-popover p-5 text-popover-foreground shadow-overlay",
+          "my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-surface border-line border-border bg-popover p-5 text-popover-foreground shadow-overlay",
           "animate-fade-up [animation-duration:250ms]",
           className,
         )}
@@ -79,7 +109,12 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
               {description && <p id={descId} className="mt-1 text-sm text-muted-foreground">{description}</p>}
             </div>
             {role === "dialog" && (
-              <button type="button" aria-label="بستن" onClick={() => onOpenChange(false)} className="-me-1 -mt-1 flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+              <button
+                type="button"
+                aria-label="بستن"
+                onClick={() => onOpenChange(false)}
+                className="relative -me-1 -mt-1 flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:bg-surface-elevated hover:text-foreground"
+              >
                 <X className="size-4" />
               </button>
             )}
