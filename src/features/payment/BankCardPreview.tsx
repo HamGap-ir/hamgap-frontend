@@ -82,13 +82,36 @@ export function BankCardPreview({
       </svg>
 
       <div className="relative flex flex-col gap-5">
-        {/* Top Row: Bank Name + Gold EMV Chip & Contactless NFC */}
+        {/* Top Row: Bank Logo + Bank Name + Gold EMV Chip & Contactless NFC */}
         <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="text-sm font-extrabold tracking-tight">{bankName}</p>
-            <p className="mt-0.5 text-[11px] font-medium text-white/60">
-              شبکه شتاب • کارت‌به‌کارت
-            </p>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15 backdrop-blur-xs"
+            >
+              <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
+                <circle cx="16" cy="16" r="13.5" stroke="#5EEAD4" strokeWidth="1.2" strokeOpacity="0.45" />
+                {Array.from({ length: 12 }).map((_, idx) => (
+                  <ellipse
+                    key={idx}
+                    cx="16"
+                    cy="7.5"
+                    rx="1.8"
+                    ry="4.2"
+                    fill="#99F6E4"
+                    fillOpacity="0.9"
+                    transform={`rotate(${idx * 30} 16 16)`}
+                  />
+                ))}
+                <circle cx="16" cy="16" r="3" fill="#161F33" stroke="#5EEAD4" strokeWidth="1.1" />
+              </svg>
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-extrabold tracking-tight">{bankName}</p>
+              <p className="mt-0.5 text-[11px] font-medium text-white/60">
+                شبکه شتاب • کارت‌به‌کارت
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-2.5" aria-hidden="true">
@@ -107,20 +130,20 @@ export function BankCardPreview({
               />
             </svg>
 
-            <svg width="42" height="32" viewBox="0 0 42 32" fill="none" className="drop-shadow-xs">
+            <svg width="42" height="32" viewBox="0 0 42 32" fill="none" className="opacity-65 drop-shadow-xs">
               <defs>
                 <linearGradient id="emvGold" x1="0" y1="0" x2="42" y2="32" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#F5E1A4" />
-                  <stop offset="48%" stopColor="#D6AE5C" />
-                  <stop offset="100%" stopColor="#9E7630" />
+                  <stop offset="0%" stopColor="#C7B68C" />
+                  <stop offset="48%" stopColor="#9E8A5B" />
+                  <stop offset="100%" stopColor="#74623B" />
                 </linearGradient>
               </defs>
-              <rect x="0.75" y="0.75" width="40.5" height="30.5" rx="6" fill="url(#emvGold)" stroke="#8B6828" strokeWidth="1" />
+              <rect x="0.75" y="0.75" width="40.5" height="30.5" rx="6" fill="url(#emvGold)" stroke="#685630" strokeWidth="1" />
               <path
                 d="M14 1V31M28 1V31M1 11H14M28 11H41M1 21H14M28 21H41M14 16H28"
-                stroke="#6E5019"
+                stroke="#4D3F22"
                 strokeWidth="0.9"
-                strokeOpacity="0.65"
+                strokeOpacity="0.55"
               />
               <rect
                 x="16"
@@ -129,9 +152,9 @@ export function BankCardPreview({
                 height="12"
                 rx="2"
                 fill="none"
-                stroke="#6E5019"
+                stroke="#4D3F22"
                 strokeWidth="0.9"
-                strokeOpacity="0.6"
+                strokeOpacity="0.5"
               />
             </svg>
           </div>
@@ -140,7 +163,7 @@ export function BankCardPreview({
         {/* Embossed-style 16-digit Card Number */}
         <div
           dir="ltr"
-          className="flex items-center justify-between gap-2 px-1 py-2 text-center text-lg font-extrabold tracking-[0.14em] text-white/95 tabular-nums [text-shadow:0_1px_2px_rgba(0,0,0,0.75)] sm:text-xl"
+          className="flex items-center justify-between gap-2 px-0.5 py-2.5 text-center text-xl font-extrabold tracking-[0.06em] text-white/95 tabular-nums [text-shadow:0_1px_2px_rgba(0,0,0,0.75)] sm:text-2xl"
         >
           {groups.map((grp, idx) => (
             <span key={idx}>{grp}</span>

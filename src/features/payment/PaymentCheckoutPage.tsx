@@ -24,7 +24,7 @@ import { Toast } from '@/components/ui/toast'
 import { BankCardPreview } from '@/features/payment/BankCardPreview'
 import { cn } from '@/lib/cn'
 import { compressImageToDataUrl } from '@/lib/imageCompress'
-import { formatToman, toPersianDigits } from '@/lib/persian'
+import { formatRial, formatToman, numberToPersianWords, toPersianDigits } from '@/lib/persian'
 import { useToast } from '@/lib/useToast'
 
 // TODO(owner): card details, unique payable offset & Stars invoice come from backend
@@ -77,6 +77,7 @@ export function PaymentCheckoutPage() {
   const [secondsLeft, setSecondsLeft] = useState(10 * 60)
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null)
   const [receiptName, setReceiptName] = useState<string>('')
+  const [isUploadingReceipt, setIsUploadingReceipt] = useState(false)
   const [isChecking, setIsChecking] = useState(false)
   const [amountCopied, setAmountCopied] = useState(false)
 
@@ -118,6 +119,7 @@ export function PaymentCheckoutPage() {
       ref: refCode,
       title,
       amount: String(method === 'card' ? exactPayableAmount : baseAmount),
+      stars: String(starsAmount),
     })
     navigate(`/payment/result?${params.toString()}`)
   }
@@ -134,22 +136,22 @@ export function PaymentCheckoutPage() {
   return (
     <div className="flex flex-col gap-4 pb-8">
       {/* Top Bar */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <button
           type="button"
           onClick={() => navigate(-1)}
           aria-label="بازگشت"
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-xs font-bold text-text-secondary transition-colors hover:bg-surface-elevated hover:text-text-primary active:scale-95"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 justify-self-start rounded-full px-2 py-1.5 text-xs font-bold text-text-secondary transition-colors hover:bg-surface-elevated hover:text-text-primary active:scale-95"
         >
           <ArrowRight className="h-5 w-5 text-text-primary" />
           <span>بازگشت</span>
         </button>
 
-        <h1 className="truncate text-sm font-extrabold text-text-primary">
+        <h1 className="justify-self-center whitespace-nowrap text-center text-sm font-extrabold text-text-primary">
           {method === 'card' ? 'پرداخت کارت‌به‌کارت' : 'پرداخت با استارز تلگرام'}
         </h1>
 
-        <span className="w-14 shrink-0" aria-hidden="true" />
+        <span aria-hidden="true" />
       </div>
 
       {/* Order Summary */}
@@ -195,13 +197,13 @@ export function PaymentCheckoutPage() {
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-col items-end">
+        <div className="flex shrink-0 flex-col items-end gap-0.5">
           {method === 'card' && originalAmount && (
-            <span className="text-xs text-text-muted line-through tabular-nums">
+            <span className="text-xs text-text-muted line-through">
               {formatToman(originalAmount)}
             </span>
           )}
-          <span className="text-xs font-extrabold tabular-nums text-text-primary sm:text-sm">
+          <span className="text-xs font-extrabold text-text-primary sm:text-sm">
             {method === 'card'
               ? formatToman(baseAmount)
               : `${toPersianDigits(starsAmount)} استارز`}
@@ -218,7 +220,6 @@ export function PaymentCheckoutPage() {
             bankName={MOCK_BANK_CARD.bankName}
             onCopy={() => {
               void navigator.clipboard?.writeText(MOCK_BANK_CARD.cardNumber)
-              showToast('شماره کارت کپی شد')
             }}
           />
 
@@ -251,12 +252,12 @@ export function PaymentCheckoutPage() {
                   : 'border-primary/25 bg-primary-soft/25',
               )}
             >
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="text-base font-black tabular-nums text-primary sm:text-lg">
-                  {formatToman(exactPayableAmount)}
+                  {formatRial(exactPayableAmount)}
                 </p>
-                <p className="mt-0.5 text-xs text-text-muted">
-                  {formatToman(baseAmount)} + {toPersianDigits(uniqueOffset)} تومان کد تایید خودکار
+                <p className="mt-1 text-xs font-semibold leading-relaxed text-text-secondary">
+                  {numberToPersianWords(exactPayableAmount)} تومان
                 </p>
               </div>
 
@@ -264,8 +265,9 @@ export function PaymentCheckoutPage() {
                 type="button"
                 variant="primary"
                 size="sm"
+                disabled={isExpired}
                 onClick={() => {
-                  void navigator.clipboard?.writeText(String(exactPayableAmount))
+                  void navigator.clipboard?.writeText(String(exactPayableAmount * 10))
                   setAmountCopied(true)
                   if (amountCopyTimerRef.current) {
                     window.clearTimeout(amountCopyTimerRef.current)
@@ -274,10 +276,9 @@ export function PaymentCheckoutPage() {
                     () => setAmountCopied(false),
                     1800,
                   )
-                  showToast('مبلغ دقیق کپی شد')
                 }}
                 className={cn(
-                  'h-9 shrink-0 rounded-full px-3 text-xs',
+                  'h-9 shrink-0 rounded-full px-3 text-xs disabled:cursor-not-allowed',
                   amountCopied &&
                     'bg-primary-soft text-primary ring-1 ring-primary/35 hover:bg-primary-soft',
                 )}
@@ -301,7 +302,7 @@ export function PaymentCheckoutPage() {
                 <div className="flex items-center gap-2 text-danger">
                   <AlertTriangle className="h-4.5 w-4.5 shrink-0" />
                   <p className="text-xs font-extrabold sm:text-sm">
-                    مهلت پرداخت این مبلغ به پایان رسید
+                    مهلت پرداخت این مبلغ به پایان رسید.
                   </p>
                 </div>
                 <p className="text-xs leading-relaxed text-text-secondary">
@@ -322,7 +323,7 @@ export function PaymentCheckoutPage() {
               <div className="flex items-start gap-2 rounded-xl border border-warning/35 bg-warning/10 px-3 py-2.5 text-xs leading-relaxed text-text-primary">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                 <span>
-                  <strong>لطفاً دقیقاً همین مبلغ</strong> را عیناً واریز کنید.
+                  لطفاً <strong>دقیقاً همین مبلغ</strong> را واریز کنید.
                 </span>
               </div>
             )}
@@ -347,13 +348,27 @@ export function PaymentCheckoutPage() {
                 e.target.value = ''
                 if (!file || !file.type.startsWith('image/')) return
                 setReceiptName(file.name)
-                void compressImageToDataUrl(file, 1080, 0.8).then((url) => {
-                  if (url) setReceiptUrl(url)
+                setIsUploadingReceipt(true)
+                const minDelay = new Promise<void>((resolve) => {
+                  window.setTimeout(resolve, 350)
                 })
+                void Promise.all([compressImageToDataUrl(file, 1080, 0.8), minDelay])
+                  .then(([url]) => {
+                    if (url) setReceiptUrl(url)
+                  })
+                  .finally(() => setIsUploadingReceipt(false))
               }}
             />
 
-            {receiptUrl ? (
+            {isUploadingReceipt ? (
+              <div
+                aria-live="polite"
+                className="flex items-center justify-center gap-2.5 rounded-2xl border border-dashed border-primary/40 bg-primary-soft/20 px-4 py-4 text-xs font-bold text-primary"
+              >
+                <Spinner size="sm" />
+                <span>در حال بارگذاری تصویر فیش...</span>
+              </div>
+            ) : receiptUrl ? (
               <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface-elevated/60 p-2.5">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <img
@@ -376,7 +391,7 @@ export function PaymentCheckoutPage() {
                     setReceiptName('')
                   }}
                   aria-label="حذف تصویر فیش"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface text-text-muted transition-colors hover:text-danger"
+                  className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface text-text-muted transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:text-danger"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -459,18 +474,13 @@ export function PaymentCheckoutPage() {
 
           <Button
             type="button"
-            variant={isExpired ? 'accent' : 'primary'}
+            variant="primary"
             size="md"
             disabled={isChecking}
-            onClick={isExpired ? handleRenewOrder : handleConfirmPayment}
+            onClick={handleConfirmPayment}
             className="h-12 w-full rounded-2xl text-sm font-extrabold"
           >
-            {isExpired ? (
-              <span className="inline-flex items-center gap-1.5">
-                <RefreshCw className="h-4 w-4" />
-                <span>تمدید مهلت و دریافت مبلغ جدید</span>
-              </span>
-            ) : isChecking ? (
+            {isChecking ? (
               <span className="inline-flex items-center gap-2">
                 <Spinner size="sm" />
                 <span>در حال اتصال به تلگرام...</span>
